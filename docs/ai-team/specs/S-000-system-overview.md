@@ -1,7 +1,7 @@
 ---
 id: S-000
 title: System Overview
-version: '0.4'
+version: '0.5'
 status: approved  # draft | review | approved | superseded
 created: '2026-10-22'
 author: planner
@@ -52,7 +52,7 @@ The AI Team Definition is a reusable framework that lets a team of AI agents bui
 - **Resolve a blocked item.** An agent that cannot continue escalates to the architecture agent, which either unblocks it or brings the product owner one precise question. Removes: blocked or broken work goes unnoticed; all-or-nothing oversight.
 - **Work an item through its lifecycle.** An agent claims a task or bug, records its work log and review verdict, and moves the item to its next state through the framework's commands, without editing files by hand or adding bookkeeping to the project's history. Removes: work state is scattered; inconsistent work artifacts.
 - **Check the state of the work.** The product owner asks for the current state and gets a summary of specifications, tasks, bugs and blocked items, and, on request, a written report. Removes: work state is scattered.
-- **Approve a release.** When the queues are empty, the product owner reviews the integrated work and its report and approves moving it to the project's main line. Removes: all-or-nothing oversight.
+- **Approve a release.** At the end of each increment, the product owner sees the product run, reviews the integrated work and its report, and approves releasing it to the project's main line under a new version. What they learn shapes the next increment. Removes: all-or-nothing oversight.
 
 ## Solution overview
 
@@ -74,7 +74,7 @@ The components fall into two groups. The **solution** is the software delivered 
 
 - **Name:** Team definition
 - **Responsibility:** The content of the agent team: the process rules (the lifecycle of every kind of work, the quality gates and who approves each, the escalation path, and the standards for code, history and documents), the agent roles that carry them out, and the step-by-step procedures each role follows.
-- **Boundary:** Does not produce the files installed into a project, which Generators do, and is not delivered to the user as documentation. It does not store or move work items.
+- **Boundary:** Does not produce the files installed into a project, which Generators do, and is not delivered to the user as documentation. It does not store or move work items. Its own documents are its contract, so no feature specification covers it.
 - **Works with:** Generators, CLI, Internal documentation.
 
 #### Generators
@@ -128,7 +128,7 @@ The components fall into two groups. The **solution** is the software delivered 
 
 - **Name:** Internal documentation
 - **Responsibility:** Tells the people and agents developing ai-team how to work on it: the authoring contracts for writing the delivered roles, procedures, specifications and system overview; coding guidelines; the project rules and commands agents read first; the readme; the maintainer notes; and the recorded answers to every infrastructure decision above.
-- **Boundary:** Is not delivered to adopting projects and does not replace the Team definition it explains how to write.
+- **Boundary:** Is not delivered to adopting projects and does not replace the Team definition it explains how to write. Its own documents are its contract, so no feature specification covers it.
 - **Works with:** Team definition, Development environment, Test tooling.
 - **Decisions needed:** Where do the architecture and technology choices live, and who keeps them current?
 
@@ -149,3 +149,4 @@ The components fall into two groups. The **solution** is the software delivered 
 | 2026-10-25 | Use cases, Solution overview and Generators: the framework supports one agent tool, so setup no longer asks which tools to use and definitions are not turned into one form per tool. Driven by CR-007 and ADR-003. | Codex support was dropped; Claude is the only export target. | None in flight |
 | 2026-10-26 | Development environment: a remote repository is required, and access is confirmed by checking that the remote has a branch; the Decisions needed no longer ask how access is confirmed. Decided by the product owner while processing the T-179 handoff. | The project is brownfield; the remote access check only needs to confirm a remote branch exists. | None in flight |
 | 2026-10-26 | The actor called "the human" is now named the product owner, as S-000 defines it. Wording only. Driven by PR #59. | One name for the main actor across the framework and its specs. | None |
+| 2026-11-29 | Use case "Approve a release": the product owner approves a release at the end of each increment, after seeing the product run, and the feedback shapes the next increment. Team definition and Internal documentation: their own documents are their contract, so no feature specification covers them. No MVP marks are added: S-000 was approved before the MVP-scope rule, all its use cases are delivered, and the `1.0.0` release moves the project to the Evolution phase, where S-000 carries none. Version bumped to 0.5. | The process now delivers in increments with a release sign-off per increment (`ai-process/processes/product_phases.md`), and this repository's specs cover only behaviour the CLI's code produces (`AGENTS.md`, Change Paths). | None |
