@@ -18,6 +18,7 @@ The main session runs this skill when the Planner stops at the start of `spec-br
 - **Decision records** — all ADRs in `{{project_dir}}/decisions/`; `accepted` ones are binding.
 - **Coding guidelines** — the coding guidelines the project guidance names (default `docs/development/coding_guidelines.md`) and the project `AGENTS.md`.
 - **S-000** — when it exists and is approved.
+- **The product phase** — from the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`, in the tag format the project guidance names, default `vX.Y.Z`): no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase (`ai-process/processes/product_phases.md`).
 
 Return `BLOCKED`, deciding and committing nothing, when:
 
@@ -35,7 +36,7 @@ If the architecture documents do not exist, create them at the location the proj
 
 ### Step 2: List What the Work Needs
 
-Go through the requirements, interfaces, quality requirements and configuration requirements, and list each thing the work needs from the architecture. Add each Open Questions entry owned by the Architect: it is a need to decide, and the preference it names is weighed in Step 4, not taken as decided.
+Go through the requirements, interfaces, quality requirements and configuration requirements, and list each thing the work needs from the architecture. A deferred requirement adds no need of its own; it is an input to Step 3a. Add each Open Questions entry owned by the Architect: it is a need to decide, and the preference it names is weighed in Step 4, not taken as decided.
 
 - the components that carry it, and how they connect;
 - the technology each component uses: language, framework, libraries;
@@ -51,18 +52,27 @@ A technology or format the spec fixes as an interface (Contract material that us
 - **Gap** — nothing decides it yet.
 - **Conflict** — an existing decision cannot meet a requirement of the work.
 
+### Step 3a: Rate Volatility (MVP Phase)
+
+In the MVP phase, rate each need stable or volatile; in the Evolution phase this step is optional. The rule is owned by `ai-process/processes/product_phases.md` (The Architect Designs for Change).
+
+- **Volatile** needs have a recorded reason to expect change: a deferred requirement or a `Later` use case of S-000 will extend it; it rests on an open question or an unconfirmed assumption; it depends on an external system or service; its technology was chosen without evidence that it meets the requirements; or the product owner says the area is uncertain.
+- **Seams.** Put each volatile need behind a seam: a named interface between the volatile part and the rest of the software. Step 5 records each seam with what sits behind it, the reason it is expected to change, and what may depend on it.
+- **Deferred decisions.** A technology or design decision no requirement of this work needs is deferred to the work that first needs it. Step 5 records it with the seam that keeps it open and what will force it. A deferred decision is never left to the Developer.
+- **No speculative seams.** A stable need gets the simplest design that meets its requirements. Add no interface without a recorded volatility reason.
+
 ### Step 4: Decide the Gaps and Conflicts
 
 For each gap, choose the option that meets the work's requirements and fits the existing architecture and coding guidelines. Prefer what the project already uses; a new framework for one feature needs a reason the existing one cannot meet.
 
-- A **durable decision** — hard to reverse, or relied on by more than this work — is recorded with `new-adr`, status `accepted`. Provide `title` and as `description` the spec or change-request ID and the facts `new-adr` asks for. `new-adr` commits the ADR and runs its consistency review; list each correction that review routes to the Planner under `Spec findings`.
+- A **durable decision** — hard to reverse, or relied on by more than this work — is recorded with `new-adr`, status `accepted`. In the MVP phase the ADR keeps the template's `**Provisional:**` line, so the MVP exit confirms or supersedes it; in the Evolution phase it drops that line. Provide `title` and as `description` the spec or change-request ID and the facts `new-adr` asks for. `new-adr` commits the ADR and runs its consistency review; list each correction that review routes to the Planner under `Spec findings`.
 - A **local design choice** that only this work relies on is recorded in the architecture documents, without an ADR.
 
 For each conflict, decide whether the existing decision changes. If it does, record the new decision with `new-adr`, `supersedes` naming the old ADR. If no decision can meet the requirement, escalate.
 
 ### Step 5: Update the Architecture Documents
 
-Bring the architecture documents in line with every decision from Step 4: the component design and how components connect in the architecture document, and each technology answer, with its ADR ID when there is one, in the technology document. Describe the design; do not write task lists or file-by-file plans.
+Bring the architecture documents in line with every decision from Step 4: the component design and how components connect in the architecture document, and each technology answer, with its ADR ID when there is one, in the technology document. Record each seam and each deferred decision from Step 3a. Describe the design; do not write task lists or file-by-file plans.
 
 A spec or change-request that makes a technology choice or records implementation design is reported under `Spec findings` for the Planner; the decision is still made here.
 
@@ -105,6 +115,9 @@ Covered:
 Decided:
 - <need>: <decision> (<ADR ID and its consistency-review verdict, or architecture document section>)
 
+Seams and deferred decisions (MVP phase):
+- <seam or deferred decision>: <volatility reason> (<architecture document section>); or "none"
+
 Spec findings:
 - <statement in the spec that makes a technology choice or records implementation design, or a correction an ADR's consistency review routed to the Planner; or "none">
 
@@ -117,3 +130,4 @@ Commit:
 - Every requirement, interface, quality requirement and configuration requirement of the work was checked against the architecture.
 - Every need is covered, decided, or escalated; none is left for the Developer to choose.
 - The architecture documents agree with every accepted ADR after the update.
+- In the MVP phase, every volatile need is behind a recorded seam, and every seam has a volatility reason.

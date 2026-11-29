@@ -14,7 +14,7 @@ Create a specification with `ai-team spec new --json`, fill its body from the ap
 Argument: `$ARGUMENTS`
 
 - `title` — required.
-- `description` — required, not passed to the CLI: the approved design — problem, users and journeys, behavior and its examples, interfaces, constraints, assumptions, configuration, quality thresholds, exclusions, the rejected alternatives with their reasons (or `None` with the reason), and any technology the product owner prefers, for Open Questions.
+- `description` — required, not passed to the CLI: the approved design — problem, users and journeys, behavior and its examples, interfaces, constraints, assumptions, configuration, quality thresholds, exclusions, the rejected alternatives with their reasons (or `None` with the reason), any technology the product owner prefers, for Open Questions, and the requirements the product owner agreed to defer, each with its one-line intent.
 - `author` — optional; defaults to `planner`.
 - `status` — optional; defaults to `draft`.
 
@@ -120,6 +120,22 @@ Each scenario gives concrete acceptance conditions and outcomes, normally Given/
 Cover applicable success, rejection, boundary, and recovery cases; examples must exercise the requirement rather than merely rephrase it.
 Keep REQ and AC identifiers stable across amendments; never renumber or reuse retired identifiers.
 
+### Deferred requirements
+
+A spec states in full only what the coming increment builds; the increments and phases are owned by `ai-process/processes/product_phases.md`.
+A requirement the product owner decided to specify later is written as deferred, in Behavioral Requirements or Quality Requirements:
+
+```markdown
+### REQ-004 — Export the report as CSV (deferred)
+
+**Deferred:** Users export a report as CSV; the detail is specified when an increment needs it.
+```
+
+- The heading ends with ` (deferred)`, and the body is one `**Deferred:**` paragraph that states the intent. It has no SHALL or MUST and no `#### AC-NNN.M` scenarios.
+- It is not a `[TODO]`: never write `[TBD]` or `TBD:` markers. Defer only what `description` says the product owner agreed to defer; an unsettled question is a `[TODO]`.
+- No specified requirement may depend on the behaviour of a deferred one.
+- Filling or retiring it later is an amendment, approved at Gate 1 like any spec (**Amendment Planning Branch** in `git-conventions`).
+
 ### Quality Requirements
 
 Use the same REQ/AC structure and identifier space for applicable security, privacy, accessibility, performance, reliability, compatibility, and recovery guarantees.
@@ -184,7 +200,9 @@ Confirm every item:
 - [ ] **At least one exclusion.** Or a product-owner-confirmed "no exclusions apply" statement.
 - [ ] **The Content-boundary rule holds.** No technology choice, implementation design, or implementation artefact; every code, schema, or config block is labelled **Contract** and defines an external contract.
 - [ ] **Alternatives Considered lists the rejected solution alternatives**, each with its reason (at least one when the design had real choices), or `None` with the reason.
-- [ ] **Every requirement is measurable**, as Measurable requirements describes. It has one obligation, a stable REQ identifier, concrete AC scenarios, and a verification method.
+- [ ] **Every specified requirement is measurable**, as Measurable requirements describes. It has one obligation, a stable REQ identifier, concrete AC scenarios, and a verification method.
+- [ ] **Deferred requirements are deliberate.** Each was agreed with the product owner, has one `**Deferred:**` paragraph and no scenarios, and no specified requirement depends on it.
+- [ ] **The spec fits the phase.** In the MVP phase it covers MVP use cases of S-000 only.
 - [ ] **Discovery decisions are preserved.** Every decision in `description` appears in the spec; actors, journeys, applicable failure cases, and quality constraints are explicitly linked to requirements.
 - [ ] **Assumptions and dependencies are explicit**, with behavior-affecting premises confirmed.
 - [ ] **No unresolved behavioral questions remain**; deferred internal investigations have an owner and resolution condition.

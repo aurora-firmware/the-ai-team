@@ -12,7 +12,7 @@ Project-specific commit scopes and any overrides are in the project's root `AGEN
 
 | Branch | Holds | Created / merged / deleted | Who commits |
 |---|---|---|---|
-| `{{release_branch}}` | Production-ready releases | — | Product owner only. No automated role ever commits or merges here |
+| `{{release_branch}}` | Releases: one merge from `{{integration_branch}}` and one release tag per Gate 5 sign-off | — | Product owner only. No automated role ever commits, merges or tags here |
 | `{{integration_branch}}` | Integrated work | — | Merge commits only (reviewed task and bug branches, planning branches), plus ADR commits from the Architect and hygiene `.gitignore` commits. Never direct source code |
 | `plan/S-NNN-<slug>` or `plan/CR-NNN-<slug>` | One spec or change-request: the spec and its amendments, cross-spec amendments, and the architecture-document updates from its feature architecture. Never source code | See Planning Branches | Planner and Architect |
 | `task/T-NNN-<slug>` | One task | Created when the development loop picks the task, from `{{integration_branch}}`. Deleted with `git branch -d` after it integrates | Developer only: source, tests, and project artifacts; the Architect also commits ADRs here |
@@ -39,12 +39,12 @@ An approved spec already on `{{integration_branch}}` that needs a breakdown and 
 
 ### Amendment Planning Branch
 
-An approved spec amended after its planning branch merged — because spec-truth reconciliation found it stale, by the product owner's "Revise the spec" escalation decision, or for drift found during development — gets a new planning branch. Follow-up tasks routed by reconciliation never need one: they go straight into the tracker as `pending`, exempt from Gate 2.
+An approved spec amended after its planning branch merged — because spec-truth reconciliation found it stale, by the product owner's "Revise the spec" escalation decision, for drift found during development, or to fill or retire a deferred requirement — gets a new planning branch. Follow-up tasks routed by reconciliation never need one: they go straight into the tracker as `pending`, exempt from Gate 2.
 
 1. The Planner opens `plan/S-NNN-<slug>`, or `plan/CR-NNN-<slug>` when an approved change-request drives the amendment, as in Opening a Planning Branch, skipping step 3.
 2. The Planner amends the spec, bumps its `version`, records the change in its Amendment Log, adds the `Reconciliation record:` row when reconciliation drives the amendment (that row bumps no `version`), and commits on the branch.
-3. The Architect runs the architecture consistency review on the amended spec.
-4. On PASS, the Planner merges the branch (Merging a Planning Branch), never waiting for follow-up tasks or a reconciliation re-run. If the amendment creates tasks, they are created `planned` and the merge waits for Gate 2.
+3. The Architect runs the architecture consistency review on the amended spec. An amendment that fills or retires a deferred requirement then goes to the product owner for Gate 1, as any spec does.
+4. On PASS (and Gate 1 approval when step 3 requires it), the Planner merges the branch (Merging a Planning Branch), never waiting for follow-up tasks or a reconciliation re-run. If the amendment creates tasks, they are created `planned` and the merge waits for Gate 2.
 
 A `Reconciliation record:` with no spec change goes in the spec's Amendment Log on its own amendment planning branch, which the Planner merges as soon as the row is committed.
 
@@ -138,6 +138,11 @@ When the procedure that parked changes ends, on success or on a stop, check out 
 - Never run `git clean`, delete untracked files, or discard changes the current step did not make (`git restore`, `git checkout -- <path>`).
 - Never run `git stash drop` or `git stash clear`.
 - Never park changes while a merge, rebase or revert is in progress: finish or abort it first.
+
+## Release Tags
+
+Only the product owner tags a release, on `{{release_branch}}`, after the Gate 5 release sign-off. The tag format is the one the project guidance names (default `vX.Y.Z`). The latest release tag reachable from `{{release_branch}}` gives the product version, and the version gives the phase: no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase (`git describe --tags --abbrev=0 {{release_branch}}`).
+No automated role creates, moves or deletes a release tag.
 
 ## Hard Rules
 

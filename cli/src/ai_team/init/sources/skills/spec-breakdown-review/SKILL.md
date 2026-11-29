@@ -30,9 +30,11 @@ Note each task's dependencies, files to touch, acceptance criteria and verificat
 
 ### Step 2: Check Coverage
 
-- **Feature spec** — every REQ and AC is covered by some task's Source Requirements and Verification; flag missing coverage and behaviour no requirement asks for.
+- **Feature spec** — every REQ and AC that is not deferred is covered by some task's Source Requirements and Verification; flag missing coverage and behaviour no requirement asks for. A deferred requirement (heading ending in ` (deferred)`) has no task; a task that implements one is a finding.
 - **Change-request** — every requested change is covered, and no task contradicts the approved change-request's intent.
-- **S-000** — the bootstrap scope only: every development-infrastructure component and every Decisions needed question has a task, or the product owner recorded it as skipped (brownfield). Solution components never need tasks.
+- **S-000** — the bootstrap scope only: every development-infrastructure component the MVP needs and every Decisions needed question not marked `(Later)` has a task, or the product owner recorded it as skipped (brownfield). Solution components never need tasks.
+
+- **Running product** — when every task is complete, the product runs and each journey the specified requirements serve can be demonstrated on `{{integration_branch}}`, by its acceptance tests or a demonstration task. A plan built as one component layer after another, with nothing that runs until the last task, is a finding (`ai-process/processes/product_phases.md`, Increments).
 
 ### Step 3: Check Dependencies
 
@@ -46,6 +48,7 @@ Every pair of tasks that creates or modifies the same file is ordered by a depen
 ### Step 5: Check Architecture Consistency
 
 - A task that contradicts an accepted ADR, the architecture documents, the approved spec or the change-request intent is a plan defect.
+- A task that relies on what sits behind a seam the architecture documents record, other than the tasks that build that side of the seam, is a plan defect. So is a task that relies on a decision the architecture documents record as deferred.
 - A task that relies on a technology or design that no architecture document or ADR decides is an architecture gap: the Planner runs Feature Architecture again (`spec-breakdown` Step 0a) and revises the task to follow its decision.
 
 ### Step 6: Check Interfaces

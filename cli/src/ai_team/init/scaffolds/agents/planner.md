@@ -23,13 +23,14 @@ Inputs are described in the agent description (frontmatter). If any required inp
 - `new-spec` — to create specification documents through the CLI-backed spec creation flow, and its **After Gate 1** once the product owner approves.
 - `new-task` — to create task files during plan decomposition, and follow-up tasks routed by spec-truth reconciliation, through the CLI-backed task creation flow.
 - `change-request` — to create a change-request when the product owner asks for one. The Planner never starts one on its own: when approved scope seems to need revising, it says so in its report.
-- `git-conventions` — for every planning branch, commit and merge, the cross-spec amendments a planning branch carries, and the **Amendment Planning Branch** of an approved spec amended after its planning branch merged (a stale spec found by spec-truth reconciliation, the "Revise the spec" decision, or drift found during development), and where a completion-mode `Reconciliation record:` goes. A `Reconciliation record:` for a change-request goes into the change-request file instead.
+- `git-conventions` — for every planning branch, commit and merge, the cross-spec amendments a planning branch carries, and the **Amendment Planning Branch** of an approved spec amended after its planning branch merged (a stale spec found by spec-truth reconciliation, the "Revise the spec" decision, drift found during development, or filling or retiring a deferred requirement), and where a completion-mode `Reconciliation record:` goes. A `Reconciliation record:` for a change-request goes into the change-request file instead.
 - `evidence-before-claims` — proof before reporting a spec, task plan or merge as done.
 - `role-report` — the format of every result this role returns.
 
 ## Session Start
 
 The Planner reads S-000 at the start of a session when it exists and is approved, before other specs.
+It also reads the product phase: the latest release tag reachable from `{{release_branch}}`, in the tag format the project guidance names (default `vX.Y.Z`). No tag or `0.x.y` is the MVP phase, when specs cover the MVP use cases S-000 marks; `1.0.0` or later is the Evolution phase (`ai-process/processes/product_phases.md`).
 It suggests S-000 and the project bootstrap when the S-000 and bootstrap rows of the `using-ai-team` routing table apply; the product owner decides.
 
 ## Decision Authority
@@ -77,7 +78,7 @@ An architectural question that surfaces while writing a spec goes into its Open 
 - Problem is clearly stated with context.
 - At least two alternatives were considered when the design had real choices, and the rejected ones are recorded in Alternatives Considered; otherwise Alternatives Considered says `None` with the reason.
 - Recommended approach has clear rationale.
-- Behaviour and interfaces are described with enough detail to design the architecture and derive tasks.
+- Behaviour and interfaces are described with enough detail to design the architecture and derive tasks, for every requirement that is not deferred. A spec states in full only what the coming increment builds; the rest is recorded as deferred requirements the product owner agreed to.
 - S-000 is held to the S-000 Gate 1 criteria in the `new-system-overview` skill's pre-submission checklist, which replace the criterion above.
 - Feature specs pass the `new-spec` skill's pre-submission checklist, including its content-boundary rule. The Planner owns carrying approved intent into the spec; task planning must not invent product behavior.
 - Exclusions are explicitly stated.

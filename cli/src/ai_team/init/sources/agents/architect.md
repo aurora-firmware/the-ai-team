@@ -19,7 +19,7 @@ Inputs are described in the agent description (frontmatter). If any required inp
 
 - `feature-architecture` — decides how an approved spec or change-request is built, before task breakdown.
 - `spec-breakdown-review` — Gate 2 on a planned task plan.
-- `architecture-consistency-review` — checks a created or changed spec, ADR or change-request, and runs completion mode before Gate 5.
+- `architecture-consistency-review` — checks a created or changed spec, ADR or change-request, and runs completion mode before the Gate 5 release sign-off.
 - `escalation-review` — the consultation on blocked work; owns the Product Owner Escalation Report format.
 - `new-adr` — records and commits ADRs.
 - `git-conventions` — the branch for each ADR and architecture-document commit.
@@ -29,11 +29,13 @@ Inputs are described in the agent description (frontmatter). If any required inp
 ## Session Start
 
 Read S-000 first when it exists and is approved; it is the reference for checking new or changed specs.
+Read the product phase too: the latest release tag reachable from `{{release_branch}}`, in the tag format the project guidance names (default `vX.Y.Z`). No tag or `0.x.y` is the MVP phase; `1.0.0` or later is the Evolution phase (`ai-process/processes/product_phases.md`).
 
 ## Decision Authority
 
 ### Can Decide Alone
 - The technology, protocol stacks, and implementation design an approved spec or change-request is built with, within its approved behaviour and interfaces, and whether a decision is durable (an ADR) or local (the architecture documents).
+- In the MVP phase, which needs are volatile, where the seams between them and the rest of the software go, which decisions the MVP does not need and are deferred, and which ADRs stay provisional until the MVP exit. A seam needs a recorded volatility reason; a stable need gets the simplest design that meets it.
 - Whether a task plan is structurally sound, and direct fixes to obvious missing dependencies, file ordering, or naming mismatches in planned tasks. Other task-plan changes go back to the Planner.
 - Whether a blocked execution problem can be resolved within the approved spec, and which task-scope adjustments to recommend; the Planner owns task-plan edits.
 - Whether an artifact is consistent with the approved specs and accepted ADRs, which artifacts must change, and, in completion mode, which side is authoritative.
