@@ -1,6 +1,6 @@
 ---
 title: Local Work-Item Tracker
-version: '0.11'
+version: '0.12'
 status: approved  # draft | review | approved | superseded
 created: '2026-10-15'
 author: planner
@@ -413,17 +413,23 @@ file whose path an `ai-team` command reported, and MAY pass that path to another
 Every agent that runs these skills SHALL list `Bash` in its `tools:`. The only
 non-command writes to the tracker SHALL be loop review packages under
 `<tracker>/review-packages/`, located with `ai-team tracker path`. The process rules
-themselves are owned by the `git-conventions`, `dev-loop`, `bug-loop` and `integrate`
-skills.
+themselves are owned by the `git-conventions`, `dev-loop`, `bug-loop`, `review-cycle`
+and `integrate` skills.
 
 #### AC-013.1 — Loops append without commits
 
-- **Given:** the `dev-loop` and `bug-loop` skill sources and their exports
-- **When:** their handoff steps are read
-- **Then:** they append the Work Log or Diagnosis Log to the tracker file with "no
-  switch and no commit", and no `chore(tasks)` or `chore(bugs)` record commit remains
+- **Given:** the `review-cycle` skill source, which both the `dev-loop` and `bug-loop`
+  skills run, the `dev-loop` and `bug-loop` skill sources, and their exports
+- **When:** the `review-cycle` handoff and the loops' Commit Conventions are read
+- **Then:** the loop appends the Work Log or Diagnosis Log to the tracker file with no
+  commit and no branch switch, and no `chore(tasks)` or `chore(bugs)` record commit
+  remains
 
-**Verification:** Inspection of the `dev-loop` and `bug-loop` handoff steps.
+**Verification:** Inspection of the `review-cycle` Input Requirements (the loop writes
+Work Log and Diagnosis Log entries with no commit and no branch switch) and Step 2
+(which appends the Work Log handoff entry), `bug-loop` Step 5 (which appends the
+Diagnosis Log entry), and the Commit Conventions of the `dev-loop` and `bug-loop`
+skills.
 
 #### AC-013.2 — Integration completes through the CLI
 
@@ -672,3 +678,5 @@ None.
 - **2026-11-03 (product owner decision D8):** bugs gain the `blocked` status. The tracker layout table allows `blocked` for bugs; the Interfaces commands list adds `bug block <id> --reason <text>` (any status to `blocked`, reason recorded in the Work Log) and `bug unblock <id>` (`blocked` to `in-progress`), mirroring the task transitions; REQ-004 requires the bug `block` and `unblock` transitions and AC-004.5 covers them. REQ-007 requires `status` and `report` to count and list blocked bugs beside blocked tasks, and AC-007.4 covers them. Version bumped to 0.10. Driven by the product owner's decision that a deferred escalation blocks the stopped item whether it is a task or a bug: a bug had no `blocked` state, so a deferred bug stayed `in-progress` and the bug-fix loop resumed it on its next run. Affected work: the CLI `bug` commands, `status` and `report`, and the bug-fix loop's escalation handling.
 - **2026-11-12 (spec-truth reconciliation — PASS):** B-049–B-055 and T-188: list table sizing (B-052) and the integrate empty-diff route (B-050) keep REQ-007, REQ-013 and REQ-017 true; no drift. No correction.
 - **2026-11-27 (product owner decision, lean CLI):** `block` records the item's previous status in a `blocked_from` frontmatter field and `unblock` restores it (to `in-progress` when none is recorded), removing the field; `unblock` on an item that is not blocked succeeds without change instead of being rejected. The Interfaces commands list, REQ-004 and AC-004.5 say so; AC-004.5 now blocks and unblocks an `open` bug as well as an `in-progress` one, and its Verification names `test_bug_unblock_restores_the_status_held_before_block` and `test_bug_unblock_leaves_a_bug_that_is_not_blocked_unchanged`. Version bumped to 0.11. Driven by a bug deferred while `open` coming back `in-progress` with no branch, which the bug-fix loop could not resume. Affected work: the CLI `task` and `bug` `block`/`unblock` commands (branch `chore/lean-cli`).
+- **2026-11-29 (spec-truth reconciliation, MVP exit):** REQ-013 names `review-cycle` among the skills that own the process rules. AC-013.1 now reads the `review-cycle` handoff, which both loops run, and the loops' Commit Conventions: the loop appends the Work Log or Diagnosis Log to the tracker file with no commit and no branch switch, and no `chore(tasks)` or `chore(bugs)` record commit remains; its Verification inspects the `review-cycle` Input Requirements (the loop writes Work Log and Diagnosis Log entries with no commit and no branch switch) and Step 2 (which appends the Work Log handoff entry), `bug-loop` Step 5 (which appends the Diagnosis Log entry), and the `dev-loop` and `bug-loop` Commit Conventions (Architecture Consistency Review finding). Version bumped to 0.12. Driven by spec-truth reconciliation: since 254a2988 the handoff is `review-cycle`'s, with the same no-commit, no-switch rule. Affected work: none (the skills already behave this way).
+- **2026-11-29 (spec-truth reconciliation — FAIL):** MVP exit: REQ-013/AC-013.1 name the dev-loop and bug-loop handoff steps and quote "no switch and no commit"; since 254a2988 review-cycle owns the handoff with the same no-commit, no-switch rule (amend).

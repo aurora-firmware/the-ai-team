@@ -73,6 +73,7 @@ For a bug fix:
 
 Check the change against the project's rules, as the project defines them (its coding guidelines override the `coding-standards` skill). Each check that fails is a finding with a `rule` Basis; a preference no rule backs is not a finding.
 
+- **Design** — code outside a seam the architecture documents record depends only on the seam's interface, never on what sits behind it; no interface or abstraction was added without a requirement or a recorded seam that calls for it.
 - **Correctness** — logic is correct for expected inputs and edge cases; no off-by-one, null-reference or unhandled state; error handling covers the failure modes the spec describes.
 - **Tests** — tests exist for new or changed product behavior and cover success and failure paths; they are independent; each is a test `new-task`'s Verification Methods allows; none depends on an environment CI does not provide (git history beyond the checkout depth, network access, locally installed tool versions — compare with the CI configuration when there is one). The Work Log records the test run, or explains why one was not possible. For an inspection or demonstration task, the record from Step 3 replaces the tests.
 - **Security** — no hardcoded secrets; external input is validated; database queries are parameterized; no new permission or access beyond what is needed.

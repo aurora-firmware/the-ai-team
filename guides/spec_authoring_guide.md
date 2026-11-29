@@ -45,9 +45,37 @@ Each requirement has one or more acceptance headings `#### AC-NNN.M — Scenario
 Each scenario states concrete conditions and expected results, normally Given/When/Then, and includes `**Verification:**` naming one of the verification methods below and the observation that establishes the result.
 Numbering identifies obligations; it does not make vague prose precise.
 
+A requirement may be [deferred](#deferred-requirements) instead: it carries a one-line intent and no acceptance headings.
+
 Run `ai-team validate --specs` once the spec is in `review`; drafts may still contain placeholders.
 The CLI usage guide lists what the validator checks.
 Those checks are structural only: the author and reviewer still evaluate completeness, feasibility, and correctness.
+
+## Specs grow in increments
+
+A spec states in full only the requirements the coming increment builds, so the product runs and the product owner can see it before the rest is decided.
+What is known but not needed yet is recorded as a deferred requirement, and filled later.
+In the MVP phase a spec covers MVP use cases of S-000 only.
+The increments, the phases and how the phase is known are owned by [`product_phases.md`](../ai-process/processes/product_phases.md).
+
+### Deferred requirements
+
+A deferred requirement is a decided intent whose detail is specified later.
+Write it in Behavioral Requirements or Quality Requirements, with ` (deferred)` at the end of the heading and one `**Deferred:**` paragraph that states the intent:
+
+```markdown
+### REQ-004 — Export the report as CSV (deferred)
+
+**Deferred:** Users export a report as CSV; the detail is specified when an increment needs it.
+```
+
+- It has no SHALL or MUST obligation and no `#### AC-NNN.M` scenarios.
+- It is not a `[TODO]`. A `[TODO]` is an open question that blocks review and approval; a deferred requirement is the product owner's decision to specify that part later. Never write `[TBD]` or `TBD:` markers; the word "deferred" is the marker.
+- No specified requirement may depend on the behaviour of a deferred one.
+- Gate 1 and Gate 2 apply to the specified requirements only. A deferred requirement gets no task.
+- **Filling it** is an amendment: the heading loses ` (deferred)`, the paragraph becomes an obligation with acceptance scenarios, and the amendment passes the Architect's consistency review and Gate 1 like any spec. **Retiring it** is an amendment approved the same way. Both bump `version` and add an Amendment Log row.
+
+The status report lists every open deferred requirement, and the `1.0.0` release checks that each one in an MVP component is filled, retired, or confirmed as work for after the MVP.
 
 ## Verification methods
 
@@ -200,7 +228,7 @@ An amendment made after the spec's planning branch merged goes on an [amendment 
 
 ## The system overview spec (S-000)
 
-The S-000 content contract (its seven sections, what a component is, the component groups, the Users scope and the boundary between S-000 and feature specs) is owned by `ai-process/guidelines/system_overview_spec.md`, and delivered to projects through the `new-system-overview` skill and the system-overview template.
+The S-000 content contract (its seven sections, what a component is, the component groups, the Users scope, the MVP scope in the MVP phase, and the boundary between S-000 and feature specs) is owned by `ai-process/guidelines/system_overview_spec.md`, and delivered to projects through the `new-system-overview` skill and the system-overview template.
 
 ## How to write measurable requirements
 
@@ -258,7 +286,8 @@ Before declaring the spec ready for Gate 1, the author confirms each of these:
 - [ ] **No technology choices or implementation design.** No languages, frameworks, libraries, storage engines, internal protocols or formats, internal components, or rejected implementation approaches. A technology appears only as Contract material, when users or external systems see it.
 - [ ] **Alternatives Considered lists the rejected solution alternatives**, each with its reason (at least one when the design had real choices), or `None` with the reason.
 - [ ] **No implementation artefacts.** No full config files, no CI manifests, no function-by-function decompositions. Where a literal value is the contract, it is labelled **Contract**.
-- [ ] **Every requirement is measurable**, as [How to write measurable requirements](#how-to-write-measurable-requirements) describes. Each has a stable REQ identifier, one obligation, concrete acceptance scenarios, and a verification method.
+- [ ] **Every specified requirement is measurable**, as [How to write measurable requirements](#how-to-write-measurable-requirements) describes. Each has a stable REQ identifier, one obligation, concrete acceptance scenarios, and a verification method.
+- [ ] **Deferred requirements are deliberate.** Each states its intent in one `**Deferred:**` paragraph, the product owner agreed to defer it, and no specified requirement depends on it. In the MVP phase the spec covers MVP use cases only.
 - [ ] **Discovery decisions are preserved.** Actors, journeys, applicable failure cases, and quality constraints are recorded and linked to requirements.
 - [ ] **Assumptions and dependencies are explicit.** Behavior-affecting premises are confirmed; deferred internal investigations have an owner and resolution condition.
 - [ ] **No unresolved behavioral questions remain**, regardless of who can answer them.

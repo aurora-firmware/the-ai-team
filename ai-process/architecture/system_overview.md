@@ -27,7 +27,7 @@ This document describes the architecture of an AI team — how roles are organiz
 │  │  INTEGRATE (test the branch, merge into dev-agent)   │   │
 │  └──────────────────────────────────────────────────────┘   │
 │                                                             │
-│  ★ GATES: spec, task plan, review, integration, final       │
+│  ★ GATES: spec, task plan, review, integration, release     │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -94,16 +94,17 @@ For bug fixes, the Developer follows a diagnosis-first debugging procedure befor
 | Any role | Architect | Escalation request |
 | Architect | Requesting role | Advisory guidance |
 | Architect | Product Owner | Escalation (if architect cannot resolve) |
-| Product Owner | `main` | Final merge from `dev-agent` after Gate 5 sign-off |
+| Product Owner | `main` | Merge from `dev-agent` and release tag after Gate 5 sign-off |
 
 ## Design Decisions
 
 1. **File-based task tracking** — roles read and write Markdown files natively. No external databases or issue trackers required.
 2. **Lifecycle state machines** — task, bug, and gate state transitions are defined in the workflow overview and referenced by the rest of the process.
 3. **Separation of roles and procedures** — roles define who acts; procedures define how repeatable work is performed. Procedures can be composed and reused across roles. Each document type is authoritative for a distinct domain; see "Content Boundaries" below.
-4. **Five gates** — Gate 1 (spec approval), Gate 2 (task plan preflight), Gate 3 (code review), Gate 4 (integration tests), and Gate 5 (final merge sign-off). Gate 1 and Gate 5 are product owner gates; Gate 2 through Gate 4 are automated role or procedure gates.
+4. **Five gates** — Gate 1 (spec approval), Gate 2 (task plan preflight), Gate 3 (code review), Gate 4 (integration tests), and Gate 5 (release sign-off, once per increment). Gate 1 and Gate 5 are product owner gates; Gate 2 through Gate 4 are automated role or procedure gates.
 5. **Process-driven orchestration** — the Developer → Reviewer loop is driven by the Development Loop process. A process is the right primitive when control flow is deterministic and product-owner-started.
-6. **Spec layer vs. export layer** — `ai-process/` is the specification layer for the rules the AI team follows. It is not exported by `ai-team init`. The CLI package owns what gets exported to adopting projects; the authoritative sources for exported agents, skills, and templates live in `cli/src/ai_team/init/sources/`. The export layer writes Claude agents and skills only (`.claude/agents/`, `.claude/skills/`). The `.claude/` folder in this meta-repository is local project configuration that implements the rules defined in `ai-process/`; it is not the product source for init exports.
+6. **Increments and product phases** — work reaches the product owner in increments that each end with the product running and a release, so feedback shapes what comes next. The project's phase comes from its version: before `1.0.0` the team builds the MVP S-000 scopes and designs what is likely to change behind seams; from `1.0.0` it reworks, fixes and steers. See `ai-process/processes/product_phases.md`.
+7. **Spec layer vs. export layer** — `ai-process/` is the specification layer for the rules the AI team follows. It is not exported by `ai-team init`. The CLI package owns what gets exported to adopting projects; the authoritative sources for exported agents, skills, and templates live in `cli/src/ai_team/init/sources/`. The export layer writes Claude agents and skills only (`.claude/agents/`, `.claude/skills/`). The `.claude/` folder in this meta-repository is local project configuration that implements the rules defined in `ai-process/`; it is not the product source for init exports.
 
 ## Content Boundaries
 

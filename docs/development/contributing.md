@@ -24,9 +24,10 @@ This guide routes you to the document that owns each rule, and holds the convent
 
 ## Choose a Path
 
-Feature work follows the full process in [`workflow_overview.md`](../../ai-process/processes/workflow_overview.md).
-Review fixes and small housekeeping changes do not; [`AGENTS.md`](../../AGENTS.md) lists these exceptions.
-Name these branches as you like.
+Changes to the CLI's Python code follow the full process in [`workflow_overview.md`](../../ai-process/processes/workflow_overview.md).
+Changes to the rules, the guides, the text of agents, skills and templates, and the documentation go through a direct pull request.
+[`AGENTS.md`](../../AGENTS.md#change-paths) has the table that decides the path, including changes that need both.
+Name direct-PR branches `chore/<slug>`, `docs/<slug>` or `fix/<slug>`.
 
 ## Update What the Change Touches
 
@@ -55,8 +56,8 @@ Lint and test must pass before merging.
 
 ## Issues
 
-The tasks, bugs and change-requests of the ai-team process live in the local tracker.
-These templates are for GitHub issues.
+GitHub issues are the intake for every change.
+When CLI work enters the ai-team process, its tasks, bugs and change-requests live in the local tracker, and the issue links to them.
 
 | Type | Title | Template |
 |---|---|---|

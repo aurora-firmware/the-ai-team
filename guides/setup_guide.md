@@ -107,21 +107,21 @@ Run these checks to confirm everything is in place:
 
 ### Step 6: Start Working
 
-Your project is ready. Start with S-000, the system overview (`/new-system-overview`). After S-000 is approved, run the project bootstrap: ask the planner to run `spec-breakdown` on S-000, which plans only the bootstrap tasks (decisions and architecture documents, environment configuration, coding guidelines, project guidance, and the README description). Run `/dev-loop` on those tasks before feature work. The bootstrap writes the coding guidelines the project guidance names (default `docs/development/coding_guidelines.md`).
+Your project is ready. Start with S-000, the system overview (`/new-system-overview`). Before the `1.0.0` release the project is in the MVP phase, and S-000 marks which use cases the minimum viable product needs ([product phases](../ai-process/processes/product_phases.md)). After S-000 is approved, run the project bootstrap: ask the planner to run `spec-breakdown` on S-000, which plans only the bootstrap tasks (the decisions the MVP needs and architecture documents, environment configuration, coding guidelines, project guidance, and the README description). Run `/dev-loop` on those tasks before feature work. The bootstrap writes the coding guidelines the project guidance names (default `docs/development/coding_guidelines.md`).
 
-The typical feature workflow is then:
+Work then runs in increments. Each increment takes a few small specs to a running product that the product owner sees and releases, and what the product owner learns shapes the next one. A spec states in full only what the coming increment builds and records the rest as deferred requirements, to be filled later. The typical feature workflow is:
 
 1. **Describe a feature** — write what you want built.
-2. **Brainstorm** — the planner agent explores approaches and produces a specification (`/new-spec`).
+2. **Brainstorm** — the planner agent explores approaches and produces a specification (`/new-spec`) for the coming increment, recording what is not needed yet as deferred requirements.
 3. **Check consistency** — the architect checks the spec against the approved specs and accepted ADRs.
 4. **Approve the spec** — the product owner reviews and approves (Gate 1).
-5. **Decide the architecture** — the architect decides how the spec is built (technology and design) and records it in ADRs and the architecture documents.
-6. **Break into tasks** — the planner decomposes the spec into atomic tasks.
+5. **Decide the architecture** — the architect decides how the spec is built (technology and design) and records it in ADRs and the architecture documents. In the MVP phase it also puts what is likely to change behind seams.
+6. **Break into tasks** — the planner decomposes the spec into atomic tasks, as vertical slices that leave the product running.
 7. **Run Gate 2 preflight** — the architect validates the task plan before development starts.
 8. **Run `/dev-loop`** — autonomously implements, reviews, and integrates each task. Gate 3 code review and Gate 4 integration verification happen inside the loop. When nothing has changed the integration branch since a run that verified it, start the loop with `/dev-loop green` to skip its baseline test run; the Developers then trust that the base is green instead of running the suite before they start. `/bug-loop green` has no baseline run to skip: it tells each bug diagnosis that its base is green, so the diagnosis does not run the full suite to establish it.
 9. **Fix bugs with `/bug-loop`** — when open bugs exist, the loop diagnoses first, then fixes, reviews, and integrates.
 10. **Reconcile the specs** — when the queue is drained, the architect checks that each approved spec the work touched is still true of what was built.
-11. **Final approval** — the product owner runs `/status-report` and approves the merge from `dev-agent` to `main` (Gate 5).
+11. **Release sign-off** — the product owner runs `/status-report`, sees the increment work, merges `dev-agent` into `main` and tags the release (Gate 5). Then the next increment starts.
 
 Tasks you create by hand with `ai-team task new` skip steps 1 to 7: they are `pending` straight away and the loop picks them up.
 For the full workflow, see the process diagrams in the [README](https://github.com/aurora-firmware/the-ai-team#readme).

@@ -1,6 +1,6 @@
 ---
 title: System overview (S-000) support
-version: '0.7'
+version: '0.8'
 status: approved  # draft | review | approved | superseded
 created: '2026-10-19'
 author: planner
@@ -11,27 +11,26 @@ id: S-007
 
 ## Purpose
 
-This spec covers the system-overview support in the S-000 **Team definition**,
-**Generators** and **CLI** components. A project started with the AI team had no
+This spec covers the system-overview support in the S-000 **CLI** component. A project started with the AI team had no
 document above its specs, so every spec re-invented why the project exists and how it
 is split, specs overlapped, left gaps or fixed interfaces before the component
 boundaries were settled, and a new session had no single place to learn what the
 project is for. Each project can have one canonical, plain-language overview spec,
 **S-000**, that states its purpose, users, pain points, use cases and solution and
 breaks the solution into components with explicit boundaries, without defining
-technology or interfaces. The framework provides the template, the authoring
-contract, the writing procedure and the CLI support for it, and every later spec names
-the S-000 component it covers.
+technology or interfaces. This spec owns the CLI support for it: creating
+S-000, keeping it out of normal spec numbering, accepting it as a task's source, and
+hinting when it is missing. The template, the content contract and the writing
+procedure are text the framework ships, maintained by direct pull requests
+(`AGENTS.md`, Change Paths).
 
 ## Users and Journeys
 
 | Actor | Goal | Priority | Outcome | Requirements |
 |---|---|---|---|---|
-| Product owner starting a project, with the Planner | Write down what the project is for and how it divides before any feature spec | P1 | `ai-team spec new --overview` creates S-000 from its template, and the `new-system-overview` skill guides writing it | REQ-001, REQ-005, REQ-006, REQ-008 |
+| Product owner starting a project, with the Planner | Write down what the project is for and how it divides before any feature spec | P1 | `ai-team spec new --overview` creates S-000 from its template | REQ-001, REQ-002 |
 | Product owner or agent in a project with no S-000 | Learn that the overview is missing and how to create it | P2 | CLI commands print a one-line hint on stderr | REQ-004 |
 | Planner creating the project bootstrap tasks | Create tasks whose source is S-000 | P1 | `task new` and `validate` accept S-000 as a task's spec | REQ-003 |
-| Planner writing a feature spec | Place the spec inside the decomposition | P1 | The feature spec template asks the Purpose to name its S-000 component | REQ-007 |
-| Team adopting an existing project | Write S-000 from existing specs, decisions and code | P2 | The `new-system-overview` skill has a brownfield path | REQ-008 |
 
 ## Exclusions
 
@@ -41,6 +40,7 @@ the S-000 component it covers.
 - **Technology choices and interface contracts in S-000.** S-000 may ask the technology questions, in a development-infrastructure component's Decisions needed; the answers belong in the project's architecture documents and ADRs.
 - **Mandatory S-000 in existing projects.** Projects that already have specs are not required to create S-000.
 - **A switch to turn the missing-S-000 hint off.** The hint is always on.
+- **The S-000 template, content contract and writing procedure.** `cli/src/ai_team/templates/system-overview.md`, `ai-process/guidelines/system_overview_spec.md`, the feature spec template's Purpose comment and the `new-system-overview` skill are text maintained by direct pull requests; this spec does not state their content.
 - **Process rules for S-000.** Session-start reading, Gate 1 criteria, the completion review, the planning-branch merge, the project bootstrap and the brownfield findings are owned by the agents, skills and `ai-process/` documents listed in `docs/development/architecture.md` (System overview support); this spec does not restate them.
 
 ## Alternatives Considered
@@ -62,11 +62,6 @@ frontmatter and ID `S-000`. The title argument is optional and defaults to
 refuses, exiting non-zero, when an S-000 already exists in the specs folder or its
 archive.
 
-**Exposed — the S-000 template (REQ-005).** **Contract:** the seven top-level sections
-in this order: Purpose, Users, Pain points, Use cases, Solution overview, Components,
-Project exclusions; then the Amendment Log. Their content rules are owned by
-`ai-process/guidelines/system_overview_spec.md` (REQ-006).
-
 **Exposed — missing-S-000 hint (REQ-004).** **Contract:** one line on stderr:
 ``Hint: this project has no system overview (S-000). Create one with `ai-team spec new --overview`, or ask your agent to use the new-system-overview skill.``
 
@@ -79,7 +74,7 @@ Project exclusions; then the Amendment Log. Their content rules are owned by
 ```
 Product owner describes the project
   ↓
-Planner writes S-000 with the product owner (new-system-overview)          (REQ-001, REQ-008)
+Planner writes S-000 with the product owner (new-system-overview)          (REQ-001)
   ↓
 Architect reviews S-000 for internal consistency
   ↓
@@ -93,7 +88,7 @@ Planner creates the project bootstrap tasks from S-000                     (REQ-
   ↓
 ★ Architect checks the bootstrap task plan (Gate 2) → development loop
   ↓
-Planner writes one spec per component or slice, naming its component      (REQ-007)
+Planner writes one spec per component or slice, naming its component
   ↓
 Architect checks each spec against S-000 (consistency review)
   ↓
@@ -209,72 +204,6 @@ checking for S-000 SHALL NOT change the command's result.
 `test_hint_missing_overview_swallows_existence_check_errors` in
 `cli/tests/test_missing_overview_hint.py`.
 
-### REQ-005 — S-000 template
-
-The framework SHALL ship a system-overview template, separate from the feature spec
-template, with the seven sections from Interfaces in order; a Components section
-split into `### Solution` and `### Development infrastructure`, each with an example
-component showing its name, responsibility, boundary and the components it works
-with, the infrastructure example adding **Decisions needed**; and none of the
-feature-spec sections.
-
-#### AC-005.1 — Template shape
-
-- **Given:** `cli/src/ai_team/templates/system-overview.md`
-- **When:** its headings are read
-- **Then:** the seven sections appear in order, Solution comes before Development
-  infrastructure, the examples show every component field and the infrastructure one
-  has Decisions needed, and no feature-spec heading appears
-
-**Verification:** Inspection of `cli/src/ai_team/templates/system-overview.md` against
-the template contract in Interfaces and the shape REQ-005 states.
-
-### REQ-006 — Content contract in ai-process
-
-`ai-process/guidelines/system_overview_spec.md` SHALL own the S-000 content contract: the seven sections, the
-component entry fields, the definition of a component and its three checks, the
-Solution and Development infrastructure groups, the Decisions needed field, the Users
-scope, the content S-000 excludes, and the S-000 versus spec boundary.
-
-#### AC-006.1 — ai-process states the contract
-
-- **Given:** `ai-process/guidelines/system_overview_spec.md`
-- **When:** it is read
-- **Then:** it states each element above
-
-**Verification:** Inspection of `ai-process/guidelines/system_overview_spec.md`.
-
-### REQ-007 — Feature specs name their component
-
-The feature spec template SHALL tell the author to name the S-000 component the spec
-covers in its Purpose and to leave system-wide structure to S-000.
-
-#### AC-007.1 — Template comment
-
-- **Given:** `cli/src/ai_team/templates/spec.md`
-- **When:** its Purpose comment is read
-- **Then:** it says the Purpose names the S-000 component and system-wide structure
-  lives in S-000
-
-**Verification:** Inspection of the spec template's Purpose comment.
-
-### REQ-008 — Writing procedure
-
-The framework SHALL ship a `new-system-overview` skill that creates S-000 with the CLI
-command from REQ-001 and guides writing it with the product owner, for a new project and, from
-existing specs, decisions and code, for an existing one. The procedure is owned by the
-skill.
-
-#### AC-008.1 — Skill present and routed
-
-- **Given:** the skill sources
-- **When:** the `new-system-overview` skill and the `using-ai-team` dispatch table are
-  read
-- **Then:** the skill runs `ai-team spec new --overview`, names the seven sections,
-  has a brownfield section, and the dispatch table names it
-
-**Verification:** Inspection of the `new-system-overview` skill and the `using-ai-team` dispatch table.
-
 ## Quality Requirements
 
 None. The behaviour is local file creation and an advisory hint; no security, privacy,
@@ -289,30 +218,21 @@ None. The hint is always on and S-000 is found by its ID; no setting is involved
 - **The spec ID allocator and archive lookup** are shared with normal specs; REQ-001
   and REQ-002 rely on them treating `S-000` by ID alone.
 - **The owners listed in `docs/development/architecture.md`** keep the S-000 process rules. When
-  one changes, the owner changes; this spec changes only if the CLI, template or
-  ai-process contract changes.
+  one changes, the owner changes; this spec changes only if the CLI changes.
 
 ## Success Criteria
 
 1. In a project with no specs, `ai-team spec new --overview` creates
-   `S-000-system-overview.md` with the seven sections, and a second run fails
-   (REQ-001, REQ-005).
+   `S-000-system-overview.md` from the system-overview template, and a second run fails
+   (REQ-001).
 2. After S-000 exists, `ai-team spec new "Feature"` creates `S-001` (REQ-002).
 3. A task created with `--spec S-000` passes `ai-team validate` (REQ-003).
 4. Without S-000, every listed command prints the hint on stderr with unchanged stdout
    and exit code; with S-000, none does (REQ-004).
-5. Inspection finds the system-overview template, `ai-process/guidelines/system_overview_spec.md`, the spec template and the
-   skill as REQ-005–REQ-008 state.
 
 ## Implementation Order
 
-| Phase | What | Depends On |
-|---|---|---|
-| 1 | ai-process: S-000 content contract and S-000 versus spec boundary | Nothing |
-| 2 | S-000 template, `ai-team spec new` creation path, ID and duplicate protection | Phase 1 |
-| 3 | `new-system-overview` skill, including the brownfield path; CLI acceptance of tasks from S-000; missing-S-000 hints | Phase 2 |
-| 4 | Feature spec template and the process owners' S-000 rules | Phases 1–3 |
-| 5 | Regenerate scaffolds and CLI docs; update the component map | Phase 4 |
+All of it is delivered. Later changes follow the amendment flow.
 
 ## Open Questions
 
@@ -334,3 +254,5 @@ None.
 | 2026-11-02 | Migrated to the 0.19.0 spec template. Alternatives Considered moves to a top-level section unchanged; the owner of each S-000 rule, formerly under Responsibility Separation, is listed in `docs/development/architecture.md`, and Exclusions, Workflow and Assumptions point there. Architecture (Design Principles, System Diagram, Responsibility Separation) is removed. Each Design Principle was already a requirement or its rationale, so no requirement changes and the version is unchanged. Driven by T-187. | The 0.19.0 spec template has no Architecture section and requires a top-level Alternatives Considered: a spec describes what the product does, and the architecture documents and ADRs describe how it is built (#64). | T-187 |
 | 2026-11-21 | AC-005.1 is verified by inspection of `cli/src/ai_team/templates/system-overview.md` against the template contract in Interfaces; its three template content tests in `cli/tests/test_templates.py` are removed. Success Criterion 5 follows. Version bumped to 0.6. Driven by CR-009 item 2 and its Architecture Consistency Review. | Documentation content, including a template's headings and sections, is verified by inspection, never by a code test (spec authoring guide, Verification methods). | CR-009 task plan |
 | 2026-11-27 | Retitled from "System Overview Spec (S-000)" to "System overview (S-000) support". The S-000 content contract moved from `guides/spec_authoring_guide.md` to `ai-process/guidelines/system_overview_spec.md`; REQ-006 and AC-006.1 now name that file. | The old title read as S-000 itself; the contract belongs in ai-process, the single source of truth. | None in flight |
+| 2026-11-29 | Retired REQ-005 (S-000 template), REQ-006 (content contract in ai-process), REQ-007 (feature specs name their component) and REQ-008 (writing procedure); REQ-001–REQ-004 are unchanged. The spec now covers only the S-000 **CLI** component. Purpose, Users and Journeys, Exclusions, Interfaces, Workflow, Assumptions and Success Criteria follow; Implementation Order is removed because all of it was delivered. Version bumped to 0.8. | This repository's specs now cover only behaviour the CLI's code produces; templates, ai-process and skills are text that changes through direct pull requests (`AGENTS.md`, Change Paths). | None |
+| 2026-11-29 | spec-truth reconciliation — PASS | MVP exit: every named Verification test exists and the full suite passes on dev-agent 88a20c06; interface contracts and inspections hold | none |

@@ -109,7 +109,27 @@ Where each S-000 rule lives:
 Every rule that treats S-000 differently from other specs is keyed on the ID
 `S-000` alone.
 
-### CLI documentation (S-008)
+### Spec content validation
+
+- `core/spec_content.py` holds the structural checks on feature-spec bodies, kept
+  apart from semantic review. `validate_feature_content` is a pure function of the
+  spec text and its status: it returns `(code, message)` findings and never edits
+  the file. `core/validate.py` calls it for specs in `review` or `approved` and adds
+  the path and level. The format it checks is owned by
+  `guides/spec_authoring_guide.md`; the module implements it with the standard
+  library `re` only.
+- Requirement blocks are found by heading level and checked one at a time. Each
+  REQ heading is classified as deferred or specified before its body is checked. A
+  deferred requirement is recognised only by a title ending in the literal suffix
+  ` (deferred)` (CR-010), so a title that merely contains the word stays specified.
+  The classification picks the body checks: a specified requirement gets the
+  obligation and acceptance checks, and a deferred one gets the intent and
+  no-acceptance checks instead. Both read the body before its first `####` heading
+  as the statement. Both kinds enter the same requirement inventory, so identifier
+  uniqueness and the at-least-one-requirement rule treat them alike. Whole-document
+  checks (sections, placeholders) ignore the classification.
+
+### CLI documentation (generated reference: S-008)
 
 - `cli/docs/usage.md` is hand-written and holds what a generator cannot produce:
   installation, `init`, workflows, the folder structure and the maintainer notes.

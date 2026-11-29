@@ -71,6 +71,27 @@ uv run ruff check .
 `bash cli/scripts/install-hooks.sh` installs an optional pre-commit hook that runs
 the format check.
 
+## Change Paths
+
+The full ai-team process is for the CLI's code, where tests do the checking.
+The rules and the text the framework ships change through direct pull requests.
+
+| What the change touches | Path |
+|---|---|
+| Python code under `cli/src/ai_team/` (commands, tracker, validation, generator logic) and its tests | The full ai-team process: a spec or change-request in `docs/ai-team/`, Feature Architecture, a task plan through Gate 2, and the development loop. The change-request may need no spec amendment when no approved spec owns the behaviour |
+| `ai-process/`, `guides/`, the text of agents, skills and templates under `cli/src/ai_team/`, `cli/docs/`, `docs/development/`, the README and its diagrams | A direct pull request into `dev-agent` from a short-lived branch (`chore/<slug>`, `docs/<slug>` or `fix/<slug>`), with no spec, task or bug. `ai-process/` changes first, then what implements it, and the scaffolds and docs are regenerated in the same pull request |
+| Both: a rule that needs CLI support | Split it. The rule text lands first by direct pull request, then the CLI change goes through the process |
+| Review comments on an open pull request | Commit the fix on that pull request's branch |
+
+GitHub issues are the intake for all of these.
+Tracker items (tasks, bugs, change-requests) exist only for CLI work in the process.
+The framework itself is tried out end to end in a separate sample project, not in this repository.
+
+## Releases
+
+Releases are tagged on `main` with no `v` prefix (`1.2.3`), as [`cli/docs/usage.md`](cli/docs/usage.md#how-to-build-and-release) describes.
+This is the tag format the product phase is read from ([`product_phases.md`](ai-process/processes/product_phases.md#how-the-phase-is-known)).
+
 ## Key Conventions
 
 | Path | Purpose |
@@ -103,11 +124,8 @@ Do not edit generated scaffolds to change framework behavior.
 - Name hand-written documents in snake_case (`ai-process/guidelines/markdown_conventions.md`).
 - Use the existing git and review conventions in `ai-process/guidelines/`.
 - Not every change goes through the full ai-team process (spec, tasks, gates,
-  loops). Fixes for review comments on an open PR are committed directly on
-  that PR's branch, and small housekeeping changes are made directly on a
-  short-lived branch from `main` (for example `chore/<slug>` or `fix/<slug>`)
-  that merges back through a PR, without filing a task or bug. This is this
-  repository's override of the branch model in
+  loops). [Change Paths](#change-paths) says which path a change takes. This
+  is this repository's override of the branch model in
   `ai-process/guidelines/git_conventions.md`.
 - Framework changes carry no backward compatibility, migrations, or upgrade
   notes. The framework is under heavy development and 1.0.0 has not been

@@ -10,11 +10,22 @@ created: YYYY-MM-DD
 
 One-paragraph overview of current project state.
 
+## Release
+
+- Latest release tag and phase (MVP before 1.0.0, Evolution from 1.0.0):
+- Increment summary (what the product owner can see running):
+
 ## Specifications
 
 | Spec | Status | Notes |
 |---|---|---|
 | specification-name.md | approved | Current Gate 5 target |
+
+## Open Deferred Requirements
+
+| Spec | Requirement | Intent |
+|---|---|---|
+| S-NNN | REQ-NNN | One-line intent, or "none" |
 
 ## Sign-off Test Run
 
@@ -50,6 +61,17 @@ One-paragraph overview of current project state.
 | ADR | Title | Status |
 |---|---|---|
 | 001 | Decision title | accepted |
+
+## MVP Exit Criteria
+
+<!-- Only for the sign-off of the 1.0.0 release; delete this section otherwise. -->
+
+- [ ] Every MVP use case in S-000 works end to end, and the product owner has seen it work.
+- [ ] Every deferred requirement of a component the MVP needs is filled, retired, or confirmed as work for after the MVP.
+- [ ] Every provisional ADR is confirmed or superseded.
+- [ ] Spec-truth reconciliation has passed for every approved spec.
+- [ ] Every seam and deferred decision is still justified, or planned to be removed as a task.
+- [ ] Known shortcuts taken during the MVP are filed as tasks or bugs.
 
 ## Next Actions
 

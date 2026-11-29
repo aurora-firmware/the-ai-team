@@ -30,6 +30,8 @@ VERIFICATION = re.compile(
 )
 LIST_ITEM = re.compile(r"^ {0,3}(?:[-+*]|\d+[.)])[ \t]")
 COMMENT_OR_CODE = re.compile(r"(`+).*?\1|<!--")
+DEFERRED_SUFFIX = " (deferred)"
+DEFERRED_INTENT = re.compile(r"(?:\A|\n[ \t]*\n) {0,3}\*\*Deferred:\*\*[ \t]*\S")
 TEMPLATE_TITLE = re.compile(
     r"^ {0,3}#{3,4} (?:REQ|AC)-[\d.]+ — (?:Requirement|Scenario) title[ \t]*$", re.M
 )
@@ -229,6 +231,25 @@ def _acceptance_inventory(
     return issues, identifiers
 
 
+def _deferred_issues(number: str, body: str, statement: str) -> list[Issue]:
+    issues = []
+    if len(statement) < len(body):
+        issues.append(
+            (
+                "spec-deferred-acceptance",
+                f"REQ-{number} is deferred and must not have '####' acceptance scenarios; remove them or the '(deferred)' suffix.",
+            )
+        )
+    if not DEFERRED_INTENT.search(statement):
+        issues.append(
+            (
+                "spec-deferred-intent",
+                f"REQ-{number} is deferred and needs a nonempty paragraph starting '**Deferred:**' stating its intent.",
+            )
+        )
+    return issues
+
+
 def _requirement_issues(sections: list[tuple[str, str]]) -> list[Issue]:
     issues, acceptance = _acceptance_inventory(sections)
     requirements = []
@@ -268,6 +289,9 @@ def _requirement_issues(sections: list[tuple[str, str]]) -> list[Issue]:
             number = match[1]
             requirements.append(f"REQ-{number}")
             statement = re.split(r"(?m)^ {0,3}#### ", body, maxsplit=1)[0]
+            if title.endswith(DEFERRED_SUFFIX):
+                issues.extend(_deferred_issues(number, body, statement))
+                continue
             if not re.search(r"\b(?:SHALL|MUST)\b", statement):
                 issues.append(
                     (

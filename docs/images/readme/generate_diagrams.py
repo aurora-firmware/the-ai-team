@@ -250,7 +250,7 @@ def gate_circle(cx, cy, label, n, human, d, r=32):
 def two_gates():
     b, cy = [], 216
     b.append(card(16, cy - 32, 146, 64, "po", "Product Owner", "feature request", "d2"))
-    for cx, n, cap, d in ((222, "1", "approve spec", "d3"), (931, "5", "approve merge", "d9")):
+    for cx, n, cap, d in ((222, "1", "approve spec", "d3"), (931, "5", "release", "d9")):
         b.append(gate_circle(cx, cy, "GATE", n, True, d))
         b.append(txt(cx, cy + 92, cap, "s", wrap=d))
     b.append(band(282, cy - 82, 608, 152, "AUTONOMOUS  ·  agents stop and ask only when the rules say they must", 586, "d4"))
@@ -278,7 +278,7 @@ def process_overview():
     b = []
     b.append(panel(30, 110, 380, 540, "Spec + planning", "shaped with the Product Owner", "d1"))
     b.append(panel(440, 110, 350, 540, "Development loop", "/dev-loop · runs on its own", "d1"))
-    b.append(panel(820, 110, 270, 220, "Final sign-off", "when the task queue is empty", "d1"))
+    b.append(panel(820, 110, 270, 220, "Release sign-off", "once per increment", "d1"))
     b.append(panel(820, 350, 270, 300, "Bug loop", "/bug-loop · diagnosis first", "d1"))
 
     # panel A
@@ -325,7 +325,7 @@ def process_overview():
     b.append(arrow("M955,213 V224", "g", "d10"))
     b.append(card(853, 226, 204, 36, "neutral", "Status report", None, "d11", l1cls="t"))
     b.append(arrow("M955,263 V274", "g", "d11"))
-    b.append(card(853, 276, 204, 44, "gate_po", "Gate 5 · Product Owner", "approves dev-agent → main", "d12"))
+    b.append(card(853, 276, 204, 44, "gate_po", "Gate 5 · Product Owner", "merges to main · tags release", "d12"))
 
     # bug loop
     bugs = [(420, "diagnose", "step"), (470, "fix", "step"), (520, "review", "step"), (570, "integrate", "pass")]
@@ -337,7 +337,7 @@ def process_overview():
     b.append(f'<g class="n d12"><text class="s" x="831" y="512" text-anchor="middle" fill="{RED_L}" transform="rotate(-90 831 512)">FAIL</text></g>')
     b.append(txt(955, 630, "resolved bugs join the status report", "s", wrap="d12"))
     return svg(1120, 680, "From feature request to main",
-               "Three phases and five gates. The Product Owner owns Gate 1 and Gate 5; agents run the rest.", "\n".join(b))
+               "One increment, five gates. Each release feeds the next increment; agents run all but Gates 1 and 5.", "\n".join(b))
 
 
 # --------------------------------------------------------------- 02 review cycle
@@ -446,7 +446,7 @@ def quality_gates():
              ("Task plan preflight", "Architect", "ready task queue", False),
              ("Code review", "Reviewer", "PASS · FAIL · ESCALATE", False),
              ("Integration tests", "Integration procedure", "merged, tests pass", False),
-             ("Final sign-off", "Product Owner", "dev-agent → main", True)]
+             ("Release sign-off", "Product Owner", "tagged release", True)]
     for i, (name, owner, out, human) in enumerate(gates):
         cx, d = 180 + i * 195, f"d{3 + i}"
         b.append(txt(cx, 182, name, "h", wrap=d))
@@ -454,7 +454,7 @@ def quality_gates():
         b.append(txt(cx, 290, owner, "t", fill=ORANGE if human else BLUE, wrap=d))
         b.append(txt(cx, 308, out, "s", wrap=d))
     return svg(1120, 360, "Five gates between an idea and main",
-               "The Product Owner decides at Gate 1 and Gate 5. Gates 2 to 4 run without them.", "\n".join(b))
+               "The Product Owner decides at Gate 1 and at Gate 5, once per increment. Gates 2 to 4 run without them.", "\n".join(b))
 
 
 FILES = {
