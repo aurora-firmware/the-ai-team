@@ -412,3 +412,90 @@ def test_comment_opener_in_indented_code_does_not_hide_content(monkeypatch, tmp_
     )
     _write_spec(tmp_path, body)
     assert _validate(monkeypatch, tmp_path) == (0, [])
+
+
+DEFERRED = (
+    "### REQ-002 — Bulk export (deferred)\n\n"
+    "**Deferred:** bulk export waits for the first release sign-off.\n"
+)
+
+
+def _codes(findings: list[dict[str, str]]) -> list[str]:
+    return [finding["code"] for finding in findings]
+
+
+def _with_behavioral(extra: str) -> str:
+    return feature_spec_body().replace(
+        EXPORT_REQUIREMENT, EXPORT_REQUIREMENT + "\n" + extra
+    )
+
+
+@pytest.mark.parametrize("status", ["review", "approved"])
+def test_deferred_behavioral_requirement_is_valid(monkeypatch, tmp_path, status):
+    _write_spec(tmp_path, _with_behavioral(DEFERRED), status=status)
+    assert _validate(monkeypatch, tmp_path) == (0, [])
+
+
+def test_deferred_quality_requirement_is_valid(monkeypatch, tmp_path):
+    body = feature_spec_body().replace(
+        "## Quality Requirements\n\nNone — not applicable to this feature.",
+        f"## Quality Requirements\n\n{DEFERRED}",
+    )
+    _write_spec(tmp_path, body)
+    assert _validate(monkeypatch, tmp_path) == (0, [])
+
+
+def test_deferred_requirement_with_acceptance_scenario_is_rejected(
+    monkeypatch, tmp_path
+):
+    scenario = EXPORT_REQUIREMENT[EXPORT_REQUIREMENT.index("####") :].replace(
+        "AC-001", "AC-002"
+    )
+    _write_spec(tmp_path, _with_behavioral(DEFERRED + "\n" + scenario))
+    exit_code, findings = _validate(monkeypatch, tmp_path)
+    assert exit_code == 1
+    assert _codes(findings) == ["spec-deferred-acceptance"]
+    assert "REQ-002" in findings[0]["message"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    ["", "The intent is bulk export later.", "**Deferred:**", "**Deferred:**   "],
+)
+def test_deferred_requirement_needs_an_intent(monkeypatch, tmp_path, body):
+    deferred = f"### REQ-002 — Bulk export (deferred)\n\n{body}\n"
+    _write_spec(tmp_path, _with_behavioral(deferred))
+    exit_code, findings = _validate(monkeypatch, tmp_path)
+    assert exit_code == 1
+    assert _codes(findings) == ["spec-deferred-intent"]
+    assert "REQ-002" in findings[0]["message"]
+
+
+def test_deferred_and_specified_requirements_share_identifiers(monkeypatch, tmp_path):
+    _write_spec(tmp_path, _with_behavioral(DEFERRED.replace("REQ-002", "REQ-001")))
+    _, findings = _validate(monkeypatch, tmp_path)
+    assert _codes(findings) == ["spec-requirement-duplicate"]
+
+
+def test_deferred_only_behavioral_requirements_are_enough(monkeypatch, tmp_path):
+    _write_spec(tmp_path, feature_spec_body().replace(EXPORT_REQUIREMENT, DEFERRED))
+    assert _validate(monkeypatch, tmp_path) == (0, [])
+
+
+def test_placeholder_in_deferred_requirement_is_still_reported(monkeypatch, tmp_path):
+    deferred = DEFERRED.replace("bulk export waits", "[TBD] bulk export waits")
+    _write_spec(tmp_path, _with_behavioral(deferred))
+    _, findings = _validate(monkeypatch, tmp_path)
+    assert _codes(findings) == ["spec-placeholder"]
+
+
+def test_title_mentioning_deferred_without_suffix_stays_specified(
+    monkeypatch, tmp_path
+):
+    specified = DEFERRED.replace("Bulk export (deferred)", "Deferred bulk export")
+    _write_spec(tmp_path, _with_behavioral(specified))
+    _, findings = _validate(monkeypatch, tmp_path)
+    assert sorted(_codes(findings)) == [
+        "spec-acceptance-missing",
+        "spec-requirement-statement",
+    ]
