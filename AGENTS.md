@@ -127,9 +127,14 @@ Do not edit generated scaffolds to change framework behavior.
   loops). [Change Paths](#change-paths) says which path a change takes. This
   is this repository's override of the branch model in
   `ai-process/guidelines/git_conventions.md`.
-- Framework changes carry no backward compatibility, migrations, or upgrade
-  notes. The framework is under heavy development and 1.0.0 has not been
-  released, so artifacts created with an older version may fail validation.
+- The framework is in the Evolution phase since `1.0.0`
+  ([`product_phases.md`](ai-process/processes/product_phases.md)). A change
+  that breaks what adopting projects rely on keeps them working: a deprecation
+  period, a migration, or a new major version, recorded in the pull request or
+  change-request. Adopters rely on the `ai-team` commands, flags and `--json`
+  output, the `.ai-team.toml` settings, the tracker layout, the artifact
+  formats `ai-team validate` accepts, and the names of the installed agents and
+  skills. Wording changes to rules, skills and docs are not breaking.
 - Reference docs:
   - `guides/agent_template.md`
   - `guides/skill_template.md`
@@ -137,6 +142,7 @@ Do not edit generated scaffolds to change framework behavior.
   - `guides/skill_testing_guide.md`
   - `guides/setup_guide.md`
   - `ai-process/processes/workflow_overview.md`
+  - `ai-process/processes/product_phases.md`
 
 If a change would alter the framework contract, update `ai-process/` and the
 owning spec or guide before changing the implementation.
