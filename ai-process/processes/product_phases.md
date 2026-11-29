@@ -85,6 +85,6 @@ In the MVP phase a change-request may change an interface freely: there are no u
 The process runs as the [workflow overview](workflow_overview.md) describes, with these differences from the MVP phase:
 
 - **Compatibility.** A change-request or spec that changes an interface users or external systems rely on records how existing users are kept working: a deprecation period, a migration, or a new major version. The product owner approves that choice with the change-request or at Gate 1.
-- **Scope.** Specs may cover any use case; the `MVP` and `Later` marks in S-000 remain as the record of what the MVP contained.
+- **Scope.** Specs may cover any use case. The `MVP` and `Later` marks in S-000 remain as the record of what the MVP contained; an S-000 written in this phase has none.
 - **Architecture.** The volatility analysis is optional. When a seam proves wrong or a deferred decision is forced, the Architect records the new decision as usual, and the rework is planned as tasks.
 - **Rework.** Reworking an existing implementation without changing its behaviour is planned as tasks, either from a spec or change-request or as tasks created outside a breakdown.

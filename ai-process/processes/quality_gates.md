@@ -35,7 +35,7 @@ Gates are checkpoints where work must meet defined criteria before proceeding. T
 - Every component has a boundary and a responsibility.
 - Components are placed in the solution and development-infrastructure groups.
 - Every development-infrastructure component has a Decisions needed field.
-- Every use case is marked `MVP` or `Later`, at least one is `MVP`, and every component has an In MVP field that agrees with the `MVP` use cases ([MVP scope](../guidelines/system_overview_spec.md)).
+- In the MVP phase, every use case is marked `MVP` or `Later`, at least one is `MVP`, and every component has an In MVP field that agrees with the `MVP` use cases ([MVP scope](../guidelines/system_overview_spec.md)). In the Evolution phase S-000 carries no MVP marks.
 - There is no unresolved `[TODO]`.
 
 **On failure:** Return to Planner with feedback for revision.
