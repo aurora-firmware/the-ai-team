@@ -1,6 +1,6 @@
 ---
 title: CLI-owned framework scaffolds
-version: '0.13'
+version: '0.14'
 status: approved  # draft | review | approved | superseded
 created: '2026-05-14'
 author: planner
@@ -32,7 +32,6 @@ committed scaffolds always equal a fresh generation. Claude is the only export t
 | Product owner or agent setting up a new project | Get agents, skills, the project skeleton and settings in one command | P1 | `init` writes everything with the project's settings filled in and reports each file | REQ-008–REQ-011, REQ-014, REQ-015, REQ-017 |
 | Product owner or agent upgrading a project | Take a newer framework version without losing project content | P1 | `init` asks before replacing docs or skills, recreates missing skeleton files, keeps settings and the project's coding guidelines | REQ-010–REQ-012, REQ-014–REQ-016 |
 | Product owner or agent adopting an existing repository | Add the framework without silently replacing existing files | P2 | `init` asks once about existing files and keeps them unless told otherwise | REQ-011, REQ-013–REQ-015 |
-| Skill author | Know which files of a skill are exported and how placeholders behave | P2 | The skill authoring guide states the rules | REQ-020 |
 
 ## Exclusions
 
@@ -645,33 +644,6 @@ written) in `cli/tests/test_init.py`.
 and `test_first_init_with_force_leaves_a_framework_named_codex_skill_folder_in_place` in
 `cli/tests/test_init_upgrade.py`.
 
-### REQ-020 — Documentation of ownership
-
-The README, `guides/setup_guide.md`, `cli/docs/` and the `ai-process/` architecture docs
-SHALL state that `ai-process/` is not exported, that the CLI package sources are the
-product source changed through the generator, and that repository-root tool folders are
-local configuration. `guides/skill_template.md` SHALL state which files of a source
-skill are exported, that supporting folders reach the export, and that `init` fills
-placeholders except in non-UTF-8 files.
-
-#### AC-020.1 — Skill authoring guide
-
-- **Given:** `guides/skill_template.md`
-- **When:** its export rules are read
-- **Then:** it states the one-`SKILL.md` rule, the supporting folders and the
-  placeholder and byte-copy rules
-
-**Verification:** Inspection of the export rules in `guides/skill_template.md`.
-
-#### AC-020.2 — Ownership statements
-
-- **Given:** `cli/docs/usage.md` and the README
-- **When:** their scaffold sections are read
-- **Then:** they name the sources and the generator and say `init` never copies
-  `ai-process/`
-
-**Verification:** Inspection of the scaffold sections of `cli/docs/usage.md` and the README.
-
 ## Quality Requirements
 
 None. `init` and the generator are local file operations with no security, privacy,
@@ -720,7 +692,7 @@ accessibility or performance target agreed; reproducibility is REQ-007.
 4. No `init` run, with any flags, writes a coding guidelines file or changes one the
    project keeps (REQ-016).
 5. The `init` and generator test files named in the acceptance scenarios pass
-   (REQ-001–REQ-020).
+   (REQ-001–REQ-019).
 
 ## Implementation Order
 
@@ -769,3 +741,4 @@ None.
 | 2026-11-26 | The inspection moves out of AC-017.1 into a new AC-017.3, "Template invites the project's commands", so each criterion names one method; AC-017.1 keeps its tests. Version bumped to 0.12. Driven by the PR #82 review. | A criterion names one verification method (`guides/spec_authoring_guide.md`, Verification methods), and the template obligation of REQ-017 had no scenario of its own. | None |
 | 2026-11-27 | Added the `[git] release_branch` setting (default `main`): the branch the integration branch merges into after Gate 5 sign-off. `init` gains `--release-branch`, records the key and keeps a configured value; the `{{release_branch}}` placeholder is filled like `{{integration_branch}}`. Interfaces, REQ-009, AC-009.1, REQ-010, AC-010.1 and the Scaffold placeholders configuration say so. Version bumped to 0.13. Product owner decision. | The release target was hard-coded as `main` in the skill and agent texts; a project whose release branch has another name had to edit generated files. | The skill and agent sources name the release branch through `{{release_branch}}`. |
 | 2026-11-29 | spec-truth reconciliation — PASS | MVP exit: every named Verification test exists and the full suite passes on dev-agent 88a20c06; interface contracts and inspections hold | none |
+| 2026-11-29 | Retired REQ-020 with AC-020.1 and AC-020.2 (identifiers not reused): they set requirements on the README, `guides/`, `cli/docs/` and `ai-process/` text, which belongs to the S-000 Internal documentation and Team definition components and changes through direct pull requests (`AGENTS.md`, Change Paths). The Skill author row of Users and Journeys and Success Criterion 5 follow. Cross-spec amendment from the S-000 0.5 amendment, approved by the product owner. Version bumped to 0.14. | The S-000 0.5 amendment states that no feature specification covers those components. | None |
