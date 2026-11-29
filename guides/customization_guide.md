@@ -135,6 +135,6 @@ If you have an existing codebase:
 2. Your existing source code stays where it is — the framework directories are additive.
 3. Write or update `AGENTS.md` so agents can find project commands and repository layout.
 4. Migrate existing issues/tasks by creating a task for each open item with `ai-team task new`, or a bug with `ai-team bug new`. They land in the local tracker as `pending` tasks or `open` bugs that the loops can pick up; split a task or turn it into a change-request later when it needs planning.
-5. Write the S-000 system overview spec — what the project is for and how it divides into components (`ai-team spec new --overview` or the `new-system-overview` skill), and get it approved.
+5. Write the S-000 system overview spec — what the project is for and how it divides into components (`ai-team spec new --overview` or the `new-system-overview` skill), and get it approved. A project that has already released `1.0.0` is in the Evolution phase, and its S-000 carries no MVP marks ([product phases](../ai-process/processes/product_phases.md)).
 6. Run the project bootstrap after S-000 is approved (`spec-breakdown` on S-000): its tasks fill in the project guidance and the coding guidelines (the document the project guidance names, default `docs/development/coding_guidelines.md`), instead of you writing them by hand.
 7. Create an ADR in `ai-team/decisions/` documenting the decision to adopt this framework.
