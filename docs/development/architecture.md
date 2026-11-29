@@ -109,7 +109,7 @@ Where each S-000 rule lives:
 Every rule that treats S-000 differently from other specs is keyed on the ID
 `S-000` alone.
 
-### CLI documentation (S-008)
+### CLI documentation (generated reference: S-008)
 
 - `cli/docs/usage.md` is hand-written and holds what a generator cannot produce:
   installation, `init`, workflows, the folder structure and the maintainer notes.
