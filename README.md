@@ -3,7 +3,7 @@
 A reusable operating framework for projects developed by AI agent teams.
 
 <p align="center">
-  <img src="docs/images/readme/00_two_gates.svg" alt="The product owner hands a feature request to Gate 1, where they approve the spec; Planner, Architect, Developer, Reviewer and Integration then run autonomously through Gates 2 to 4; the product owner approves the merge to main at Gate 5" width="100%">
+  <img src="docs/images/readme/00_two_gates.svg" alt="The product owner hands a feature request to Gate 1, where they approve the spec; Planner, Architect, Developer, Reviewer and Integration then run autonomously through Gates 2 to 4; the product owner sees the increment run and releases it at Gate 5" width="100%">
 </p>
 
 ## What This Is
@@ -12,7 +12,7 @@ The AI Team Definition is a reusable framework that lets a team of AI agents bui
 It defines the rules the agents follow (how work is planned, implemented, reviewed, integrated and approved) and installs those rules into any project in one step, together with the agent roles and procedures that carry them out and the tooling that supports them.
 With the framework in place, the product owner hands feature work and bug fixes to the agents and gets back changes that have been tested, reviewed and integrated, along with a clear record of what was decided and why.
 
-The product owner decides what gets built and what ships: they approve each specification or change-request before it is broken into tasks, and approve integrated work before it reaches the main line.
+The product owner decides what gets built and what ships: they approve each specification or change-request before it is broken into tasks, and see each increment run before they release it to the main line.
 They also start the development and bug-fix loops and decide escalations.
 The agents do the rest, and stop to ask only when the rules say they must.
 
@@ -51,11 +51,14 @@ The agents and skills authored under `cli/src/ai_team/init/sources/` are the **i
 
 ## Process Overview
 
-Work moves through three phases.
-The product owner shapes and approves the specification, the agents plan and build it, and the product owner signs off on the result.
+Work moves in increments.
+In each one the product owner shapes and approves a small specification, the agents plan and build it, and the product owner sees the product run and releases it; what they learn shapes the next increment.
+A spec states in full only what the coming increment builds and records the rest as deferred requirements.
+Before the `1.0.0` release the project is in the MVP phase: S-000 marks the use cases the minimum viable product needs, and the Architect puts what is likely to change behind clear interfaces. From `1.0.0` on, the Evolution phase reworks, fixes and steers the product ([`product_phases.md`](ai-process/processes/product_phases.md)).
+
 
 <p align="center">
-  <img src="docs/images/readme/01_process_overview.svg" alt="Three panels. Spec and planning: feature request, brainstorm to spec, Gate 1 product owner approval, feature architecture, task breakdown, Gate 2 Architect preflight; a change-request skips Gate 1 and is approved by the product owner instead. Development loop: next pending task, Developer, Reviewer at Gate 3 with FAIL looping back, Integration at Gate 4, then the next task. Final sign-off when the queue is empty: spec-truth check, status report, Gate 5. Open bugs go to the bug loop, which diagnoses, fixes, reviews and integrates them" width="100%">
+  <img src="docs/images/readme/01_process_overview.svg" alt="Three panels. Spec and planning: feature request, brainstorm to spec, Gate 1 product owner approval, feature architecture, task breakdown, Gate 2 Architect preflight; a change-request skips Gate 1 and is approved by the product owner instead. Development loop: next pending task, Developer, Reviewer at Gate 3 with FAIL looping back, Integration at Gate 4, then the next task. Release sign-off when the queue is empty: spec-truth check, status report, Gate 5, release tag, and feedback into the next increment. Open bugs go to the bug loop, which diagnoses, fixes, reviews and integrates them" width="100%">
 </p>
 
 Inside both loops every task or bug goes through the same review cycle: it is integrated only after the Reviewer passes it.
@@ -187,19 +190,19 @@ After initialization, still fill in your project's `AGENTS.md`, stack-specific c
 Keep the framework files generic unless you intentionally fork the process.
 
 <p align="center">
-  <img src="docs/images/readme/06_quality_gates.svg" alt="Five gates on a timeline from feature request to main: 1 spec approval by the Product Owner, 2 task plan preflight by the Architect, 3 code review by the Reviewer, 4 integration tests by the integration procedure, 5 final sign-off by the Product Owner; gates 2 to 4 are automated" width="100%">
+  <img src="docs/images/readme/06_quality_gates.svg" alt="Five gates on a timeline from feature request to main: 1 spec approval by the Product Owner, 2 task plan preflight by the Architect, 3 code review by the Reviewer, 4 integration tests by the integration procedure, 5 release sign-off by the Product Owner once per increment; gates 2 to 4 are automated" width="100%">
 </p>
 
 The workflow is:
 
-1. The product owner and Planner shape a specification, and the product owner approves it at Gate 1. A smaller change can use a change-request instead, which the product owner also approves.
+1. The product owner and Planner shape a specification for the coming increment, recording what is not needed yet as deferred requirements, and the product owner approves it at Gate 1. A smaller change can use a change-request instead, which the product owner also approves.
 2. The Architect decides how it is built and records that in ADRs and the architecture documents.
 3. The Planner breaks it into tasks, kept in the local tracker (`ai-team tracker path`) outside version control.
 4. The Architect validates the task plan at Gate 2.
 5. The product owner starts `/dev-loop`, which implements, reviews and integrates each task. Gate 3 code review and Gate 4 integration run inside the loop.
 6. Bugs are filed in the local tracker, and the product owner starts `/bug-loop` to fix them.
 7. The Architect checks that each approved spec the work touched is still true.
-8. The product owner runs `/status-report` and approves the `dev-agent` → `main` merge at Gate 5.
+8. The product owner runs `/status-report`, sees the increment work, merges `dev-agent` into `main` and tags the release at Gate 5. The next increment starts from what they learned.
 
 See `guides/setup_guide.md` for the complete file list, AGENTS.md starter template, and verification steps.
 

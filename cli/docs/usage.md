@@ -403,10 +403,11 @@ ai-team list adrs
 
 ### Generate a Gate 5 status report
 
-Gate 5 is the product owner sign-off before merging the integration branch
+Gate 5 is the product owner's release sign-off at the end of each increment:
+the product owner sees the product run, merges the integration branch
 (`[git] integration_branch`, default `dev-agent`) into the release branch
-(`[git] release_branch`, default `main`). These two commands give the context
-needed:
+(`[git] release_branch`, default `main`), and tags the release. These two
+commands give the context needed:
 
 ```bash
 # Inline summary in the terminal
@@ -427,7 +428,9 @@ in-progress or blocked) critical/high bugs.
 `ai-team report` renders the same data into a markdown file using the bundled
 report template. Its sign-off test-run line is left for whoever produces the
 report to fill in with the project's test command, run on the integration
-branch at sign-off, and its result.
+branch at sign-off, and its result. The `status-report` skill also fills the
+release and phase, the open deferred requirements and, for the `1.0.0`
+release, the MVP exit criteria.
 
 ### Validate artifacts
 

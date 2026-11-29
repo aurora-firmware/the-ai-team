@@ -50,7 +50,7 @@
 <g class="n d3"><circle cx="222" cy="216" r="32" fill="#1A1E4A" stroke="url(#brand)" stroke-width="3"/><circle class="pulse" cx="222" cy="216" r="39" fill="none" stroke="#F7941D" stroke-opacity=".5" stroke-width="1.5"/><text xml:space="preserve" class="cap" x="222" y="209" text-anchor="middle" fill="#FABA6A">GATE</text><text xml:space="preserve" class="num" x="222" y="231" text-anchor="middle">1</text></g>
 <g class="n d3"><text xml:space="preserve" class="s" x="222" y="308" text-anchor="middle">approve spec</text></g>
 <g class="n d9"><circle cx="931" cy="216" r="32" fill="#1A1E4A" stroke="url(#brand)" stroke-width="3"/><circle class="pulse" cx="931" cy="216" r="39" fill="none" stroke="#F7941D" stroke-opacity=".5" stroke-width="1.5"/><text xml:space="preserve" class="cap" x="931" y="209" text-anchor="middle" fill="#FABA6A">GATE</text><text xml:space="preserve" class="num" x="931" y="231" text-anchor="middle">5</text></g>
-<g class="n d9"><text xml:space="preserve" class="s" x="931" y="308" text-anchor="middle">approve merge</text></g>
+<g class="n d9"><text xml:space="preserve" class="s" x="931" y="308" text-anchor="middle">release</text></g>
 <g class="n d4"><rect class="ants" x="282" y="134" width="608" height="152" rx="16" fill="#0F1340" stroke="#3B82F6" stroke-opacity=".55" stroke-width="1.5"/><text xml:space="preserve" class="s" x="586" y="160" text-anchor="middle" letter-spacing=".6">AUTONOMOUS  ·  agents stop and ask only when the rules say they must</text></g>
 <g class="n d5">
 <rect x="295" y="188" width="110" height="56" rx="10" fill="#1A1E4A" stroke="#2E3372" stroke-width="1.5"/>
