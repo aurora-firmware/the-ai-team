@@ -46,9 +46,11 @@ What is this project, and what outcome does it exist to deliver?
 
 <!-- Recipe: the main things a user does with the system, each as one short
   scenario from the user's point of view and each tied to the pain point it
-  removes. -->
+  removes. In the MVP phase (no release yet, or a 0.x.y release), end each
+  use case with Scope: MVP or Scope: Later; at least one is MVP. In the
+  Evolution phase (1.0.0 or later), omit the Scope. -->
 
-- **Use case title.** One short scenario from the user's point of view. Removes: the pain point it addresses.
+- **Use case title.** One short scenario from the user's point of view. Removes: the pain point it addresses. Scope: MVP.
 
 ## Solution overview
 
@@ -70,7 +72,11 @@ How does the system address the pain points above?
   for), and the other components it works with. Development infrastructure
   entries also carry Decisions needed: questions to answer before
   development starts. S-000 asks them and never answers them. S-000 owns the
-  decomposition; a feature spec owns the contract of one component. -->
+  decomposition; a feature spec owns the contract of one component.
+  In the MVP phase, each component also carries In MVP: yes, with the MVP
+  use cases that need it, or no; and a Decisions needed question the MVP does
+  not need is marked (Later). In the Evolution phase, omit In MVP and the
+  (Later) marks. -->
 
 ### Solution
 
@@ -82,6 +88,7 @@ How does the system address the pain points above?
 - **Responsibility:** What the component is for.
 - **Boundary:** What the component is not responsible for.
 - **Works with:** The other components it works with.
+- **In MVP:** yes, needed by the MVP use cases it serves (MVP phase only).
 
 ### Development infrastructure
 
@@ -94,7 +101,8 @@ How does the system address the pain points above?
 - **Responsibility:** What the component is for.
 - **Boundary:** What the component is not responsible for.
 - **Works with:** The other components it works with.
-- **Decisions needed:** The questions to answer before development starts, such as the language and version or the test harness.
+- **In MVP:** yes, needed by the MVP use cases it serves (MVP phase only).
+- **Decisions needed:** The questions to answer before development starts, such as the language and version or the test harness; mark one the MVP does not need (Later).
 
 ## Project exclusions
 

@@ -75,7 +75,12 @@ checklist.
   Each AC-NNN.M belongs to REQ-NNN. Give concrete conditions and expected
   outcomes; include applicable success, rejection, boundary, and recovery cases.
   Verification names a test, inspection, or demonstration, as the new-task
-  skill's Verification Methods define them. -->
+  skill's Verification Methods define them.
+  State in full only what the coming increment builds. Record a requirement
+  that is decided but not needed yet as deferred: a heading ending in
+  " (deferred)" and one "**Deferred:**" paragraph stating the intent, with no
+  SHALL or MUST and no AC scenarios. A deferred requirement is not a TODO; do
+  not write TBD markers. -->
 
 ### REQ-001 — Requirement title
 
