@@ -15,6 +15,7 @@ Argument: `$ARGUMENTS`
 
 - `project name` — optional; use the argument when it is the only input, otherwise ask the product owner.
 - Whether the project already has specs, ADRs, docs, or code. If it does, also follow **Brownfield adoption** (below).
+- **The product phase.** Read the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`), in the tag format the project guidance names (default `vX.Y.Z`). No tag, or a `0.x.y` tag, means the MVP phase; `1.0.0` or later means the Evolution phase (`ai-process/processes/product_phases.md`). Only the MVP phase records the MVP scope.
 
 ## Procedure
 
@@ -28,6 +29,7 @@ Argument: `$ARGUMENTS`
    - Ask in rounds of about five multiple-choice questions. Give each option a one-line description, and leave an open option for the product owner's own answer.
    - Start with the decisions that shape everything else: who the users are and in what situations; where the solution runs and who shares it; the core jobs it does; how users interact with it and how work reaches it; what it may do on its own and what needs a person's say; what it must remember, and for how long.
    - Then cover what each section needs: the purpose and the outcome it delivers; what each kind of user needs; the concrete pain points those users have today; the main use cases, each as one short scenario from the user's point of view; the split into solution and development-infrastructure components, with each component's responsibility, boundary, and collaborators; each development-infrastructure component's decisions needed (record the questions, not the answers); and the project exclusions.
+   - In the MVP phase, also ask for the MVP scope: which use cases the first usable release must support (`MVP`) and which can wait (`Later`), and which decisions needed the MVP does not need. Offer the smallest set of use cases that would make the product worth using as one option.
    - Existing specs, ADRs, docs, and your own knowledge of similar products may suggest options and questions, never answers. Name the source of every option taken from existing material (for example "from S-002"), so the product owner can see which options are inherited assumptions.
    - Keep asking rounds until every section's content comes from a product-owner answer.
    - If the product owner asks to skip the interview, explain that S-000 records their decisions, and offer a short first round on the shaping decisions. If they still decline, stop and report that S-000 cannot be written yet. Do not draft it for them to correct.
@@ -71,12 +73,12 @@ S-000 has seven sections, in this order:
 1. **Purpose** — one short paragraph: what the project is and the outcome it exists to deliver.
 2. **Users** — the users of the solution and in what situations, one line per kind of user, naming what each needs from it. The people and agents who develop the project are served by the development infrastructure and are not listed unless they also use the solution.
 3. **Pain points** — the concrete problems those users have today that the project removes.
-4. **Use cases** — the main things a user does with the system, each as one short scenario from the user's point of view and each tied to the pain point it removes.
+4. **Use cases** — the main things a user does with the system, each as one short scenario from the user's point of view and each tied to the pain point it removes. In the MVP phase each ends with `Scope: MVP` or `Scope: Later`.
 5. **Solution overview** — how the system addresses the pain points, in a few paragraphs, without naming technologies.
-6. **Components** — the parts the system is divided into. Each component entry gives its name, its owned responsibility (what it is for), its boundary (what it is not responsible for), and the other components it works with. Components are split into the Solution and Development infrastructure groups (below).
+6. **Components** — the parts the system is divided into. Each component entry gives its name, its owned responsibility (what it is for), its boundary (what it is not responsible for), and the other components it works with. In the MVP phase each also has an **In MVP** field. Components are split into the Solution and Development infrastructure groups (below).
 7. **Project exclusions** — what the project deliberately does not do, each with a one-line reason.
 
-S-000 contains no technology choices, interface definitions, configuration, implementation order, or per-component status. Interface definitions, configuration, and implementation order belong in feature specs; technology choices in the architecture documents and ADRs; per-component status in the tracker.
+S-000 contains no technology choices, interface definitions, configuration, implementation order, or per-component status. The MVP scope is not an implementation order: it says what the first usable release does. Interface definitions, configuration, and implementation order belong in feature specs; technology choices in the architecture documents and ADRs; per-component status in the tracker.
 
 **What a component is.** A component is a part of the software solution, or something that affects the solution's use, delivery or deployment. A component can be software, documentation (internal or for end users), delivery and deployment (pipelines, scripts), or tooling (development environment, debugging interfaces, test harnesses). Each component passes three checks: it serves at least one use case, or, in the infrastructure group, affects the solution's use, delivery or deployment; one spec could own its contract; and its boundary would hold if the implementation were reorganised.
 
@@ -87,6 +89,8 @@ S-000 contains no technology choices, interface definitions, configuration, impl
 - **Solution** — the software delivered to the end user that removes the pain points.
 - **Development infrastructure** — everything the project needs to build, check, document and deliver the solution; it is not delivered to the end user. Each infrastructure component also has a **Decisions needed** field: the questions that must be answered before development starts, such as the language and version, how the environment is reproduced, the test harness, the continuous-integration service, and where decisions are recorded. S-000 asks technology questions and never answers them; the answers belong in the project's architecture documents and ADRs, which the project bootstrap writes.
 
+**MVP scope (MVP phase only).** The scope rules are owned by `ai-process/guidelines/system_overview_spec.md`: at least one use case is `MVP`; a component is `In MVP: yes`, naming the `MVP` use cases that need it, when any `MVP` use case needs it, otherwise `no`; a decisions-needed question the MVP does not need is marked `(Later)`, and the bootstrap leaves it open. An S-000 written in the Evolution phase has none of these marks.
+
 ## Pre-submission checklist
 
 - [ ] **Every statement comes from the product owner.** Every section traces to a product-owner answer, not to existing material or your own defaults, and the product owner confirmed the summary (step 4) before drafting.
@@ -96,6 +100,7 @@ S-000 contains no technology choices, interface definitions, configuration, impl
 - [ ] **Every component has a boundary and a responsibility.** Each states what it is for, what it is not responsible for, and which components it works with.
 - [ ] **Components are split into Solution and Development infrastructure.** Each component sits in one group and passes the three component checks.
 - [ ] **Every infrastructure component lists its Decisions needed.** Each lists the questions to answer before development starts and answers none of them.
+- [ ] **MVP scope is recorded (MVP phase only).** Every use case has `Scope: MVP` or `Scope: Later`, at least one is `MVP`, and every component's In MVP field agrees with the `MVP` use cases. In the Evolution phase, no MVP marks appear.
 - [ ] **All seven sections are present, in order.**
 - [ ] **No `[TODO]` markers remain.**
 

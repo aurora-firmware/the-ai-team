@@ -15,6 +15,7 @@ The goal is to arrive at a well-understood, agreed direction *before* writing th
 - **Feature request or problem description** — what needs to be solved and why.
 - **Existing specifications and decisions** — context from `{{project_dir}}/specs/` and `{{project_dir}}/decisions/` to avoid contradictions.
 - **Constraints** — any technical, time, or scope constraints stated by the product owner.
+- **The product phase and S-000** — the phase from the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`, in the tag format the project guidance names, default `vX.Y.Z`): no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase (`ai-process/processes/product_phases.md`). In the MVP phase, read which S-000 use cases are `MVP`.
 
 ## Procedure
 
@@ -29,6 +30,8 @@ If it describes several independent subsystems — pieces that could be specifie
 1. Say so to the product owner, and list the independent sub-projects with one line each.
 2. Propose the order, and the dependency between sub-projects, if any.
 3. Ask the product owner to confirm the split, then brainstorm only the first sub-project. Each remaining sub-project gets its own brainstorm, spec, and task plan later.
+
+In the MVP phase, a request that serves only `Later` use cases waits for the Evolution phase. Say so, and offer to move the use case into the MVP scope instead, which is an S-000 amendment the product owner approves at Gate 1.
 
 ### Step 1: Understand the Request
 
@@ -85,11 +88,16 @@ If they are undecided, ask one focused question to find the deciding factor (e.g
 
 If the chosen direction still has open questions about scope or behaviour — not implementation — ask them now, in one follow-up round at most.
 
+### Step 5b: Slice the Increment
+
+Propose the slice the coming increment builds: the smallest part of the chosen approach that a user can run end to end and that the product owner can see working. In the MVP phase, when nothing runs yet, propose the walking skeleton: the thinnest path through the MVP components that completes one MVP use case.
+List what stays out of the slice as deferred requirements, each with a one-line intent, and ask the product owner to confirm the slice and each deferral. A deferred requirement is a decision to specify it later, not an open question.
+
 ### Step 6: Confirm the Approach Section by Section
 
 Present the chosen approach in these sections, one at a time, each sized to its complexity:
 
-1. **What it does** — the outcome, the users and journeys it serves, and the main behavior.
+1. **What it does** — the outcome, the users and journeys the slice serves, the main behavior, and the deferred requirements with their intents.
 2. **Scope and exclusions** — one or more concrete exclusions, or the exact statement "no exclusions apply" when the product owner confirms there are none.
 3. **Interfaces** — what users and external systems see change: commands, screens, files they edit, APIs, messages.
 4. **Constraints and assumptions** — the constraints it must satisfy, the assumptions it relies on, configuration users set, and any quality thresholds the product owner agrees.
@@ -105,7 +113,7 @@ When all sections are approved, state the full approach in two or three sentence
 
 Invoke `new-spec` with:
 - `title`: the confirmed spec title;
-- `description`: everything approved in Step 6 — the problem, users and journeys, behavior and its examples, interfaces, constraints, assumptions, configuration, quality thresholds, and exclusions — plus the alternatives rejected in Step 4 with their reasons (or `None` with the reason from Step 3), and any technology preferences from Step 3 for the spec's Open Questions. Preserve each decision rather than compressing it into an outcome summary;
+- `description`: everything approved in Step 6 — the problem, users and journeys, behavior and its examples, interfaces, constraints, assumptions, configuration, quality thresholds, exclusions and the deferred requirements with their intents — plus the alternatives rejected in Step 4 with their reasons (or `None` with the reason from Step 3), and any technology preferences from Step 3 for the spec's Open Questions. Preserve each decision rather than compressing it into an outcome summary;
 - `author`: `planner` unless the product owner named another author;
 - `status`: `draft`.
 
@@ -129,3 +137,4 @@ When it returns, check that Alternatives Considered records every approach rejec
 - **Writing the spec before aligning** — producing a full document, then waiting for approval. The spec is arrived at *together*.
 - **Solving the wrong problem** — re-read the original request after generating alternatives to verify you are addressing the actual need.
 - **Scope creep** — an alternative that needs significantly more work becomes an explicit exclusion, not part of the current scope.
+- **Specifying everything up front** — detail the next increment does not need becomes a deferred requirement, filled once the product owner has seen the product run.

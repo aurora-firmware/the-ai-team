@@ -7,7 +7,7 @@ effort: high
 
 # Spec Breakdown
 
-**Ownership boundary:** spec-breakdown owns plan coverage (the full set of tasks covers the entire spec), dependency ordering between tasks, and task boundary decisions (splitting or merging units of work).
+**Ownership boundary:** spec-breakdown owns plan coverage (the full set of tasks covers every requirement of the spec that is not deferred), dependency ordering between tasks, and task boundary decisions (splitting or merging units of work).
 Per-task shape rules are owned by the `new-task` skill.
 Gate 2 technical readiness is owned by the `spec-breakdown-review` skill.
 
@@ -30,13 +30,14 @@ When you are resumed with that report, continue from the step that handed back.
 
 **S-000.** If the request asks to plan solution work from S-000, refuse before any branch checkout: say that S-000 produces no solution work, create no task, and name the feature specs (listed by `ai-team list specs`) as the input.
 Otherwise plan only the project bootstrap tasks for its development-infrastructure components, created in Step 3 with `spec` and `plan` set to `S-000` and `status: planned`. They produce:
-- the answers to every Decisions needed, written by default to `docs/development/architecture.md` (high-level design of the solution components) and `docs/development/tech_stack.md` (the answers) at the repository root; when the project's rules say where such documents go, those rules win, and a task records the chosen location in the project guidance;
+- the answers to every Decisions needed question not marked `(Later)`, written by default to `docs/development/architecture.md` (high-level design of the solution components) and `docs/development/tech_stack.md` (the answers) at the repository root; when the project's rules say where such documents go, those rules win, and a task records the chosen location in the project guidance;
 - environment configuration (container or environment manager, environment variables and settings) and a remote access check;
 - coding guidelines (by default `docs/development/coding_guidelines.md`);
 - internal documentation placeholders for the remaining documents;
 - project guidance with the common rules and the build, test, lint and run commands;
 - the README project description, written from S-000.
 
+A question marked `(Later)` gets no task: it is answered when a spec first needs it. In the MVP phase the bootstrap also leaves out the infrastructure components S-000 marks `In MVP: no`.
 In a brownfield project (one with existing code, specs or documents), plan only the missing items; the product owner may skip items that already exist.
 
 **Branch.** The breakdown runs on the planning branch of the spec or change-request it decomposes (`plan/<id>-…`), never on `{{integration_branch}}`.
@@ -58,6 +59,11 @@ When resumed, act on the Architect's `Result`:
 ### Step 1: Identify Components
 
 Read the specification and the architecture documents, and list every distinct unit of work: something that produces a single testable outcome.
+A deferred requirement (heading ending in ` (deferred)`) gets no unit of work.
+
+**Vertical slices.** Plan working paths through the components, not one component layer after another: each unit, or a short chain of dependent units, ends with behaviour a user or a test can exercise end to end. When the plan's tasks are complete, the product runs and every journey the spec's specified requirements serve can be demonstrated on `{{integration_branch}}`, by its acceptance tests or a demonstration task (`ai-process/processes/product_phases.md`, Increments).
+In the MVP phase, when nothing runs yet, the first slice is the walking skeleton: the thinnest path through the MVP components that completes one MVP use case.
+A task that builds one side of a seam the architecture documents record keeps to that seam's interface; no other task relies on what sits behind it, and no task relies on a deferred decision.
 Tasks follow the architecture documents and the ADRs. A task never chooses a technology or a design the architecture has not decided; a gap found while planning goes back to the Architect through Step 0a.
 
 ### Step 2: Define Dependencies
@@ -84,7 +90,8 @@ Never invent product behavior during decomposition; unresolved behavior goes bac
 
 ### Step 4: Validate the Plan
 
-- **Coverage:** map every feature-spec REQ and AC to at least one task and its verification; use section-based coverage for change-requests, and the bootstrap scope (Step 0) for S-000.
+- **Coverage:** map every feature-spec REQ and AC that is not deferred to at least one task and its verification; use section-based coverage for change-requests, and the bootstrap scope (Step 0) for S-000.
+- **Running product:** when every task is complete, the journeys the specified requirements serve can be demonstrated.
 - **Isolation:** if two tasks modify the same file, add a dependency between them.
 - **Atomicity:** split any task that cannot be completed in a single agent pass.
 
@@ -128,4 +135,5 @@ This skill raises no escalation of its own. It returns `ESCALATE` only to pass o
 
 - Every task passes `new-task`'s Task Quality Rules.
 - No two tasks modify the same file without an explicit dependency between them.
-- The full set of tasks covers 100% of the specification (for S-000, its bootstrap scope).
+- The full set of tasks covers every requirement of the specification that is not deferred (for S-000, its bootstrap scope).
+- The plan is built from vertical slices, and the product runs when it completes.

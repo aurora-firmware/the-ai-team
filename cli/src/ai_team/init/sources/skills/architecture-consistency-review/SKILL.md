@@ -1,6 +1,6 @@
 ---
 name: architecture-consistency-review
-description: Check that a created or changed spec, ADR or change-request stays consistent with every approved spec and accepted ADR, and, in completion mode, that each approved spec the finished work touched is still true of what was built. Use when an ADR is created or accepted, a TODO-free spec is created or amended, the product owner approves a TODO-free change-request, or the task queue drains before Gate 5 sign-off.
+description: Check that a created or changed spec, ADR or change-request stays consistent with every approved spec and accepted ADR, and, in completion mode, that each approved spec the finished work touched is still true of what was built. Use when an ADR is created or accepted, a TODO-free spec is created or amended, the product owner approves a TODO-free change-request, or the task queue drains before the Gate 5 release sign-off.
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash, Skill(new-adr), Skill(git-conventions)
 effort: high
 ---
@@ -14,7 +14,7 @@ effort: high
 - **ADR created or accepted** — after `new-adr` records it.
 - **Spec created or amended** — once it has no product-owner-answerable `[TODO]` left: a new spec before Gate 1, an amended approved spec on its planning branch or amendment planning branch, including a spec amended for an approved change-request.
 - **Change-request approved** — after the product owner approves the TODO-free change-request, before its spec amendments are applied. The approved change-request is the authoritative intent for every correction.
-- **Completion (spec-truth reconciliation)** — the main session runs it when the task queue drains, before Gate 5 sign-off; see [Completion Mode](#completion-mode).
+- **Completion (spec-truth reconciliation)** — the main session runs it when the task queue drains, before the Gate 5 release sign-off; see [Completion Mode](#completion-mode). Before the release tagged `1.0.0` it covers every approved spec, not only the touched ones, as the MVP exit criteria in `ai-process/processes/quality_gates.md` require.
 
 ## Input Requirements
 
@@ -23,7 +23,7 @@ effort: high
 - **Specifications** — all specs in `{{project_dir}}/specs/`.
 - **Approved change-request** — when the changed artifact is a spec amended for one, its tracker path.
 - **Branch** — the planning branch or amendment planning branch the change is on, when there is one.
-- **Completion mode only** — the paths of the approved specs the work touched (never S-000), and the tracker paths of the completed tasks and resolved bugs that implemented each. When the paths are not given, list them with `ai-team list tasks` and `ai-team list bugs`.
+- **Completion mode only** — the paths of the approved specs the work touched (never S-000), or every approved spec except S-000 before the `1.0.0` release, and the tracker paths of the completed tasks and resolved bugs that implemented each. When the paths are not given, list them with `ai-team list tasks` and `ai-team list bugs`.
 
 Return `BLOCKED` when the changed artifact is missing, a changed spec still has a product-owner-answerable `[TODO]`, a change-request is not yet approved, or a spec amended for a change-request comes without it.
 
@@ -78,7 +78,7 @@ After the Planner applies the corrections, run the review again on the corrected
 
 Completion mode confirms that each touched approved spec is still true of what was built. It uses the same binding set, verdicts and output, with these differences:
 
-- **Step 1** isolates what each spec asserts (requirements, interfaces, guarantees), not a delta.
+- **Step 1** isolates what each spec asserts (requirements, interfaces, guarantees), not a delta. A deferred requirement asserts nothing yet; list it as open, so the status report can show it.
 - **Step 3** checks each assertion against the Work Logs of the completed tasks and resolved bugs, and every ADR created or amended while the work was in flight: a requirement the work did not deliver, behaviour the work added that the spec does not describe, or an interface that now differs. Record each drift with the spec statement and the evidence. A spec is never confirmed from the spec alone.
 - **Step 5** first decides which side is authoritative for each drift:
   - **The spec is stale** (the work is right) — the Planner amends the spec on an amendment planning branch.

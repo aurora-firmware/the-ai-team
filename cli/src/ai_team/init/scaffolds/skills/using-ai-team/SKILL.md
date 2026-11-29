@@ -30,6 +30,7 @@ Before the first action of a request — including a clarifying question, a code
 | The product owner asks for a change to approved, already implemented scope that does not warrant a full spec | `change-request` |
 | A spec, ADR, or change-request was created or changed | `architecture-consistency-review` |
 | An approved spec or change-request needs a task breakdown | `spec-breakdown` (run by the Planner) |
+| The product owner wants to fill or retire a deferred requirement of an approved spec | An amendment on an amendment planning branch (`git-conventions`), written by the Planner with the `new-spec` recipes, then `architecture-consistency-review` and Gate 1, then `spec-breakdown` when it adds requirements |
 | The Planner returns `Next Owner: Architect` | Spawn the Architect with the skill and inputs the Planner's `Next Action` names: `architecture-consistency-review` for a review-ready spec, an approved change-request or an amendment; in `spec-breakdown`, `feature-architecture` at the start of the breakdown and `spec-breakdown-review` (Gate 2) once the tasks are written. Then resume the Planner with the Architect's report |
 | Pending tasks are ready to implement, or open bugs need fixing | Suggest `/dev-loop` or `/bug-loop`; the product owner decides. A Developer the loop dispatched uses `tdd`, and `debug` before a bug fix |
 | A test fails or code misbehaves outside a loop | `debug` |
@@ -37,11 +38,11 @@ Before the first action of a request — including a clarifying question, a code
 | A Review Verdict lists Open findings that need answers | `receive-code-review` |
 | A reviewed branch must be merged | `integrate` |
 | Work is blocked after self-recovery was exhausted | `escalation-review` |
-| The task queue is drained: no task of a spec or change-request is still pending, in progress or blocked | Before `/status-report` and Gate 5, have the Architect run `architecture-consistency-review` in completion mode (spec-truth reconciliation) for each approved spec the work touched, S-000 excluded, passing those specs and the tracker paths of the completed tasks and bugs |
+| The task queue is drained: no task of a spec or change-request is still pending, in progress or blocked | Before `/status-report` and the Gate 5 release sign-off, have the Architect run `architecture-consistency-review` in completion mode (spec-truth reconciliation) for each approved spec the work touched (every approved spec before the `1.0.0` release), S-000 excluded, passing those specs and the tracker paths of the completed tasks and bugs |
 | A spec, task, bug, or ADR must be created | `new-spec`, `new-task`, `new-bug`, or `new-adr` — never hand-create the file |
 | Anything commits, branches, or merges | `git-conventions` |
 | About to claim work is complete, passing, fixed, merged, or reviewed | `evidence-before-claims` |
-| The product owner asks for project state or Gate 5 context | `status-report` |
+| The product owner asks for project state or release sign-off context (Gate 5) | `status-report` |
 
 A suggestion the product owner declines is not repeated in the same session; continue as before.
 
@@ -56,7 +57,7 @@ Before starting a stage, confirm the artifact it needs exists:
 2. Fixing a bug needs a bug file with a Diagnosis Log, produced by `debug`.
 3. Task breakdown needs a spec that is approved and free of product-owner-answerable `[TODO]` markers.
 4. Integration needs a Reviewer PASS recorded in the task or bug file.
-5. Merging the integration branch into `{{release_branch}}` needs the product owner's Gate 5 sign-off.
+5. Merging the integration branch into `{{release_branch}}` and tagging the release need the product owner's Gate 5 release sign-off.
 
 If a precondition is missing, stop and report which artifact is missing and which skill produces it.
 Do not do the earlier stage's work inline to get around it.
