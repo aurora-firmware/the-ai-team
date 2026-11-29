@@ -1,48 +1,40 @@
 ---
-title: "ai-team CLI Documentation"
-version: "0.6"
+title: "CLI command reference generation"
+version: "0.7"
 status: approved
 created: 2026-05-14
 author: planner
 id: S-008
 ---
 
-# ai-team CLI Documentation
+# CLI command reference generation
 
 ## Purpose
 
-This spec covers the CLI's part of the S-000 **End-user documentation** component and
-the CLI command mapping in the architecture layer. The CLI was built under a
-development spec, now superseded in `specs/archive/`, that described the CLI to be
-built rather than the CLI as it is, so users had to piece its behaviour together from
-the README, `guides/setup_guide.md` and `ai-team --help`, and maintainers had nothing
-on its module layout or release process. A reader can install, initialise and operate
-the CLI, and a maintainer can extend it, from `cli/docs/` alone; the command reference
-never drifts from the code; and `ai-process/architecture/component_map.md` records
-which skills invoke which CLI commands.
+This spec covers the generated command reference, the part of the S-000 **End-user
+documentation** component that the CLI's code produces. A command reference written by
+hand drifts from the code, so users read flags that no longer exist. The reference
+`cli/docs/commands.md` is generated from the CLI with one command, committed, and
+checked against a fresh generation, so it never drifts. The hand-written documentation
+(`cli/docs/usage.md`, the README, the guides and `component_map.md`) is text that changes
+through direct pull requests and is not part of this spec.
 
 ## Users and Journeys
 
 | Actor | Goal | Priority | Outcome | Requirements |
 |---|---|---|---|---|
-| End user running `ai-team` in a consuming project | Install, initialise and use the CLI without reading its source | P1 | `cli/docs/usage.md` walks them from installation through daily workflows, and `cli/docs/commands.md` answers any flag question | REQ-001, REQ-002, REQ-003, REQ-004, REQ-006, REQ-007 |
-| Maintainer developing the CLI in this repository | Find the module layout, add a command, test, build, release and keep the reference current | P1 | The maintainer section and one regeneration command cover each step | REQ-005, REQ-008, REQ-009, REQ-012 |
-| Reader of the architecture layer (human or agent) | Learn which skills use which CLI commands | P2 | `component_map.md` maps each action skill to its commands | REQ-010 |
-| Newcomer starting from the README or setup guide | Reach the CLI documentation | P2 | Both link to `cli/docs/` | REQ-011 |
+| End user running `ai-team` in a consuming project | Answer any question about a command or flag | P1 | `cli/docs/commands.md` lists every command, argument and flag of the released CLI | REQ-007, REQ-008 |
+| Maintainer changing a command in this repository | Keep the reference current with one command | P1 | `gen_docs.sh` regenerates it, and the drift check fails when it was forgotten | REQ-009, REQ-012 |
 
 ## Exclusions
 
-What this specification explicitly does NOT cover:
-
-- **A separate maintainer document.** End-user and maintainer content share `cli/docs/usage.md`; there is no distinct `architecture.md` or `contributing.md` under `cli/docs/`.
-- **A hosted documentation site.** No MkDocs, Sphinx, Read the Docs, or published docs website. Documentation is plain Markdown read in-repo; a release attaches `commands.md` as a file (S-010).
-- **`guides/` and `cli/README.md` as documentation homes.** The CLI documentation lives in `cli/docs/`. CLI mentions in `README.md` and `guides/setup_guide.md` stay brief pointers that link into `cli/docs/`.
-- **CLI behaviour.** This is a documentation spec. It does not define any CLI command, flag, or output; those are owned by the specs that introduce them, and `cli/docs/` describes the result.
-- **Re-documenting the framework process.** `cli/docs/` documents the CLI tool.
-  The AI-team workflow, gates, and roles remain owned by `ai-process/` and the
-  package-owned scaffold source definitions that generate exported agent and
-  skill files (S-009).
-- **Work-item and layout contracts.** The tracker layout is owned by S-006 and the expected project layout by S-003; `usage.md` describes them for readers but does not define them.
+- **Hand-written documentation.** `cli/docs/usage.md`, the README, `guides/setup_guide.md`,
+  `AGENTS.md` and the CLI mapping in `component_map.md` are text maintained by direct pull
+  requests (`AGENTS.md`, Change Paths); this spec no longer states their content.
+- **A hosted documentation site.** No MkDocs, Sphinx, Read the Docs, or published docs
+  website. A release attaches `commands.md` as a file (S-010).
+- **CLI behaviour.** This spec does not define any CLI command, flag, or output; those are
+  owned by the specs that introduce them, and the reference describes the result.
 
 ## Alternatives Considered
 
@@ -51,10 +43,6 @@ generator and running `utils docs` through the installed console script, were
 implementation approaches; `docs/development/tech_stack.md` records them.
 
 ## Interfaces
-
-**Exposed — `cli/docs/usage.md` (REQ-001–REQ-006).** A hand-written Markdown guide
-with sections for installation, initialisation, daily workflows, the project folder
-structure and maintainers, linking to `commands.md`.
 
 **Exposed — `cli/docs/commands.md` (REQ-007, REQ-008).** A committed Markdown file
 holding Typer's generated reference for the `ai-team` program, preceded by this
@@ -75,9 +63,6 @@ header. **Contract:**
   usage line to standard error and exits with status 2. A generation failure exits
   non-zero.
 
-**Exposed — `ai-process/architecture/component_map.md` (REQ-010).** A table mapping
-each action skill to the `ai-team` commands it invokes.
-
 **Consumed.**
 - The Typer app at the module path `ai_team.cli`, whose commands and help text are
   the reference's source.
@@ -92,109 +77,15 @@ Runs bash cli/scripts/gen_docs.sh from the repository root              (REQ-009
   ↓
 Commits the updated cli/docs/commands.md alongside the code change      (REQ-007)
   ↓
-Updates cli/docs/usage.md by hand if a workflow or the folder structure changed
-  ↓
-Updates component_map.md if a skill starts or stops invoking a command  (REQ-010)
-  ↓
 CI lint job regenerates commands.md and fails on any difference (S-010)
 ```
 
-Failure paths: if the maintainer forgets to regenerate, the CI drift check fails and
-names the command to run (S-010). If `gen_docs.sh` gets a bad argument it exits 2
+Failure paths: if the maintainer forgets to regenerate, the local test suite and the
+CI drift check fail (REQ-007, S-010). If `gen_docs.sh` gets a bad argument it exits 2
 without touching any file (REQ-009). If `typer-cli` is not installed, generation
 fails (see Configuration Requirements).
 
 ## Behavioral Requirements
-
-### REQ-001 — Installation
-
-`usage.md` SHALL explain how to install a published release and a local build, and
-SHALL state the required Python version.
-
-#### AC-001.1 — Installation section
-
-- **Given:** `cli/docs/usage.md`
-- **When:** a reader opens its Installation section
-- **Then:** it describes installing from GitHub Releases, building and installing
-  locally with the scaffold generator and `uv build`, and the requirement of Python
-  3.14 or later
-
-**Verification:** Inspection of the Installation section.
-
-### REQ-002 — Initialisation
-
-`usage.md` SHALL document `ai-team init`: its flags, what it scaffolds, and the
-`.ai-team.toml` marker.
-
-#### AC-002.1 — Init section
-
-- **Given:** `cli/docs/usage.md`
-- **When:** a reader opens its Initialisation section
-- **Then:** it lists every `init` flag that `commands.md` lists, describes the files
-  `init` creates, and explains the `.ai-team.toml` marker
-
-**Verification:** Inspection: compare the flags in the Initialisation section with
-the `init` entry of `commands.md`.
-
-### REQ-003 — Daily workflows
-
-`usage.md` SHALL describe task-oriented command sequences: create and ship a task,
-file and resolve a bug, file a change request, generate a Gate 5 report, and validate
-artifacts.
-
-#### AC-003.1 — Workflow sections
-
-- **Given:** `cli/docs/usage.md`
-- **When:** a reader opens Daily Workflows
-- **Then:** each of the five sequences has its own section, and every command it
-  names exists in `commands.md`
-
-**Verification:** Inspection: each sequence has a section, and each command it names
-appears in `commands.md`.
-
-### REQ-004 — Folder structure
-
-`usage.md` SHALL describe the project folder (`[project] dir`, default `ai-team`) with
-`specs/` and its `archive/`, `decisions/` and `docs/`; the local tracker folder
-(`[tracker] dir`) with `tasks/`, `bugs/` and `change-requests/`, where
-state is the `status` field (S-006); the `.ai-team.toml` marker; and the locator
-resolution order.
-
-#### AC-004.1 — Folder structure section
-
-- **Given:** `cli/docs/usage.md`
-- **When:** a reader opens Project Folder Structure
-- **Then:** it names each folder above, the marker, and the order in which the CLI
-  looks for the project
-
-**Verification:** Inspection of the Project Folder Structure section.
-
-### REQ-005 — Maintainer section
-
-`usage.md` SHALL have a maintainer section covering the module map, how to add a
-command, how to run the tests, how to build and release, and how to regenerate
-`commands.md`.
-
-#### AC-005.1 — Maintainer topics
-
-- **Given:** `cli/docs/usage.md`
-- **When:** a maintainer opens For Maintainers
-- **Then:** each of the five topics is covered, including the `--output` option of
-  `gen_docs.sh`
-
-**Verification:** Inspection of the For Maintainers section.
-
-### REQ-006 — Link to the reference
-
-`usage.md` SHALL link to `commands.md` for the exhaustive reference.
-
-#### AC-006.1 — Link present
-
-- **Given:** `cli/docs/usage.md`
-- **When:** its links are read
-- **Then:** one points to `commands.md`
-
-**Verification:** Inspection of the links in `usage.md`.
 
 ### REQ-007 — Generated, committed reference
 
@@ -270,40 +161,6 @@ in `cli/tests/test_gen_docs.py`.
 **Verification:** Test: `test_gen_docs_rejects_invalid_arguments` in
 `cli/tests/test_gen_docs.py`.
 
-### REQ-010 — CLI command mapping
-
-`ai-process/architecture/component_map.md` SHALL map each action skill to the
-`ai-team` commands it invokes, and the mapping SHALL be updated when a skill starts or
-stops invoking a command.
-
-#### AC-010.1 — Mapping rows
-
-- **Given:** `component_map.md`
-- **When:** its CLI mapping is read
-- **Then:** it maps `new-spec` to `ai-team spec new`, `new-system-overview` to
-  `ai-team spec new --overview`, `new-task` to `ai-team task new`, `new-bug` to
-  `ai-team bug new`, `new-adr` to `ai-team adr new`, change-request intake to
-  `ai-team change-request new`, and `status-report` to `ai-team status` and
-  `ai-team report`
-
-**Verification:** Inspection of `ai-process/architecture/component_map.md`.
-
-### REQ-011 — Pointers and contributor rule
-
-`README.md` and `guides/setup_guide.md` SHALL link to `cli/docs/usage.md` and
-`cli/docs/commands.md` rather than document the CLI themselves, and `README.md` and
-`AGENTS.md` SHALL tell contributors to run `gen_docs.sh` and commit the result when a
-command or flag changes.
-
-#### AC-011.1 — Links and rule present
-
-- **Given:** `README.md`, `guides/setup_guide.md` and `AGENTS.md`
-- **When:** they are searched for `cli/docs/` and `gen_docs.sh`
-- **Then:** the README and setup guide link to both files, and the README and
-  `AGENTS.md` state the regeneration rule
-
-**Verification:** Inspection of the three files.
-
 ## Quality Requirements
 
 ### REQ-012 — Deterministic generation
@@ -340,30 +197,22 @@ data, and no generation-time target was agreed.
   `uv run python -m typer`.
 - **S-010's CI drift check** enforces REQ-007 on every pull request. Without it, drift
   is caught only by the local test suite.
-- **The specs that define each command** (S-003, S-006, S-007, S-009 and others) own
-  the behaviour `usage.md` describes; when they change, `usage.md` follows.
 
 ## Success Criteria
 
 1. Every pull request whose committed `commands.md` differs from a fresh generation
-   fails CI (REQ-007, REQ-012).
+   fails CI or the local test suite (REQ-007, REQ-012).
 2. `cli/tests/test_gen_docs.py` passes, covering the committed reference and the
    generator (REQ-007, REQ-009, REQ-012), and inspection finds the reference's commands,
-   global flags and header (REQ-007, REQ-008) and each required `usage.md` topic
-   (REQ-001–REQ-006).
-3. Inspection finds every command and flag `usage.md` names in `commands.md` (REQ-002,
-   REQ-003).
-4. Each action skill that invokes a CLI command has a row in `component_map.md`
-   (REQ-010).
+   global flags and header (REQ-007, REQ-008).
 
 ## Implementation Order
 
-All phases are delivered: the `typer-cli` dependency, `gen_docs.sh` and the committed `commands.md`; `usage.md`; the component-map CLI mapping; the archived development spec; and the README, setup_guide and contributor-rule pointers. The CI drift check was added under S-010. Later changes follow the amendment flow.
+All of it is delivered. Later changes follow the amendment flow.
 
 ## Open Questions
 
-None. The three questions left open at approval are answered from the repository
-(CR-003): the `utils docs` invocation uses the module path (`docs/development/tech_stack.md`);
+None. The `utils docs` invocation uses the module path (`docs/development/tech_stack.md`);
 `typer-cli` is in the `dev` dependency group (Configuration Requirements); and the CI
 drift check is wired in (S-010).
 
@@ -381,3 +230,4 @@ drift check is wired in (S-010).
 | 2026-10-27 | Paths to the renamed hand-written documents follow the snake_case naming rule in `ai-process/guidelines/markdown_conventions.md` (for example `guides/setup_guide.md`, `ai-process/architecture/component_map.md`). Wording only. | Product owner decision: hand-written documents are named in snake_case. | None |
 | 2026-11-02 | Migrated to the 0.19.0 spec template. Alternatives Considered is now a top-level section: its two entries (a custom generator, the console-script invocation) were implementation approaches and move to `docs/development/tech_stack.md`, and the section states None; the two-file design moves to `docs/development/architecture.md`; Open Questions points to `tech_stack.md`. Architecture (Design Principles, System Diagram, Responsibility Separation) is removed. Each Design Principle was already a requirement or its rationale, so no requirement changes and the version is unchanged. Driven by T-187. | The 0.19.0 spec template has no Architecture section and requires a top-level Alternatives Considered: a spec describes what the product does, and the architecture documents and ADRs describe how it is built (#64). | T-187 |
 | 2026-11-21 | AC-003.1 keeps only its Inspection clause; `test_usage_md_example_commands_exist_in_commands_md` and `cli/tests/test_usage_guide.py` are removed. AC-007.2 is verified by inspection of `cli/docs/commands.md` for each top-level command, `--version` and `--help`, and AC-008.1 by inspection of its first lines against the header in Interfaces; their content tests in `cli/tests/test_gen_docs.py` are removed. AC-007.1 and AC-012.1 keep their tests. Success Criteria 2 and 3 follow. Version bumped to 0.6. Driven by CR-009 item 2 and its Architecture Consistency Review. | Documentation content is verified by inspection, never by a code test; a test may check that a committed generated file equals its generator's fresh output (spec authoring guide, Verification methods). | CR-009 task plan |
+| 2026-11-29 | Retitled from "ai-team CLI Documentation" to "CLI command reference generation". Retired REQ-001–REQ-006 (`usage.md` content), REQ-010 (the component-map CLI mapping) and REQ-011 (README, setup guide and contributor pointers); REQ-007–REQ-009 and REQ-012 are unchanged. Users and Journeys, Exclusions, Interfaces, Workflow, Assumptions and Success Criteria follow; Implementation Order is removed because all of it was delivered. Version bumped to 0.7. | This repository's specs now cover only behaviour the CLI's code produces; hand-written documentation changes through direct pull requests (`AGENTS.md`, Change Paths). | None |
