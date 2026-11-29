@@ -1,5 +1,8 @@
 # AI Team Workflow Overview
 
+The workflow runs in increments: each one takes a few small specs, spec amendments and change-requests to a running product the product owner sees at Gate 5, and its feedback feeds the next increment.
+The project's phase — MVP before the `1.0.0` release, Evolution after it — changes some rules along the way; [`product_phases.md`](product_phases.md) owns them.
+
 ## End-to-End Flow
 
 ```
@@ -57,9 +60,12 @@ Feature Request (product owner)          Change Request (product owner)
 │  Stops on: empty queue │ blocked task │ escalation   │
 └─────────┬────────────────────────────────────────────┘
           ↓
-   ★ GATE 5: Final Merge Sign-off (product owner) ★
+   ★ GATE 5: Release Sign-off (product owner) ★
           ↓
-       ✓ DONE
+   Release tagged (0.x.y in the MVP phase)
+          ↓
+   Feedback → next increment (new specs, filled
+   deferred requirements, change-requests, bugs)
 ```
 
 ## Phase Details
@@ -69,11 +75,13 @@ Feature Request (product owner)          Change Request (product owner)
 **Role:** Planner.
 **Procedure:** `new-system-overview`.
 **Input:** What the project is for and how it divides into components, as described by the product owner; for an existing project, also its approved specs, accepted ADRs, documentation, and code.
-**Output:** The system overview specification, S-000, in `ai-team/specs/`.
+**Output:** The system overview specification, S-000, in `ai-team/specs/`, including the MVP scope.
 
 For a new project the Planner proposes `new-system-overview` before brainstorming the first feature, so every later spec is written against a shared description of the system.
 The step is optional for projects that already have specs; the product owner may add S-000 at any time.
 It is also the entry point for brownfield adoption: a project with existing code uses S-000 to record what the project is for and how it divides, not how it is built today, before new features are specified.
+
+S-000 also decides the MVP scope: it marks each use case `MVP` or `Later` and each component as needed by the MVP or not ([system overview spec](../guidelines/system_overview_spec.md)). In the MVP phase, feature specs cover the MVP use cases, and the first increment builds a walking skeleton: the thinnest path through the MVP components that completes one MVP use case end to end ([increments](product_phases.md#increments)).
 
 S-000 describes the system as a whole. It produces only the project bootstrap tasks, which cover its development-infrastructure components; solution work comes from feature specs, and S-000 is the reference they are checked against.
 
@@ -87,7 +95,7 @@ For a brownfield S-000, the Planner then lists the overlaps, gaps, and disagreem
 **Input:** The approved S-000.
 **Output:** The bootstrap task plan, which passes Gate 2 and runs through the development loop.
 
-There is no bootstrap spec; the tasks come directly from S-000. They record the answers to every Decisions needed and set up the development environment, the project's coding guidelines, the agent guidance, and the README's project description. In a brownfield project the bootstrap covers only what is missing, and the product owner may skip items that already exist.
+There is no bootstrap spec; the tasks come directly from S-000. They record the answers to every Decisions needed question not marked `Later` and set up the development environment, the project's coding guidelines, the agent guidance, and the README's project description. In a brownfield project the bootstrap covers only what is missing, and the product owner may skip items that already exist.
 While no baseline test command exists, the development loop runs these tasks after the product owner confirms that no automated baseline is available.
 
 ### 1. Brainstorm
@@ -114,6 +122,8 @@ Because the product owner shaped the spec throughout the dialogue, Gate 1 approv
 **Lighter path — change-request:** For changes to an existing, already implemented part of the project that do not warrant a full new spec, the product owner starts a change-request (`CR-NNN-<slug>.md` in the local tracker) instead of the full brainstorm flow. Only the product owner starts one: another role that finds approved scope in need of change says so in its report, and the product owner decides. The Planner writes the change-request with the product owner. A change-request records desired changes and possible spec amendments, then produces tasks and amendments as needed. The Planner resolves product-owner-answerable `[TODO]` markers one at a time before the product owner approves the change-request. Once the product owner approves a TODO-free change-request, that approved artifact becomes the authoritative statement of intended scope for Planner-owned consistency fixes and spec amendments. Larger features still use the full brainstorm, Gate 1 approval, and task breakdown path. The CLI command `ai-team change-request new` creates a change-request document from the bundled template.
 
 Feature specs follow the authoring contract in `guides/spec_authoring_guide.md`, implemented by the `new-spec` skill.
+A spec states in full only the requirements the coming increment builds; the rest it records as [deferred requirements](product_phases.md#deferred-requirements), each a one-line intent whose detail is TBD.
+Filling a deferred requirement later is a spec amendment that passes the Architect's consistency review and Gate 1 like any spec, then Feature Architecture, Task Breakdown and Gate 2.
 A spec describes what the product does: its behaviour, requirements and interfaces. It makes no technology choice and records no implementation design; those are decided in Feature Architecture, after the spec is approved.
 
 ### Feature Architecture
@@ -125,6 +135,8 @@ A spec describes what the product does: its behaviour, requirements and interfac
 
 The spec says what the product does. The architecture says how it is built: technology, protocol stacks, and implementation design. The coding guidelines say how code is written with that stack.
 This step decides the how for one spec or change-request. The Architect checks whether the existing architecture covers the work. Where it does not, the Architect decides the missing technology and design, records each durable decision as an ADR, and updates the architecture documents. A decision that would change the approved behaviour or interfaces goes to the product owner instead.
+
+In the MVP phase the Architect also designs for change: it rates each need stable or volatile, puts each volatile need behind a seam recorded in the architecture documents, defers the decisions the MVP does not need, and marks the ADRs it accepts provisional ([the Architect designs for change](product_phases.md#the-architect-designs-for-change)).
 
 The project bootstrap writes the first architecture documents (by default `docs/development/architecture.md` and `docs/development/tech_stack.md`; the project guidance names their location). S-000 has no Feature Architecture step: its bootstrap tasks write those documents. Task breakdown, Gate 2, development, and review follow the architecture documents.
 
@@ -138,6 +150,8 @@ The project bootstrap writes the first architecture documents (by default `docs/
 The Planner does not start the Architect itself. Twice during breakdown it stops and hands back to the main session (the product owner's session) with the Architect as next owner: at the start, for Feature Architecture, and after it writes the task files, for Gate 2. The main session starts the Architect with the Planner's inputs, then resumes the Planner with the Architect's result.
 
 During breakdown the Planner explicitly considers whether the spec changes require documentation updates or test coverage updates. When they do, those updates are planned as implementation tasks or acceptance criteria — not as prerequisites before task creation. If documentation and test updates are not needed, the Planner omits them without creating placeholder tasks.
+
+The Planner orders the plan as vertical slices, so that when its tasks are completed the product runs and the journeys the spec's specified requirements serve can be demonstrated ([increments](product_phases.md#increments)). Deferred requirements get no tasks.
 
 The Planner also gives each task a verification method: a test, an inspection, or a demonstration, as defined in `ai-process/guidelines/verification_methods.md`. Each task regenerates the generated files its own change affects and lists them in Files to Touch, so a plan has no trailing "regenerate everything" task.
 
@@ -215,11 +229,11 @@ Each finding states what is wrong and why, never how to fix it.
 
 | Condition | Task state | Action required |
 |---|---|---|
-| Queue empty | All `completed` | The product owner approves final merge to `main` (Gate 5) |
+| Queue empty | All `completed` | The product owner signs off the increment and releases it (Gate 5) |
 | Task blocked | Set to `blocked` | The product owner resolves the blocker, unblocks the task (`in-progress`), and restarts the development loop, which resumes it |
 | Product owner escalation | Set to `blocked` after Architect consultation fails | The product owner decides as the escalation procedure describes, unblocks the task, and restarts the development loop, which resumes it |
 
-### 5. Final Merge
+### 5. Release
 
 Integration happens per-task inside the development loop: after each Reviewer PASS, the integration procedure runs the full test suite on the task branch, merges it into `dev-agent`, and sets the task to `completed` (Gate 4).
 The task branch already contains the tip of `dev-agent`, so the merge reproduces the tree that was reviewed and tested, and `dev-agent` only ever receives trees that passed.
@@ -227,11 +241,12 @@ If the test run fails, or `dev-agent` moved since the Developer last merged it, 
 
 Once the queue is empty and all tasks are `completed`, the development loop ends with a short run summary in the chat and does not write a report.
 Before Gate 5 the Architect runs spec-truth reconciliation (`architecture-consistency-review` in completion mode, ADR-002) for each approved spec the work touched, then the product owner runs `/status-report`, which produces the status report. Reporting is on demand.
-The status report lists the approved specification, completed tasks, unresolved bugs by severity, and the result of running the integration tests on `dev-agent` at sign-off.
-The product owner reviews that status report and approves the merge to `main` (Gate 5).
+The status report lists the approved specification, completed tasks, unresolved bugs by severity, open deferred requirements, and the result of running the integration tests on `dev-agent` at sign-off.
+The product owner sees the increment's journeys work, reviews that status report, and approves the merge to `main` (Gate 5).
 This is a sign-off — the product owner confirms the outcome matches the spec intent, not individual code diffs.
+The release sign-off for `1.0.0` also checks the [MVP exit criteria](quality_gates.md#mvp-exit-criteria).
 
-**Ends when:** The product owner approves the merge from `dev-agent` to `main` (Gate 5).
+**Ends when:** The product owner merges `dev-agent` into `main` and tags the release (Gate 5). What the product owner learned feeds the next increment.
 
 ### Bug-Fix Flow
 
@@ -328,7 +343,7 @@ The bug-fix loop records Developer Diagnosis Log and Work Log handoffs in that f
 |---|---|---|---|
 | `draft` | Planner | The spec is created on its planning branch (`ai-team spec new`) | It is TODO-free and passes `ai-team validate` (`review`) |
 | `review` | Planner and Architect | The Planner set it to `review` | The Architect's consistency review passed and the product owner approved it at Gate 1 (`approved`) |
-| `approved` | Planner | Gate 1 passed | A later spec replaces it (`superseded`). Amendments keep it `approved` and add an Amendment Log row |
+| `approved` | Planner | Gate 1 passed | A later spec replaces it (`superseded`). Amendments, among them filling or retiring a deferred requirement, keep it `approved` and add an Amendment Log row |
 | `superseded` | Planner | A later approved spec replaces it; the Planner may move it to `specs/archive/` | — |
 
 Abandoning a spec before Gate 1 means the product owner deletes its planning branch; its `planned` tasks are `cancelled`.
@@ -346,9 +361,9 @@ Each gate's timing, evaluator, pass criteria, and failure handling are defined i
 Full rules and commit format: `ai-process/guidelines/git_conventions.md`.
 
 **Branches:**
-- `main` — product-owner-only, production releases.
+- `main` — product-owner-only, releases: one merge and tag per increment (Gate 5).
 - `dev-agent` — integration target. The integration procedure merges task and bug branches here during the loops. The Planner merges planning branches here after Gate 2 (S-000: after Gate 1, see the git conventions).
-- `plan/S-NNN-short-description` or `plan/CR-NNN-short-description` — planning branch for one spec or change-request. It carries the spec, spec amendments, and the architecture-document updates from its feature architecture, and is merged into `dev-agent` only after Gate 2 passes (S-000: after Gate 1, see the git conventions); its tasks stay `planned` in the tracker until then. A spec amended after its Gate 2 (a stale spec found by spec-truth reconciliation, the "Revise the spec" escalation decision, or drift found during development) gets a new amendment planning branch, which merges once the Architect's consistency review passes, or after Gate 2 when the amendment creates tasks. A reconciliation record with no spec change gets an amendment planning branch that merges as soon as it is committed; reconciliation follow-up tasks need no planning branch.
+- `plan/S-NNN-short-description` or `plan/CR-NNN-short-description` — planning branch for one spec or change-request. It carries the spec, spec amendments, and the architecture-document updates from its feature architecture, and is merged into `dev-agent` only after Gate 2 passes (S-000: after Gate 1, see the git conventions); its tasks stay `planned` in the tracker until then. A spec amended after its Gate 2 (a stale spec found by spec-truth reconciliation, the "Revise the spec" escalation decision, drift found during development, or filling or retiring a deferred requirement) gets a new amendment planning branch, which merges once the Architect's consistency review passes (and, for a deferred requirement, the product owner's Gate 1 approval), or after Gate 2 when the amendment creates tasks. A reconciliation record with no spec change gets an amendment planning branch that merges as soon as it is committed; reconciliation follow-up tasks need no planning branch.
 - `task/T-NNN-short-description` — implementation branch for a single task, deleted after successful integration.
 - `bug/B-NNN-short-description` — implementation branch for a single bug, created by the bug-fix loop from `dev-agent`, deleted after successful integration.
 
@@ -371,4 +386,4 @@ See `ai-process/processes/escalation_procedure.md` for details.
 
 ## Quality Gates
 
-Five gates control the workflow; their table and full criteria are in `ai-process/processes/quality_gates.md`. Gates 1 and 5 are the product owner's touchpoints, design approval and final sign-off; Gates 2 to 4 are automated role and procedure checks.
+Five gates control the workflow; their table and full criteria are in `ai-process/processes/quality_gates.md`. Gates 1 and 5 are the product owner's touchpoints, design approval and release sign-off; Gates 2 to 4 are automated role and procedure checks.

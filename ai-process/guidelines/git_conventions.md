@@ -9,7 +9,7 @@ Project-specific commit scopes and any overrides belong in the project's own `AG
 
 | Branch | Purpose | Who touches it |
 |---|---|---|
-| `main` | Production-ready releases | Product owner only — never automated roles |
+| `main` | Releases: the product owner merges `dev-agent` here and tags the release at each Gate 5 ([product phases](../processes/product_phases.md#how-the-phase-is-known)) | Product owner only — never automated roles |
 | `dev-agent` | Integration target | The integration procedure merges task and bug branches here; the Planner merges planning branches here after Gate 2, or at the exceptions listed below; the Architect commits ADRs here |
 | `plan/S-NNN-short-description` or `plan/CR-NNN-short-description` | Planning branch for one spec or change-request: the spec, spec amendments, and the architecture-document updates from its feature architecture. Also the [amendment planning branch](#amendment-planning-branch) for an approved spec amended after Gate 2 | Planner and Architect only — no source code |
 | `task/T-NNN-short-description` | Single task implementation branch | Developer only for source, tests, and project artifacts; the Architect also commits ADRs here |
@@ -26,7 +26,7 @@ Project-specific commit scopes and any overrides belong in the project's own `AG
 - Planning branches are created from `dev-agent` when a spec or change-request is created. Every planning artifact for that work is committed there, never directly on `dev-agent`.
   The Planner merges the planning branch into `dev-agent` with `--no-ff` only after Gate 2 passes, then deletes it with `git branch -d`. There are two exceptions:
   - S-000, whose own planning branch does not wait for Gate 2 (only its bootstrap task plan does): its planning branch merges into dev-agent with `--no-ff` after Gate 1, once S-000 is `approved`.
-  - An [amendment planning branch](#amendment-planning-branch) that creates no tasks merges once the Architect's consistency review passes, or once its row is committed when it carries only a reconciliation record.
+  - An [amendment planning branch](#amendment-planning-branch) that creates no tasks merges once the Architect's consistency review passes (and the product owner's Gate 1 approval, when it retires a deferred requirement), or once its row is committed when it carries only a reconciliation record.
   `dev-agent` therefore never carries a spec amendment without the task plan that implements it (cross-spec amendments follow the [Gate 1 rule](../processes/quality_gates.md#cross-spec-amendments)), except for those two exceptions. Abandoning a spec or change-request means the product owner deletes its planning branch.
 - Tasks, bugs, and change-requests live in the local tracker (`ai-team tracker path`), outside version control and outside every branch.
   Their lifecycle state is the frontmatter `status` field. Recording state, Work Logs, Diagnosis Logs, or Review Verdicts never creates a commit and never requires a branch switch.
@@ -46,12 +46,13 @@ When an approved spec already on `dev-agent` needs a breakdown and has no planni
 
 ### Amendment Planning Branch
 
-An approved spec amended after its planning branch merged gets a new planning branch. This covers a spec that completion-mode spec-truth reconciliation finds stale, the product owner's "Revise the spec" escalation decision, and spec drift found during development. Follow-up tasks routed by reconciliation never need one: they go straight into the tracker as `pending`, exempt from Gate 2.
+An approved spec amended after its planning branch merged gets a new planning branch. This covers a spec that completion-mode spec-truth reconciliation finds stale, the product owner's "Revise the spec" escalation decision, spec drift found during development, and filling or retiring a [deferred requirement](../processes/product_phases.md#deferred-requirements). Follow-up tasks routed by reconciliation never need one: they go straight into the tracker as `pending`, exempt from Gate 2.
 
 1. The Planner opens `plan/S-NNN-<slug>` for the amended spec, or `plan/CR-NNN-<slug>` when an approved change-request drives the amendment, as in [Opening a Planning Branch](#opening-a-planning-branch), skipping step 3.
 2. The Planner amends the spec, bumps its `version`, records the change in its Amendment Log, adds the `Reconciliation record:` row when reconciliation drives the amendment (that row bumps no `version`), and commits on the branch.
 3. The Architect runs the architecture consistency review on the amended spec.
-4. On PASS, the Planner merges the branch into `dev-agent` with `--no-ff` and deletes it with `git branch -d`, never waiting for follow-up tasks or a reconciliation re-run. If the amendment creates tasks, they are created `planned` and the merge waits for Gate 2, as for any planning branch.
+   An amendment that fills or retires a deferred requirement then goes to the product owner for Gate 1 approval, as any spec does.
+4. On PASS (and Gate 1 approval when step 3 requires it), the Planner merges the branch into `dev-agent` with `--no-ff` and deletes it with `git branch -d`, never waiting for follow-up tasks or a reconciliation re-run. If the amendment creates tasks, they are created `planned` and the merge waits for Gate 2, as for any planning branch.
 
 A `Reconciliation record:` with no spec change goes in the spec's Amendment Log on its own amendment planning branch, which the Planner merges as soon as the row is committed.
 
@@ -130,6 +131,12 @@ If the procedure deleted that branch — `integrate` deletes a merged source bra
 - Never run `git clean`, delete untracked files, or discard changes the current step did not make (`git restore`, `git checkout -- <path>`).
 - Never run `git stash drop` or `git stash clear`.
 - Never park changes while a merge, rebase, or revert is in progress — finish or abort that operation first.
+
+## Release Tags
+
+Only the product owner tags a release, on `main`, after Gate 5 sign-off.
+The tag format is `vX.Y.Z` unless the project guidance names another; the latest release tag gives the product version, and the version gives the project's phase ([product phases](../processes/product_phases.md#how-the-phase-is-known)).
+No automated role creates, moves, or deletes a release tag.
 
 ## Hard Rules
 

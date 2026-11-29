@@ -13,6 +13,10 @@ It is the owner of the review criteria; the `code-review` skill carries it out.
 
 ## Stage 2: Code Quality
 
+### Design
+- [ ] Code outside a seam the architecture documents record depends only on the seam's interface, never on what sits behind it.
+- [ ] No interface or abstraction was added without a requirement or a seam that calls for it.
+
 ### Correctness
 - [ ] Logic is correct for all expected inputs (including edge cases).
 - [ ] Error handling covers failure modes described in the spec.

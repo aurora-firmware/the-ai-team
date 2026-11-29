@@ -8,16 +8,18 @@ Gates are checkpoints where work must meet defined criteria before proceeding. T
 | Gate 2: Task Plan Preflight | Task plan draft (from approved spec **or** approved change-request) → implementation-ready task queue; tasks created outside a breakdown, and follow-up tasks from spec-truth reconciliation (ADR-002), are exempt | Architect | Approved task queue or correction request |
 | Gate 3: Code Review | Developer-complete task → integration-ready branch | Reviewer | PASS, FAIL, or ESCALATE |
 | Gate 4: Integration Tests | Reviewed branch → completed task or bug | Integration procedure | Merged and completed, or a finding back to the Developer |
-| Gate 5: Final Merge Sign-off | Completed queue → production merge | Product Owner | Approval to merge `dev-agent` to `main` |
+| Gate 5: Release Sign-off | Completed increment → release | Product Owner | Approval to merge `dev-agent` to `main` and tag the release |
 
 ## Gate 1: Specification Approval
 
-**When:** After the Planner produces a spec — a feature spec from interactive brainstorming (`new-spec`), or S-000 from `new-system-overview` — resolves every product-owner-answerable `[TODO]` marker (S-000 keeps none at all), and the Architect's [Architecture Consistency Review](#architecture-consistency-review) of it passes.
+**When:** After the Planner produces a spec — a feature spec from interactive brainstorming (`new-spec`), S-000 from `new-system-overview`, or an amendment that fills or retires a [deferred requirement](product_phases.md#deferred-requirements) — resolves every product-owner-answerable `[TODO]` marker (S-000 keeps none at all), and the Architect's [Architecture Consistency Review](#architecture-consistency-review) of it passes.
 **Evaluator:** Product Owner.
 **Pass criteria:**
 - The problem is clearly defined.
 - The proposed solution addresses the stated problem.
-- Behaviour and interfaces are described with enough detail to design the architecture and derive tasks.
+- Behaviour and interfaces are described with enough detail to design the architecture and derive tasks, for every requirement that is not deferred.
+- Each deferred requirement states its intent in one line and has no acceptance criteria, and no specified requirement depends on the behaviour of a deferred one ([deferred requirements](product_phases.md#deferred-requirements)).
+- In the MVP phase, the spec covers MVP use cases of S-000 only ([product phases](product_phases.md#s-000-decides-the-mvp-scope)).
 - The spec makes no technology choice and records no implementation design; those are decided in Feature Architecture after Gate 1 (see `ai-process/processes/workflow_overview.md`).
 - Exclusions are explicitly stated.
 - No unresolved open questions that affect behavior, contracts, acceptance, or feasibility. Deferred internal investigations follow the `new-spec` Open Questions rule.
@@ -33,6 +35,7 @@ Gates are checkpoints where work must meet defined criteria before proceeding. T
 - Every component has a boundary and a responsibility.
 - Components are placed in the solution and development-infrastructure groups.
 - Every development-infrastructure component has a Decisions needed field.
+- In the MVP phase, every use case is marked `MVP` or `Later`, at least one is `MVP`, and every component has an In MVP field that agrees with the `MVP` use cases ([MVP scope](../guidelines/system_overview_spec.md)). In the Evolution phase S-000 carries no MVP marks.
 - There is no unresolved `[TODO]`.
 
 **On failure:** Return to Planner with feedback for revision.
@@ -51,7 +54,9 @@ An approved spec that a planning branch amends other than the one the branch car
 **Evaluator:** Architect.
 **Scope:** Gate 2 focuses on **technical task-plan readiness**. The Architect evaluates dependencies, file conflicts, architectural consistency with the architecture documents and existing decisions, atomicity, and verifiability. Gate 2 does not reopen product or spec approval questions that were already settled at Gate 1 or by product owner approval of a TODO-free change-request. If the Architect finds a product-scope concern that does not block technical readiness, it is noted as follow-up feedback rather than a Gate 2 failure. So is a time-bound criterion (a duration, a timeout, a rate) whose verification departs from the spec's measurable-requirements recipe: the Planner may still plan it, and the feedback reaches the product owner. Only a contradiction against the approved spec, the approved change-request intent, or existing ADRs, or a task that relies on a technology or design no architecture document or ADR decides, causes a Gate 2 failure or escalation. The same consistency principle applies whenever a spec, ADR, or change-request itself changes — see [Architecture Consistency Review](#architecture-consistency-review) below.
 **Pass criteria:**
-- Task plan covers every requirement in the approved specification (spec-coverage verification). For S-000, coverage means the bootstrap scope only: every development-infrastructure component and every Decisions needed question has a task, or the product owner recorded it as skipped (brownfield). S-000's solution components never need tasks.
+- Task plan covers every requirement in the approved specification that is not deferred (spec-coverage verification); a deferred requirement has no task. For S-000, coverage means the bootstrap scope only: every development-infrastructure component the MVP needs and every Decisions needed question not marked `Later` has a task, or the product owner recorded it as skipped (brownfield). S-000's solution components never need tasks.
+- When the plan's tasks are completed, the product runs: every user journey the plan's specified requirements serve can be demonstrated on `dev-agent`, by its acceptance tests or a demonstration task. The plan builds working paths through the components (vertical slices), not one component layer after another ([increments](product_phases.md#increments)).
+- No task relies on what sits behind a seam the architecture documents record, other than the tasks that build that side of the seam, and no task relies on a deferred decision ([the Architect designs for change](product_phases.md#the-architect-designs-for-change)).
 - Task dependencies are correct and complete.
 - File conflict risks are identified and resolved through dependencies or task changes.
 - Interfaces are consistent across tasks: every type, function, or file a task consumes is produced by a task it depends on (or already exists), under the same name and signature.
@@ -87,6 +92,7 @@ The Reviewer checks the work against what the Developer claims it achieves (the 
 
 ### Stage 2: Code Quality
 **Pass criteria:**
+- Code outside a seam the architecture documents record depends only on the seam's interface.
 - Code follows the coding standards: `ai-process/guidelines/coding_standards.md` (general) and the project's coding guidelines, as `ai-process/guidelines/coding_standards.md` locates them (project-specific tech-stack rules, if present).
 - Relevant tests exist for the changed product behavior, and every test is one the Verification methods (`ai-process/guidelines/verification_methods.md`) allow.
 - The Developer's Work Log records local test evidence or explains why a local test run was not possible.
@@ -124,20 +130,41 @@ For bug fixes, the Reviewer also verifies:
 
 Before the development loop claims its first task it discovers the documented baseline test command from project-specific guidance. It starts with the root guidance file `AGENTS.md`, then follows clear references to project-local docs, README files, build configuration, or other documented test instructions. If no automated baseline command is documented, or the available guidance is ambiguous, the loop asks the product owner for the intended command or for explicit confirmation that no automated baseline test is available. If a command is present but fails, the loop stops and reports the output; it does not re-run a failing check, and a flaky test is the project's to fix as a bug. When whoever starts the loop states that the integration branch is green, the loop trusts that statement and skips the baseline run. This is an operational startup check, not a numbered quality gate — it is distinct from Gate 4 (integration test suite), which runs before each work item merge.
 
-## Gate 5: Final Merge Sign-off
+## Gate 5: Release Sign-off
 
-**When:** After the task queue is empty and all tasks are `completed`.
+**When:** After the task queue is empty and all tasks are `completed`: the end of an increment ([increments](product_phases.md#increments)).
 **Evaluator:** Product Owner.
 **Input:** The status report the product owner requests on demand with `/status-report`. The loops do not produce it automatically.
 **Pass criteria:**
 - Integration tests are green: the status report runs the project's baseline command on `dev-agent` as it stands at sign-off.
+- The product runs: the product owner has seen the user journeys the increment built work on `dev-agent`.
 - No unresolved bugs (any status but `resolved`) with severity `critical` or `high`.
-- The status report matches the approved specification.
+- The status report matches the approved specifications.
 - The latest spec-truth reconciliation returned `PASS`, or every correction it routed is done: each spec amendment applied, and each follow-up task completed with a re-run that returns `PASS` (see [Architecture Consistency Review](#architecture-consistency-review)).
-- The status report lists completed tasks, unresolved bugs by severity, and the sign-off integration-test run.
+- The status report lists completed tasks, unresolved bugs by severity, open deferred requirements, and the sign-off integration-test run.
 
 **Before sign-off:** The Architect runs spec-truth reconciliation (ADR-002) — `architecture-consistency-review` in completion mode — for every approved spec the completed work touched. This completion review does not include S-000: its bootstrap tasks answer questions S-000 only asks, so S-000 makes no assertion for that work to drift from (see [Architecture Consistency Review](#architecture-consistency-review)). The Architect returns each completion-mode verdict as a dated Amendment Log row, which the Planner records in the reconciled spec's Amendment Log (or in the change-request file for change-request work), as defined in the `architecture-consistency-review` skill. A stale spec is amended on an [amendment planning branch](../guidelines/git_conventions.md#amendment-planning-branch) that also carries the row and merges into `dev-agent` as soon as the Architect's review of the amendment passes. A row with no spec change goes on an amendment planning branch of its own that merges as soon as the row is committed. Follow-up tasks need no planning branch, and no branch waits for them or for the re-run.
 
+**Release:** On sign-off the product owner merges `dev-agent` into `main` and tags the release on `main`.
+The version follows [semantic versioning](https://semver.org/):
+
+- **MVP phase:** an increment that adds or changes behaviour raises the minor version (`0.3.0` → `0.4.0`); an increment of fixes only raises the patch version (`0.4.0` → `0.4.1`). `0.x.y` releases promise no compatibility.
+- **Evolution phase:** semantic versioning as usual; a change that breaks an interface users rely on raises the major version.
+- **`1.0.0`:** the product owner tags `1.0.0` only when the [MVP exit criteria](#mvp-exit-criteria) also pass. The release ends the MVP phase ([product phases](product_phases.md)).
+
 **On failure:** The product owner provides feedback. New tasks are created to address issues.
 
-> This is a sign-off, not a code review. The product owner reviews the status report and confirms the outcome matches the spec intent — not individual diffs. Detailed code quality was already verified at Gates 3 and 4.
+**Feedback:** Whether or not the increment passes, what the product owner learns from seeing the product run becomes the next increment's input: amendments that fill deferred requirements, new specs, change-requests, bugs, and tasks.
+
+> This is a sign-off, not a code review. The product owner checks the running product and the status report and confirms the outcome matches the spec intent — not individual diffs. Detailed code quality was already verified at Gates 3 and 4.
+
+### MVP Exit Criteria
+
+The sign-off of the release tagged `1.0.0` also checks that the MVP is ready:
+
+- Every `MVP` use case in S-000 works end to end, and the product owner has seen it work.
+- Every deferred requirement of a component the MVP needs has been filled, retired, or confirmed by the product owner as work for after the MVP.
+- Every provisional ADR has been confirmed, its provisional mark removed, or superseded.
+- Spec-truth reconciliation has run for every approved spec, not only the ones the last increment touched, and returned `PASS` or had every correction done.
+- Every seam and deferred decision in the architecture documents is still justified, or planned to be removed as a task.
+- Known shortcuts taken during the MVP are filed as tasks or bugs.

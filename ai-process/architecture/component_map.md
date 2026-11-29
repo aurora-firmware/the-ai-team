@@ -18,10 +18,10 @@ Project artifact paths start at the project directory, `[project] dir` in `.ai-t
 | Procedure | Purpose | Used By | Implementation |
 |---|---|---|---|
 | New System Overview | Create the S-000 system overview that later specs are checked against; produces only the project bootstrap tasks, never solution tasks | Planner | `skills/new-system-overview/SKILL.md` |
-| Project Bootstrap | Plan the bootstrap tasks of an approved S-000: decisions and architecture documents, environment configuration, coding guidelines, project guidance, and the README description | Planner | `skills/spec-breakdown/SKILL.md` (run on S-000) |
+| Project Bootstrap | Plan the bootstrap tasks of an approved S-000: the decisions the MVP needs and architecture documents, environment configuration, coding guidelines, project guidance, and the README description | Planner | `skills/spec-breakdown/SKILL.md` (run on S-000) |
 | Brainstorm | Explore the request, alternatives, constraints, and prior decisions before writing a specification | Planner | `skills/brainstorm/SKILL.md` |
 | Change Request (intake) | Capture a change to approved, already implemented scope and its spec amendments without the full brainstorm-to-spec flow; started only by the product owner; produces tasks and amendments as needed | Product Owner, with the Planner writing it | `skills/change-request/SKILL.md`, which calls `ai-team change-request new`; template at `cli/src/ai_team/templates/change-request.md`; artifacts stored in the local tracker |
-| Feature Architecture | Decide how an approved spec or change-request is built: check the architecture documents cover it, decide the missing technology and design, record ADRs, and update the architecture documents | Architect | `skills/feature-architecture/SKILL.md` |
+| Feature Architecture | Decide how an approved spec or change-request is built: check the architecture documents cover it, decide the missing technology and design, record ADRs, and update the architecture documents; in the MVP phase, also put volatile needs behind seams and defer the decisions the MVP does not need | Architect | `skills/feature-architecture/SKILL.md` |
 | Spec Breakdown | Decompose an approved specification into atomic tasks with dependencies, acceptance criteria, and verification, following the project's architecture | Planner | `skills/spec-breakdown/SKILL.md` |
 | Spec Breakdown Review | Validate task dependencies, file conflict risk, decision-record consistency, atomicity, and implementation readiness (evaluates Gate 2) | Architect | `skills/spec-breakdown-review/SKILL.md` |
 | Architecture Consistency Review | Check a created or changed spec, ADR, or change-request against every approved spec and accepted ADR, and route corrections for any drift (spec amendments, or follow-up tasks when the spec is right and the work falls short) | Architect | `skills/architecture-consistency-review/SKILL.md` |
@@ -59,7 +59,7 @@ Project artifact paths start at the project directory, `[project] dir` in `.ai-t
 | Gate 2: Task Plan Preflight | Confirm the task plan is complete, conflict-aware, and implementation-ready | Architect |
 | Gate 3: Code Review | Confirm task implementations satisfy acceptance criteria and bug fixes include sound diagnosis, targeted fix, verification, and quality | Reviewer |
 | Gate 4: Integration Tests | Confirm a reviewed task or bug branch, which contains `dev-agent`, passes the full suite before it is merged | Integrate |
-| Gate 5: Final Merge Sign-off | Confirm completed work matches spec intent before `dev-agent` → `main` | Product Owner |
+| Gate 5: Release Sign-off | Confirm a completed increment runs and matches spec intent before `dev-agent` → `main` and the release tag; the `1.0.0` sign-off also checks the MVP exit criteria | Product Owner |
 
 ## Documents and Directories
 
