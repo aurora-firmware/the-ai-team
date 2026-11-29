@@ -1,6 +1,6 @@
 ---
 title: Local Work-Item Tracker
-version: '0.12'
+version: '0.13'
 status: approved  # draft | review | approved | superseded
 created: '2026-10-15'
 author: planner
@@ -11,8 +11,7 @@ id: S-006
 
 ## Purpose
 
-This spec covers the work-item tracking of the S-000 **CLI** component and the
-lifecycle-recording steps of the **Team definition** skills that use it. Task and bug
+This spec covers the work-item tracking of the S-000 **CLI** component. Task and bug
 lifecycle state lived inside the project repository: each state was a folder, every
 state change a file move, and every move, Work Log and Review Verdict a commit on
 `dev-agent`, so one task cost about four lifecycle commits and six to eight branch
@@ -26,14 +25,13 @@ and `show` are shared by every artifact kind, this spec also owns the `--json` o
 shape of those commands for every kind, specs and ADRs included (REQ-017).
 
 This is phase 1 of moving task tracking out of the repository. Phase 2 (an external
-GitHub backend) is excluded below and depends on the CLI and skill seams this spec
-creates.
+GitHub backend) is excluded below and depends on the CLI seam this spec creates.
 
 ## Users and Journeys
 
 | Actor | Goal | Priority | Outcome | Requirements |
 |---|---|---|---|---|
-| Development and bug loops (agents) | Claim, log, review and complete work items without lifecycle commits or branch switches | P1 | Every state change is an `ai-team` command; Work Logs and verdicts are appended to the tracker file from any branch | REQ-003, REQ-004, REQ-007, REQ-008, REQ-013, REQ-017 |
+| Development and bug loops (agents) | Claim, log, review and complete work items without lifecycle commits or branch switches | P1 | Every state change is an `ai-team` command; Work Logs and verdicts are appended to the tracker file from any branch | REQ-003, REQ-004, REQ-007, REQ-008, REQ-017 |
 | Planner | Create a task plan that the development loop cannot pick up before Gate 2 | P1 | Planned tasks stay out of the `pending` queue until set to `pending`, and the plan selects every task its breakdown introduced, whatever spec the task implements | REQ-005, REQ-014, REQ-016 |
 | Planner taking a small change | Record it as a change-request instead of a full spec | P1 | `ai-team change-request new` creates a pending change-request in the tracker from the bundled template | REQ-015 |
 | Developer or Reviewer in a separate worktree | See the same work items as the loop in the main checkout | P1 | Every worktree resolves the same tracker folder | REQ-001, REQ-002 |
@@ -42,7 +40,7 @@ creates.
 
 ## Exclusions
 
-- **GitHub or any other remote tracker backend.** Deferred to phase 2. This spec only ensures that skills reach tracker data through `ai-team` commands, so that a later backend does not change the skills a second time.
+- **GitHub or any other remote tracker backend.** Deferred to phase 2. This spec provides the `ai-team` commands through which the skills reach tracker data, so that a later backend changes only the CLI.
 - **Moving specs, ADRs, or docs.** They are design documents that belong next to the code and stay in the project directory under version control. Spec amendments and ADRs raised by a change-request are still committed on its planning branch.
 - **Sharing the tracker across machines or collaborators.** The tracker is local to one working copy. Making the tracker folder its own repository, or syncing it, is left to the product owner.
 - **History of task, bug, and change-request files.** Git history no longer records them or their lifecycle changes. The Work Log and Review Verdict entries inside each file remain the record.
@@ -117,9 +115,9 @@ the change-request's JSON object, REQ-017), and refuses to overwrite an existing
 2. `/change-request` creates the change-request in the tracker with status `pending` and opens a planning branch for any spec amendments or ADRs it drives; product owner approval sets it to `approved`, rejection to `rejected` (REQ-004). `/new-spec` opens its planning branch as before.
 3. `spec-breakdown` creates tasks with status `planned` on the planning branch's behalf, and sets each task's `plan` to the spec or change-request being broken down; the tracker is shared, so the tasks exist immediately but stay invisible to `/dev-loop` (REQ-005, REQ-016).
 4. After Gate 2 and the planning-branch merge, `spec-breakdown` selects that plan's tasks by their `plan` field and sets them to `pending`. A planning branch with no commits — a change-request that amends no spec and raises no ADR — is deleted instead of merged. If a spec or change-request is abandoned, its planned tasks, those whose `plan` names it, become `cancelled` (REQ-004, REQ-005, REQ-016).
-5. `/dev-loop` lists `pending` tasks, sets the chosen one to `in-progress`, and creates the task branch. No commit (REQ-008, REQ-013).
-6. The loop appends the Developer's Work Log and the Reviewer appends the Review Verdict to the task file, from whatever branch is checked out. No commit, no switch (REQ-013).
-7. `integrate` reads the verdict from the task file, merges, and on success sets the task to `completed`. The merge commit is the only commit on `dev-agent` (REQ-013).
+5. `/dev-loop` lists `pending` tasks, sets the chosen one to `in-progress`, and creates the task branch. No commit (REQ-008).
+6. The loop appends the Developer's Work Log and the Reviewer appends the Review Verdict to the task file, from whatever branch is checked out. No commit, no switch (REQ-008).
+7. `integrate` reads the verdict from the task file, merges, and on success sets the task to `completed`. The merge commit is the only commit on `dev-agent` (REQ-008).
 8. The bug loop follows the same pattern: the bug file is outside every branch, so no bug content is relayed between branches.
 9. ★ The product owner runs `/status-report` on demand; it reads state from the tracker (REQ-007).
 
@@ -404,50 +402,6 @@ an allowed value for its kind, and SHALL NOT compare folders with `status`.
 **Verification:** Test: `test_validate_emits_error_when_status_is_not_an_allowed_value`
 in `cli/tests/test_validate.py`.
 
-### REQ-013 — Skills record lifecycle through commands
-
-The generated skills and agents SHALL change work-item state only through `ai-team`
-commands, SHALL NOT commit a task, bug or change-request file, and SHALL NOT switch
-branches to record lifecycle state. A role MAY read and edit the body of a work-item
-file whose path an `ai-team` command reported, and MAY pass that path to another role.
-Every agent that runs these skills SHALL list `Bash` in its `tools:`. The only
-non-command writes to the tracker SHALL be loop review packages under
-`<tracker>/review-packages/`, located with `ai-team tracker path`. The process rules
-themselves are owned by the `git-conventions`, `dev-loop`, `bug-loop`, `review-cycle`
-and `integrate` skills.
-
-#### AC-013.1 — Loops append without commits
-
-- **Given:** the `review-cycle` skill source, which both the `dev-loop` and `bug-loop`
-  skills run, the `dev-loop` and `bug-loop` skill sources, and their exports
-- **When:** the `review-cycle` handoff and the loops' Commit Conventions are read
-- **Then:** the loop appends the Work Log or Diagnosis Log to the tracker file with no
-  commit and no branch switch, and no `chore(tasks)` or `chore(bugs)` record commit
-  remains
-
-**Verification:** Inspection of the `review-cycle` Input Requirements (the loop writes
-Work Log and Diagnosis Log entries with no commit and no branch switch) and Step 2
-(which appends the Work Log handoff entry), `bug-loop` Step 5 (which appends the
-Diagnosis Log entry), and the Commit Conventions of the `dev-loop` and `bug-loop`
-skills.
-
-#### AC-013.2 — Integration completes through the CLI
-
-- **Given:** the `integrate` skill
-- **When:** its completion step is read
-- **Then:** it sets the task to `completed` with `ai-team` and confirms the status,
-  with no lifecycle commit
-
-**Verification:** Inspection of the `integrate` completion step.
-
-#### AC-013.3 — Commit rule
-
-- **Given:** the `git-conventions` skill and the Developer agent
-- **When:** their hard rules are read
-- **Then:** committing a lifecycle file is forbidden
-
-**Verification:** Inspection of the `git-conventions` hard rules and the Developer agent's Never touch row.
-
 ### REQ-014 — Change-request as task source
 
 A task's `spec` field MAY name a change-request ID, and `list --spec` SHALL match every
@@ -635,9 +589,11 @@ writes was agreed.
 - **One working copy per tracker.** No locking across machines is provided (see
   Exclusions).
 - **S-003 `check-layout`** reports an unignored in-repository tracker.
-- **The skills that record lifecycle** (`dev-loop`, `bug-loop`, `integrate`,
-  `code-review`, `spec-breakdown`, `change-request`, `git-conventions`) follow
-  REQ-013; a skill that commits a work-item file would break REQ-008.
+- **The skills that record lifecycle** (`review-cycle`, `dev-loop`, `bug-loop`,
+  `integrate`, `code-review`, `spec-breakdown`, `change-request`, `git-conventions`)
+  change work-item state only through `ai-team` commands and never commit a
+  work-item file. Their text is maintained by direct pull requests (`AGENTS.md`,
+  Change Paths); a skill that commits a work-item file would break REQ-008.
 
 ## Success Criteria
 
@@ -646,9 +602,8 @@ writes was agreed.
 3. `ai-team list tasks --state <s>` returns exactly the tasks whose `status` field is `<s>` (REQ-007).
 4. Run from two worktrees of the same repository, `ai-team tracker path` prints the same absolute path (REQ-002).
 5. `ai-team validate` reports a finding for any task, bug, or change-request whose `status` is not one of the allowed values, and no longer reports folder/status mismatches (REQ-010).
-6. In the generated skills, no step commits a task, bug, or change-request file, and no step switches branches to record lifecycle state (REQ-013).
-7. The full CLI test suite passes, including tests updated from folder-based to field-based state (REQ-001–REQ-010 and REQ-013–REQ-017).
-8. For one task, bug, change-request, spec and ADR each, the `new`, `list` and `show` JSON objects have the same keys and values apart from `show`'s `body`, and none has a `state` or `frontmatter` key (REQ-017).
+6. The full CLI test suite passes, including tests updated from folder-based to field-based state (REQ-001–REQ-010 and REQ-014–REQ-017).
+7. For one task, bug, change-request, spec and ADR each, the `new`, `list` and `show` JSON objects have the same keys and values apart from `show`'s `body`, and none has a `state` or `frontmatter` key (REQ-017).
 
 ## Implementation Order
 
@@ -680,3 +635,4 @@ None.
 - **2026-11-27 (product owner decision, lean CLI):** `block` records the item's previous status in a `blocked_from` frontmatter field and `unblock` restores it (to `in-progress` when none is recorded), removing the field; `unblock` on an item that is not blocked succeeds without change instead of being rejected. The Interfaces commands list, REQ-004 and AC-004.5 say so; AC-004.5 now blocks and unblocks an `open` bug as well as an `in-progress` one, and its Verification names `test_bug_unblock_restores_the_status_held_before_block` and `test_bug_unblock_leaves_a_bug_that_is_not_blocked_unchanged`. Version bumped to 0.11. Driven by a bug deferred while `open` coming back `in-progress` with no branch, which the bug-fix loop could not resume. Affected work: the CLI `task` and `bug` `block`/`unblock` commands (branch `chore/lean-cli`).
 - **2026-11-29 (spec-truth reconciliation, MVP exit):** REQ-013 names `review-cycle` among the skills that own the process rules. AC-013.1 now reads the `review-cycle` handoff, which both loops run, and the loops' Commit Conventions: the loop appends the Work Log or Diagnosis Log to the tracker file with no commit and no branch switch, and no `chore(tasks)` or `chore(bugs)` record commit remains; its Verification inspects the `review-cycle` Input Requirements (the loop writes Work Log and Diagnosis Log entries with no commit and no branch switch) and Step 2 (which appends the Work Log handoff entry), `bug-loop` Step 5 (which appends the Diagnosis Log entry), and the `dev-loop` and `bug-loop` Commit Conventions (Architecture Consistency Review finding). Version bumped to 0.12. Driven by spec-truth reconciliation: since 254a2988 the handoff is `review-cycle`'s, with the same no-commit, no-switch rule. Affected work: none (the skills already behave this way).
 - **2026-11-29 (spec-truth reconciliation — FAIL):** MVP exit: REQ-013/AC-013.1 name the dev-loop and bug-loop handoff steps and quote "no switch and no commit"; since 254a2988 review-cycle owns the handoff with the same no-commit, no-switch rule (amend).
+- **2026-11-29 (cross-spec amendment from the S-000 0.5 amendment, approved by the product owner):** retired REQ-013 with AC-013.1–AC-013.3 (identifiers not reused): they set requirements on skill and agent text, which is the S-000 Team definition component's own contract and changes through direct pull requests (`AGENTS.md`, Change Paths). The Purpose no longer names the Team definition skills; the Users and Journeys row, the Workflow steps 5–7, the lifecycle-skills assumption and the Success Criteria follow (old criterion 6 removed). The Purpose's phase-2 sentence now names only the CLI seam, and the GitHub-backend exclusion says the spec provides the commands the skills use instead of ensuring how the skills behave. Version bumped to 0.13. Affected work: none; the skills keep their current behaviour.
