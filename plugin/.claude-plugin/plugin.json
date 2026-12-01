@@ -1,6 +1,6 @@
 {
   "name": "ai-team",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "The ai-team CLI on Claude's PATH, run from the release wheel through uvx, a session check for ai-team projects, and a work board (a band above the prompt and /ai-team:board).",
   "author": {
     "name": "aurora-firmware"
