@@ -91,6 +91,7 @@ The framework itself is tried out end to end in a separate sample project, not i
 
 Releases are tagged on `main` with no `v` prefix (`1.2.3`), as [`cli/docs/usage.md`](cli/docs/usage.md#how-to-build-and-release) describes.
 This is the tag format the product phase is read from ([`product_phases.md`](ai-process/processes/product_phases.md#how-the-phase-is-known)).
+Set `version` in `plugin/.claude-plugin/plugin.json` to the tag before tagging: CI refuses a release whose tag differs from it.
 
 ## Key Conventions
 
@@ -101,6 +102,7 @@ This is the tag format the product phase is read from ([`product_phases.md`](ai-
 | `cli/src/ai_team/init/sources/` | Source of truth for exported agents, skills, the project skeleton and the root guidance starter |
 | `cli/src/ai_team/templates/` | Source of truth for CLI artifact templates |
 | `cli/docs/` | User and maintainer documentation for the CLI |
+| `plugin/`, `.claude-plugin/marketplace.json` | The Claude Code plugin and the marketplace that lists it: `bin/ai-team` runs the release wheel of the plugin's version through `uvx`, and a SessionStart hook checks an ai-team project. It ships no agents or skills |
 | `docs/ai-team/` | Spec and ADR artifacts for this repo; tasks, bugs and change-requests live in the local tracker (`ai-team tracker path`) |
 | `docs/development/` | Internal developer docs: architecture, tech stack, coding guidelines, and the index of internal documents |
 | `docs/images/readme/` | README diagrams. When a rule they show changes, update `generate_diagrams.py` and rerun it (the command is in its docstring) |
@@ -127,9 +129,14 @@ Do not edit generated scaffolds to change framework behavior.
   loops). [Change Paths](#change-paths) says which path a change takes. This
   is this repository's override of the branch model in
   `ai-process/guidelines/git_conventions.md`.
-- Framework changes carry no backward compatibility, migrations, or upgrade
-  notes. The framework is under heavy development and 1.0.0 has not been
-  released, so artifacts created with an older version may fail validation.
+- The framework is in the Evolution phase since `1.0.0`
+  ([`product_phases.md`](ai-process/processes/product_phases.md)). A change
+  that breaks what adopting projects rely on keeps them working: a deprecation
+  period, a migration, or a new major version, recorded in the pull request or
+  change-request. Adopters rely on the `ai-team` commands, flags and `--json`
+  output, the `.ai-team.toml` settings, the tracker layout, the artifact
+  formats `ai-team validate` accepts, and the names of the installed agents and
+  skills. Wording changes to rules, skills and docs are not breaking.
 - Reference docs:
   - `guides/agent_template.md`
   - `guides/skill_template.md`
@@ -137,6 +144,7 @@ Do not edit generated scaffolds to change framework behavior.
   - `guides/skill_testing_guide.md`
   - `guides/setup_guide.md`
   - `ai-process/processes/workflow_overview.md`
+  - `ai-process/processes/product_phases.md`
 
 If a change would alter the framework contract, update `ai-process/` and the
 owning spec or guide before changing the implementation.
