@@ -204,7 +204,10 @@ async function load($: EngineInterface): Promise<Board> {
     needsYou,
     inProgress: asList(s.in_progress_tasks).map(t => toItem(t, text(t['assigned-role']))),
     pending: tasks.filter(t => t.status === 'pending').map(t => toItem(t, text(t.priority))),
-    criticalBugs: asList(s.critical_high_unresolved_bugs).map(b => toItem(b, text(b.severity))),
+    // 1.x names it critical_high_unresolved_bugs; earlier releases, critical_high_open_bugs.
+    criticalBugs: asList(s.critical_high_unresolved_bugs ?? s.critical_high_open_bugs).map(b =>
+      toItem(b, text(b.severity)),
+    ),
     openBugs: bugs
       .filter(b => b.status === 'open' || b.status === 'in-progress')
       .map(b => toItem(b, text(b.severity))),
