@@ -1,0 +1,10 @@
+{
+  "name": "ai-team",
+  "version": "1.1.0",
+  "description": "The ai-team CLI on Claude's PATH, run from the release wheel through uvx, and a session check for ai-team projects.",
+  "author": {
+    "name": "aurora-firmware"
+  },
+  "homepage": "https://github.com/aurora-firmware/the-ai-team",
+  "repository": "https://github.com/aurora-firmware/the-ai-team"
+}

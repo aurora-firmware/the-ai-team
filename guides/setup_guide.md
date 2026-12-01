@@ -6,14 +6,25 @@ This guide walks you through bootstrapping a new project using the AI team frame
 
 - A git repository for your new project.
 - Claude Code.
-- Python 3.14 or later.
-- `pipx` installed (`python -m pip install --user pipx` if needed).
+- For the Claude Code plugin: [uv](https://docs.astral.sh/uv/). For a standalone install: Python 3.14 or later and `pipx` (`python -m pip install --user pipx` if needed).
 
 ## Setup Steps
 
 ### Step 1: Install the `ai-team` CLI
 
-Download the wheel from the project's GitHub Releases page:
+Install the CLI one of two ways.
+
+**The Claude Code plugin.** In Claude Code, run:
+
+```text
+/plugin install ai-team --marketplace aurora-firmware/the-ai-team
+```
+
+On Claude Code releases older than 2.1.275, add the marketplace first with `/plugin marketplace add aurora-firmware/the-ai-team`, then run `/plugin install ai-team@the-ai-team`.
+
+The plugin puts `ai-team` on the PATH of Claude's Bash tool. The command runs the CLI release that matches the plugin version through `uvx`, which downloads it on first use. It is not on your own terminal's PATH, so ask Claude to run the commands in this guide. If you also install the CLI yourself, your install runs instead of the plugin's. At session start in an ai-team project, the plugin tells Claude when uv is missing, when another `ai-team` runs instead of its own, or when the project's agents and skills (`[init] framework_version`) are another version than the plugin's CLI. The plugin does not ship the agents and skills: `ai-team init` still writes them into the project (Step 2).
+
+**A standalone install.** Download the wheel from the project's GitHub Releases page:
 
 ```bash
 pipx install https://github.com/aurora-firmware/the-ai-team/releases/download/<tag>/ai_team-<version>-py3-none-any.whl

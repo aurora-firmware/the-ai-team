@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Runs the ai-team CLI release that matches this plugin's version.
+#
+# Claude Code puts the plugin's bin/ folder on the Bash tool's PATH after the
+# user's own entries, so an ai-team the user installed (pipx, mise) runs instead.
+# uvx downloads the release wheel once and caches it.
+set -euo pipefail
+
+plugin_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+manifest="$plugin_root/.claude-plugin/plugin.json"
+
+version="$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest")"
+if [[ -z "$version" ]]; then
+  echo "ai-team plugin: no version in $manifest" >&2
+  exit 1
+fi
+
+if ! command -v uvx >/dev/null 2>&1; then
+  echo "ai-team plugin: uv is required to run the ai-team CLI (https://docs.astral.sh/uv/)." >&2
+  exit 127
+fi
+
+# A tag `1.2.3-label` is built as the PEP 440 local version `1.2.3+label`.
+wheel_version="${version/-/+}"
+wheel_url="https://github.com/aurora-firmware/the-ai-team/releases/download/${version}/ai_team-${wheel_version}-py3-none-any.whl"
+
+exec uvx --quiet --from "$wheel_url" ai-team "$@"
