@@ -68,10 +68,12 @@ The plugin (`plugin/` in this repository, listed by `.claude-plugin/marketplace.
 
 In a project with `.ai-team.toml`, the plugin also shows a work board, read from `ai-team status --json` and the `ai-team list ... --json` commands with the same `ai-team` Claude runs:
 
-- a line above the prompt with the tasks in progress, pending and blocked, the open bugs, and the task in progress;
-- `/ai-team:board`, which opens a pane with the task and bug counts, the tasks in progress, the blocked tasks and bugs, the critical and high bugs, the open bugs, the next pending tasks and the change-requests in flight.
+- **A line above the prompt:** how many approved specs have all their tasks done, tasks done out of tasks planned, tasks in progress and open bugs; `⚑ N need you` when something waits on the product owner; and the role at work, in its own colour (`Developer on T-014 4m`).
+- **`/ai-team:board`**, a pane with the task and bug counts, a **Needs you** section (blocked tasks and bugs, change-requests waiting for approval, specs waiting for Gate 1), the roles at work, a progress bar per approved spec and change-request (its tasks done out of its tasks planned, cancelled tasks left out), the tasks in progress, the critical and high bugs, the open bugs, the next pending tasks and the change-requests in flight. Press an item to read its file in the pane, formatted; **Back to the board** returns.
+- **Toasts** when an item changes state: a task completed, an item blocked, a change-request waiting for approval, a new item.
+- **`/ai-team:changes`**, which lists every item this session changed.
 
-The board refreshes every minute and right after Claude runs an `ai-team` command that changes state (`init`, `task`, `bug`, `change-request`, `spec` or `adr`). Its code is a hooks module, `plugin/hooks/board.tsx`, with its tests in `plugin/hooks/board.test.tsx` (`claude plugin test plugin`).
+A spec counts as done when all its tasks are completed; one whose tasks were never tracked shows "no tracked tasks". The board refreshes every minute, right after Claude runs an `ai-team` command that changes state (`init`, `task`, `bug`, `change-request`, `spec` or `adr`), and when a role subagent reports. Its code is a hooks module, `plugin/hooks/board.tsx`, with its tests in `plugin/hooks/board.test.tsx` (`claude plugin test plugin`). The terminal draws no Claude Code theme, so the board's colours are its own.
 
 ### From GitHub Releases
 

@@ -10,7 +10,7 @@
     {
       "name": "ai-team",
       "source": "./plugin",
-      "description": "The ai-team CLI on Claude's PATH, run from the release wheel through uvx, a session check for ai-team projects, and a work board (a band above the prompt and /ai-team:board)."
+      "description": "The ai-team CLI on Claude's PATH, run from the release wheel through uvx, a session check for ai-team projects, and a work board: progress, what needs you and the role at work, above the prompt and in /ai-team:board, with toasts and /ai-team:changes."
     }
   ]
 }

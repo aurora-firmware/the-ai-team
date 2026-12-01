@@ -24,7 +24,7 @@ On Claude Code releases older than 2.1.275, add the marketplace first with `/plu
 
 The plugin puts `ai-team` on the PATH of Claude's Bash tool. The command runs the CLI release that matches the plugin version through `uvx`, which downloads it on first use. It is not on your own terminal's PATH, so ask Claude to run the commands in this guide. If you also install the CLI yourself, your install runs instead of the plugin's. At session start in an ai-team project, the plugin tells Claude when uv is missing, when another `ai-team` runs instead of its own, or when the project's agents and skills (`[init] framework_version`) are another version than the plugin's CLI. The plugin does not ship the agents and skills: `ai-team init` still writes them into the project (Step 2).
 
-In an ai-team project the plugin also shows a work board: a line above the prompt with the tasks in progress, pending and blocked and the open bugs, and `/ai-team:board`, which opens a pane listing the work in progress, what is blocked, the critical and high bugs, the next pending tasks and the change-requests in flight. See [`cli/docs/usage.md`](../cli/docs/usage.md#with-the-claude-code-plugin).
+In an ai-team project the plugin also shows a work board: a line above the prompt with the progress, what needs you and the role at work; `/ai-team:board`, a pane with the progress by spec, what needs you and the work in flight, where pressing an item shows its file; toasts when items change state; and `/ai-team:changes`, what this session changed. See [`cli/docs/usage.md`](../cli/docs/usage.md#with-the-claude-code-plugin).
 
 **A standalone install.** Download the wheel from the project's GitHub Releases page:
 
