@@ -102,7 +102,7 @@ Set `version` in `plugin/.claude-plugin/plugin.json` to the tag before tagging: 
 | `cli/src/ai_team/init/sources/` | Source of truth for exported agents, skills, the project skeleton and the root guidance starter |
 | `cli/src/ai_team/templates/` | Source of truth for CLI artifact templates |
 | `cli/docs/` | User and maintainer documentation for the CLI |
-| `plugin/`, `.claude-plugin/marketplace.json` | The Claude Code plugin and the marketplace that lists it: `bin/ai-team` runs the release wheel of the plugin's version through `uvx`, a SessionStart hook checks an ai-team project, and a hooks module (`hooks/board.tsx`) shows the work board, toasts and `/ai-team:recap`. It ships no agents or skills |
+| `plugin/`, `.claude-plugin/marketplace.json` | The Claude Code plugin and the marketplace that lists it: `bin/ai-team` runs the release wheel of the plugin's version through `uvx`, a SessionStart hook checks an ai-team project, and a hooks module (`hooks/board.tsx`) shows the work board, toasts and `/ai-team:changes`. It ships no agents or skills |
 | `docs/ai-team/` | Spec and ADR artifacts for this repo; tasks, bugs and change-requests live in the local tracker (`ai-team tracker path`) |
 | `docs/development/` | Internal developer docs: architecture, tech stack, coding guidelines, and the index of internal documents |
 | `docs/images/readme/` | README diagrams. When a rule they show changes, update `generate_diagrams.py` and rerun it (the command is in its docstring) |

@@ -71,7 +71,7 @@ In a project with `.ai-team.toml`, the plugin also shows a work board, read from
 - **A line above the prompt:** how many approved specs have all their tasks done, tasks done out of tasks planned, tasks in progress and open bugs; `⚑ N need you` when something waits on the product owner; and the role at work, in its own colour (`Developer on T-014 4m`).
 - **`/ai-team:board`**, a pane with the task and bug counts, a **Needs you** section (blocked tasks and bugs, change-requests waiting for approval, specs waiting for Gate 1), the roles at work, a progress bar per approved spec and change-request (its tasks done out of its tasks planned, cancelled tasks left out), the tasks in progress, the critical and high bugs, the open bugs, the next pending tasks and the change-requests in flight. Press an item to read its file in the pane, formatted; **Back to the board** returns.
 - **Toasts** when an item changes state: a task completed, an item blocked, a change-request waiting for approval, a new item.
-- **`/ai-team:recap`**, which lists every item this session changed.
+- **`/ai-team:changes`**, which lists every item this session changed.
 
 A spec counts as done when all its tasks are completed; one whose tasks were never tracked shows "no tracked tasks". The board refreshes every minute, right after Claude runs an `ai-team` command that changes state (`init`, `task`, `bug`, `change-request`, `spec` or `adr`), and when a role subagent reports. Its code is a hooks module, `plugin/hooks/board.tsx`, with its tests in `plugin/hooks/board.test.tsx` (`claude plugin test plugin`). The terminal draws no Claude Code theme, so the board's colours are its own.
 

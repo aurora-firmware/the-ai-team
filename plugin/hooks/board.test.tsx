@@ -142,13 +142,13 @@ test('a status change raises a toast, and recap lists it', async ($, on) => {
   const toasts = engine(on, true, data)
   await $.session.start(START)
   await $.command.run({ command: 'board' })
-  // recap waits for the board's first read to finish.
-  await $.command.run({ command: 'recap' })
+  // changes waits for the board's first read to finish.
+  await $.command.run({ command: 'changes' })
   expect(toasts).toEqual([])
 
   data.tasks = TASKS.map(t => (t.id === 'T-007' ? { ...t, status: 'completed' } : t))
   await $.tool.call({ tool: 'Bash', command: 'ai-team task complete T-007' })
-  const recap = await $.command.run({ command: 'recap' })
+  const recap = await $.command.run({ command: 'changes' })
 
   expect(toasts.some(t => t.includes('Task T-007: in-progress → completed'))).toBe(true)
   expect(recap.text).toContain('Task T-007: in-progress → completed')

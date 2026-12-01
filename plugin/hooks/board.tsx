@@ -9,7 +9,7 @@ import type { Activity, Board, Item, Progress, View } from '../types'
 //   role at work;
 // - /ai-team:board, a pane with the progress by spec, what needs you, the work
 //   in flight, and each item's file one press away;
-// - toasts when items change state, and /ai-team:recap for this session.
+// - toasts when items change state, and /ai-team:changes for this session.
 
 const PANE = 'ai-team-board'
 const REFRESH_MS = 60_000
@@ -257,7 +257,7 @@ function refresh($: EngineInterface): Promise<void> {
         const lines = changes(before, after)
         for (const line of lines.slice(0, MAX_TOASTS)) $.ui.toast(`ai-team: ${line}`)
         if (lines.length > MAX_TOASTS) {
-          $.ui.toast(`ai-team: and ${lines.length - MAX_TOASTS} more changes (/ai-team:recap)`)
+          $.ui.toast(`ai-team: and ${lines.length - MAX_TOASTS} more changes (/ai-team:changes)`)
         }
       }
     } catch (error) {
@@ -296,8 +296,8 @@ async function recap($: EngineInterface): Promise<string> {
   if (b.root === null) return 'Not an ai-team project: no .ai-team.toml.'
   const start = (await read($, baseline)) ?? {}
   const lines = changes({ ...EMPTY, root: b.root, statuses: start }, b)
-  if (lines.length === 0) return 'ai-team recap: nothing changed in this session yet.'
-  return ['ai-team recap of this session:', ...lines.map(line => `- ${line}`)].join('\n')
+  if (lines.length === 0) return 'ai-team: nothing changed in this session yet.'
+  return ['ai-team changes in this session:', ...lines.map(line => `- ${line}`)].join('\n')
 }
 
 export const register: Register = on => {
@@ -308,8 +308,8 @@ export const register: Register = on => {
       description: 'Show the ai-team work board: progress, what needs you, work in flight',
     })
     await $.command.register({
-      name: 'recap',
-      description: 'Summarise the ai-team items this session changed',
+      name: 'changes',
+      description: 'List the ai-team items this session changed',
     })
     void refresh($)
     $.clock.every(REFRESH_MS, () => void refresh($))
@@ -324,7 +324,7 @@ export const register: Register = on => {
     return { text: 'ai-team board opened.' }
   })
 
-  on('command.run', { command: 'recap' }, async $ => ({ text: await recap($) }))
+  on('command.run', { command: 'changes' }, async $ => ({ text: await recap($) }))
 
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     const ran = await next(e)
