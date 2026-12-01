@@ -299,35 +299,30 @@ async function recap($: EngineInterface): Promise<string> {
   if (b.root === null) return 'Not an ai-team project: no .ai-team.toml.'
   const start = (await read($, baseline)) ?? {}
   const lines = changes({ ...EMPTY, root: b.root, statuses: start }, b)
-  if (lines.length === 0) return 'ai-team: nothing changed in this session yet.'
-  return ['ai-team changes in this session:', ...lines.map(line => `- ${line}`)].join('\n')
+  if (lines.length === 0) return 'Nothing changed in this session yet.'
+  return ['Changes in this session:', ...lines.map(line => `- ${line}`)].join('\n')
 }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
-    await $.command.register({
-      name: 'board',
-      description: 'Show the ai-team work board: progress, what needs you, work in flight',
-    })
-    await $.command.register({
-      name: 'changes',
-      description: 'List the ai-team items this session changed',
-    })
     void refresh($)
     $.clock.every(REFRESH_MS, () => void refresh($))
     $.clock.every(TICK_MS, () => void update($, tick, n => n + 1))
     return started
   })
 
-  on('command.run', { command: 'board' }, async $ => {
+  // /ai-team:board and /ai-team:changes are the plugin's skills. Answering them
+  // here, without next, runs neither skill: the model never sees them while
+  // the board is loaded, and reads them as the fallback where it is not.
+  on('command.run', { command: 'ai-team:board' }, async $ => {
     void refresh($)
     await update($, view, () => null)
     await $.ui.open({ id: PANE, title: 'ai-team board' })
-    return { text: 'ai-team board opened.' }
+    return { text: 'Board opened.' }
   })
 
-  on('command.run', { command: 'changes' }, async $ => ({ text: await recap($) }))
+  on('command.run', { command: 'ai-team:changes' }, async $ => ({ text: await recap($) }))
 
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     const ran = await next(e)
