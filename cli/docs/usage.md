@@ -73,7 +73,7 @@ In a project with `.ai-team.toml`, the plugin also shows a work board, read from
 - **Toasts** when an item changes state: a task completed, an item blocked, a change-request waiting for approval, a new item.
 - **`/ai-team:changes`**, which lists every item this session changed.
 
-A spec counts as done when all its tasks are completed; one whose tasks were never tracked shows "no tracked tasks". The board refreshes every minute, right after Claude runs an `ai-team` command that changes state (`init`, `task`, `bug`, `change-request`, `spec` or `adr`), and when a role subagent reports. Its code is a hooks module, `plugin/hooks/board.tsx`, with its tests in `plugin/hooks/board.test.tsx` (`claude plugin test plugin`). The terminal draws no Claude Code theme, so the board's colours are its own.
+A spec counts as done when all its tasks are completed; one whose tasks were never tracked shows "no tracked tasks". The board refreshes every minute, right after Claude runs an `ai-team` command that changes state (`init`, `task`, `bug`, `change-request`, `spec` or `adr`), and when a role subagent reports. `/ai-team:board` and `/ai-team:changes` are the plugin's two skills (`plugin/skills/`); the board answers them itself, so they reach the model only where the board is not loaded, and then summarise `ai-team status` instead. Its code is a hooks module, `plugin/hooks/board.tsx`, with its tests in `plugin/hooks/board.test.tsx` (`claude plugin test plugin`). The terminal draws no Claude Code theme, so the board's colours are its own.
 
 ### From GitHub Releases
 

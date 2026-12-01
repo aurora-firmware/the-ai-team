@@ -51,14 +51,13 @@ const PANE = {
   },
 } as const
 
-const BAND = { plugin: 'ai-team', component: 'AbovePrompt', props: {} } as const
+const BAND = { plugin: 'ai-team', component: 'AbovePrompt', props: {} as any } as const
 const START = { cwd: '/work/app', surface: 'terminal', isInteractive: true } as const
 
 type Data = { tasks: unknown[]; status: unknown }
 
 function engine(on: any, hasConfig: boolean, data: Data = { tasks: TASKS, status: STATUS }) {
   const toasts: string[] = []
-  on('command.register', (_: unknown, e: any) => ({ value: { command: e.name } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('ui.toast', (_: unknown, e: any) => {
     toasts.push(String(e.text))
@@ -91,7 +90,7 @@ function engine(on: any, hasConfig: boolean, data: Data = { tasks: TASKS, status
 test('the band shows progress and what needs the product owner on every surface', async ($, on) => {
   engine(on, true)
   await $.session.start(START)
-  await $.command.run({ command: 'board' })
+  await $.command.run({ command: 'ai-team:board' } as any)
 
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const band = await $.ui.mount({ ...BAND, surface })
@@ -108,7 +107,7 @@ test('the band shows progress and what needs the product owner on every surface'
 test('the pane lists what needs you, the progress and the work in flight', async ($, on) => {
   engine(on, true)
   await $.session.start(START)
-  await $.command.run({ command: 'board' })
+  await $.command.run({ command: 'ai-team:board' } as any)
 
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const pane = await $.ui.mount({ ...PANE, surface })
@@ -126,7 +125,7 @@ test('the pane lists what needs you, the progress and the work in flight', async
 test('pressing an item shows its file, and Back returns to the board', async ($, on) => {
   engine(on, true)
   await $.session.start(START)
-  await $.command.run({ command: 'board' })
+  await $.command.run({ command: 'ai-team:board' } as any)
 
   const pane = await $.ui.mount({ ...PANE, surface: 'terminal' })
   await pane.press({ key: 'open-S-003' })
@@ -141,14 +140,14 @@ test('a status change raises a toast, and recap lists it', async ($, on) => {
   const data: Data = { tasks: TASKS, status: STATUS }
   const toasts = engine(on, true, data)
   await $.session.start(START)
-  await $.command.run({ command: 'board' })
+  await $.command.run({ command: 'ai-team:board' } as any)
   // changes waits for the board's first read to finish.
-  await $.command.run({ command: 'changes' })
+  await $.command.run({ command: 'ai-team:changes' } as any)
   expect(toasts).toEqual([])
 
   data.tasks = TASKS.map(t => (t.id === 'T-007' ? { ...t, status: 'completed' } : t))
-  await $.tool.call({ tool: 'Bash', command: 'ai-team task complete T-007' })
-  const recap = await $.command.run({ command: 'changes' })
+  await $.tool.call({ tool: 'Bash', command: 'ai-team task complete T-007' } as any)
+  const recap = await $.command.run({ command: 'ai-team:changes' } as any)
 
   expect(toasts.some(t => t.includes('Task T-007: in-progress → completed'))).toBe(true)
   expect(recap.text).toContain('Task T-007: in-progress → completed')
@@ -158,7 +157,7 @@ test('a role subagent shows in the band while it works', async ($, on) => {
   engine(on, true)
   on('agent.spawn', () => ({ model: 'm', agentId: 'a1' }))
   await $.session.start(START)
-  await $.command.run({ command: 'board' })
+  await $.command.run({ command: 'ai-team:board' } as any)
   await $.agent.spawn({
     subagentType: 'developer',
     description: 'Implement T-007',
@@ -177,7 +176,7 @@ test('outside an ai-team project the band draws nothing of its own', async ($, o
     return <Text>engine</Text>
   })
   await $.session.start(START)
-  await $.command.run({ command: 'board' })
+  await $.command.run({ command: 'ai-team:board' } as any)
 
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect((await band.find({ type: 'Text' }))?.text).toBe('engine')
