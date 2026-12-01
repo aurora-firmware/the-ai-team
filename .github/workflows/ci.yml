@@ -39,6 +39,14 @@ jobs:
             echo "::error::cli/docs/commands.md is out of date. Run 'bash cli/scripts/gen_docs.sh' and commit the result."
             exit 1
           fi
+      - name: Check the Claude Code plugin
+        run: |
+          python3 -c 'import json, sys; [json.load(open(p)) for p in sys.argv[1:]]' \
+            .claude-plugin/marketplace.json plugin/.claude-plugin/plugin.json plugin/hooks/hooks.json
+          bash -n plugin/bin/ai-team
+          bash -n plugin/hooks/session-start.sh
+          test -x plugin/bin/ai-team
+          test -x plugin/hooks/session-start.sh
 
   test:
     runs-on: [self-hosted, docker]
@@ -75,6 +83,13 @@ jobs:
           PEP440_VERSION="$(printf '%s' "$GITHUB_REF_NAME" | sed 's/-/+/')"
           echo "value=${PEP440_VERSION}" >> "$GITHUB_OUTPUT"
           echo "Building version: ${PEP440_VERSION}"
+      - name: Check the plugin version matches the tag
+        run: |
+          plugin_version="$(python3 -c 'import json; print(json.load(open("plugin/.claude-plugin/plugin.json"))["version"])')"
+          if [ "$plugin_version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::plugin/.claude-plugin/plugin.json has version ${plugin_version}, but the tag is ${GITHUB_REF_NAME}. Set the plugin version to the tag before tagging."
+            exit 1
+          fi
       - name: Build wheel and sdist
         working-directory: cli
         env:

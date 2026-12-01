@@ -1,0 +1,16 @@
+{
+  "name": "the-ai-team",
+  "owner": {
+    "name": "aurora-firmware"
+  },
+  "metadata": {
+    "description": "The AI team framework for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "ai-team",
+      "source": "./plugin",
+      "description": "The ai-team CLI on Claude's PATH, run from the release wheel through uvx, and a session check for ai-team projects."
+    }
+  ]
+}

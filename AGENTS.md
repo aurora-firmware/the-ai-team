@@ -91,6 +91,7 @@ The framework itself is tried out end to end in a separate sample project, not i
 
 Releases are tagged on `main` with no `v` prefix (`1.2.3`), as [`cli/docs/usage.md`](cli/docs/usage.md#how-to-build-and-release) describes.
 This is the tag format the product phase is read from ([`product_phases.md`](ai-process/processes/product_phases.md#how-the-phase-is-known)).
+Set `version` in `plugin/.claude-plugin/plugin.json` to the tag before tagging: CI refuses a release whose tag differs from it.
 
 ## Key Conventions
 
@@ -101,6 +102,7 @@ This is the tag format the product phase is read from ([`product_phases.md`](ai-
 | `cli/src/ai_team/init/sources/` | Source of truth for exported agents, skills, the project skeleton and the root guidance starter |
 | `cli/src/ai_team/templates/` | Source of truth for CLI artifact templates |
 | `cli/docs/` | User and maintainer documentation for the CLI |
+| `plugin/`, `.claude-plugin/marketplace.json` | The Claude Code plugin and the marketplace that lists it: `bin/ai-team` runs the release wheel of the plugin's version through `uvx`, and a SessionStart hook checks an ai-team project. It ships no agents or skills |
 | `docs/ai-team/` | Spec and ADR artifacts for this repo; tasks, bugs and change-requests live in the local tracker (`ai-team tracker path`) |
 | `docs/development/` | Internal developer docs: architecture, tech stack, coding guidelines, and the index of internal documents |
 | `docs/images/readme/` | README diagrams. When a rule they show changes, update `generate_diagrams.py` and rerun it (the command is in its docstring) |

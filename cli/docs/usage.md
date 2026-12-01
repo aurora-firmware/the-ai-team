@@ -54,7 +54,17 @@ The warning never changes stdout, `--json` output, or the exit code.
 
 ## Installation
 
-**Requirements:** Python 3.14 or later.
+**Requirements:** Python 3.14 or later, or [uv](https://docs.astral.sh/uv/) for the Claude Code plugin.
+
+### With the Claude Code plugin
+
+In Claude Code, run:
+
+```text
+/plugin install ai-team --marketplace aurora-firmware/the-ai-team
+```
+
+The plugin (`plugin/` in this repository, listed by `.claude-plugin/marketplace.json`) puts `plugin/bin/ai-team` on the PATH of Claude's Bash tool, after your own PATH entries. It runs the release wheel whose version is the plugin's `version` through `uvx`, so `ai-team` is available to Claude, not in your own terminal. An `ai-team` you installed yourself runs instead. A SessionStart hook tells Claude, in a project with `.ai-team.toml`, when uv is missing, when another `ai-team` runs instead of the plugin's, or when `[init] framework_version` differs from the plugin version. The agents and skills still come from `ai-team init`.
 
 ### From GitHub Releases
 
@@ -687,8 +697,10 @@ python scripts/sync_init_scaffolds.py
 uv build
 ```
 
-The wheel and source distribution land in `cli/dist/`. To publish a release,
-push a version tag with no `v` prefix (`1.2.3`, or `1.2.3-label`, which CI
+The wheel and source distribution land in `cli/dist/`. Before tagging, set
+`version` in `plugin/.claude-plugin/plugin.json` to the tag: the plugin runs the
+release wheel of that version, and CI refuses to release a tag that differs from
+it. To publish a release, push a version tag with no `v` prefix (`1.2.3`, or `1.2.3-label`, which CI
 builds as the PEP 440 local version `1.2.3+label`; the GitHub Release is not
 marked as a pre-release):
 

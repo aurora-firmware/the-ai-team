@@ -64,9 +64,11 @@ these answers record the setup that already exists.
 - **Triggers.** Every pull request, pushes to `main`, and version tags
   (`X.Y.Z` or `X.Y.Z-label`).
 - **Checks that block a merge.** The `lint` job (ruff format check, ruff lint, and
-  `cli/docs/commands.md` up to date with `gen_docs.sh`) and the `test` job (pytest,
+  `cli/docs/commands.md` up to date with `gen_docs.sh`, and the Claude Code plugin's
+  JSON files parse and its scripts are executable and parse) and the `test` job (pytest,
   which also fails when the committed scaffolds are stale).
 - **Releases.** On a version tag, after `lint` and `test` pass, the `release` job
+  checks that the tag equals the `version` in `plugin/.claude-plugin/plugin.json`,
   builds the wheel and sdist with `uv build` (a `-label` suffix becomes a PEP 440
   local version) and publishes a GitHub Release with the wheel, the sdist and
   `cli/docs/commands.md`, with generated release notes.
