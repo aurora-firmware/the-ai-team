@@ -140,7 +140,7 @@ With the Claude Code plugin, which needs [uv](https://docs.astral.sh/uv/), run i
 /plugin install ai-team --marketplace aurora-firmware/the-ai-team
 ```
 
-The plugin puts `ai-team` on Claude's PATH and runs the matching CLI release through `uvx`. It does not ship the agents and skills: `ai-team init` writes them into the project as before. Ask Claude to run the `ai-team` commands below. See [`guides/setup_guide.md`](guides/setup_guide.md#step-1-install-the-ai-team-cli) for details.
+The plugin puts `ai-team` on Claude's PATH and runs the matching CLI release through `uvx`. In an ai-team project it also shows a work board above the prompt and in a pane (`/ai-team:board`). It does not ship the agents and skills: `ai-team init` writes them into the project as before. Ask Claude to run the `ai-team` commands below. See [`guides/setup_guide.md`](guides/setup_guide.md#step-1-install-the-ai-team-cli) for details.
 
 For a standalone install, which requires Python 3.14 or later, download and install the wheel from the project's GitHub Releases page:
 

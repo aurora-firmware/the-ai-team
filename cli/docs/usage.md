@@ -66,6 +66,13 @@ In Claude Code, run:
 
 The plugin (`plugin/` in this repository, listed by `.claude-plugin/marketplace.json`) puts `plugin/bin/ai-team` on the PATH of Claude's Bash tool, after your own PATH entries. It runs the release wheel whose version is the plugin's `version` through `uvx`, so `ai-team` is available to Claude, not in your own terminal. An `ai-team` you installed yourself runs instead. A SessionStart hook tells Claude, in a project with `.ai-team.toml`, when uv is missing, when another `ai-team` runs instead of the plugin's, or when `[init] framework_version` differs from the plugin version. The agents and skills still come from `ai-team init`.
 
+In a project with `.ai-team.toml`, the plugin also shows a work board, read from `ai-team status --json` and the `ai-team list ... --json` commands with the same `ai-team` Claude runs:
+
+- a line above the prompt with the tasks in progress, pending and blocked, the open bugs, and the task in progress;
+- `/ai-team:board`, which opens a pane with the task and bug counts, the tasks in progress, the blocked tasks and bugs, the critical and high bugs, the open bugs, the next pending tasks and the change-requests in flight.
+
+The board refreshes every minute and right after Claude runs an `ai-team` command that changes state (`init`, `task`, `bug`, `change-request`, `spec` or `adr`). Its code is a hooks module, `plugin/hooks/board.tsx`, with its tests in `plugin/hooks/board.test.tsx` (`claude plugin test plugin`).
+
 ### From GitHub Releases
 
 ```bash
