@@ -11,17 +11,17 @@ Feature Request (product owner)          Change Request (product owner)
 ┌──────────────────────────┐               │  lighter intake —
 │  PLANNER: Brainstorm     │  ← interactive│  no full brainstorm;
 │  Explore ideas           │   exploration │  its approval is Gate 1
-│  Produce design doc      │               │
+│  Produce the spec        │               │
 └─────────┬────────────────┘               │
           ↓                                │
-  ★ GATE 1: Spec Approval (product owner) ★│
-          ↓                                │
 ┌──────────────────────────┐               │
-│  ARCHITECT: Feature      │◄──────────────┘
-│  Architecture            │  ← how it is built
-│  Technology and design   │
+│  ARCHITECT: one pass     │◄──────────────┘
+│  Consistency review      │  ← does it contradict anything?
+│  Feature architecture    │  ← how it is built
 │  ADRs, architecture docs │
 └─────────┬────────────────┘
+          ↓
+  ★ GATE 1: Approval (product owner) ★
           ↓
 ┌──────────────────────────┐
 │  PLANNER: Task Breakdown │
@@ -114,7 +114,7 @@ This phase is **interactive**. The Planner does not produce a finished document 
 5. Asks follow-up questions on scope or behaviour if the chosen direction still has gaps. One round maximum.
 6. Presents the chosen approach once, in five sections, and takes the product owner's corrections by section. Their confirmation is the go-ahead to write.
 7. Writes the specification with `new-spec`, which asks any remaining product-owner-answerable `[TODO]` markers as one batch, sets the spec to `review`, commits it on the planning branch, and stops.
-8. The Planner then arranges the Architect's Architecture Consistency Review (it hands back to the main session, which spawns the Architect), revises the spec on the planning branch until the review passes, and presents it to the product owner for Gate 1 as its differences from the summary they confirmed.
+8. The Planner then arranges the Architect's pass: the Architecture Consistency Review and Feature Architecture, one after the other (it hands back to the main session, which spawns the Architect). It revises the spec on the planning branch until the pass has no spec finding left, and presents it to the product owner for Gate 1 as its differences from the summary they confirmed.
 
 The Planner asks before it writes: it never drafts a spec from its own assumptions to have it corrected afterwards.
 It stops for the product owner only to gather information or a decision, never to confirm again what was just decided.
@@ -128,17 +128,17 @@ Because the product owner shaped the spec throughout the dialogue, Gate 1 approv
 Feature specs follow the authoring contract in `guides/spec_authoring_guide.md`, implemented by the `new-spec` skill.
 A spec states in full only the requirements the coming increment builds; the rest it records as [deferred requirements](product_phases.md#deferred-requirements), each a one-line intent whose detail is TBD.
 Filling a deferred requirement later is a spec amendment that passes the Architect's consistency review and Gate 1 like any spec, then Feature Architecture, Task Breakdown and Gate 2.
-A spec describes what the product does: its behaviour, requirements and interfaces. It makes no technology choice and records no implementation design; those are decided in Feature Architecture, after the spec is approved.
+A spec describes what the product does: its behaviour, requirements and interfaces. It makes no technology choice and records no implementation design; those are decided in Feature Architecture, in the Architect's pass before Gate 1.
 
 ### Feature Architecture
 
 **Role:** Architect.
-**Procedure:** `feature-architecture`, requested by the Planner at the beginning of task breakdown and started by the main session (see [Task Breakdown + Gate 2](#2-task-breakdown--gate-2)).
-**Input:** The approved spec or approved change-request, the project's architecture documents, accepted ADRs, and the coding guidelines.
+**Procedure:** `feature-architecture`, run by the Architect in the same pass as the Architecture Consistency Review, before Gate 1. The Planner requests the pass once the spec or change-request is TODO-free, and the main session starts it.
+**Input:** The TODO-free spec or change-request, the project's architecture documents, accepted ADRs, and the coding guidelines.
 **Output:** The architecture documents updated on the spec's or change-request's planning branch, and any ADRs committed on the branch that is checked out, or a record that the existing architecture already covers the work.
 
 The spec says what the product does. The architecture says how it is built: technology, protocol stacks, and implementation design. The coding guidelines say how code is written with that stack.
-This step decides the how for one spec or change-request. The Architect checks whether the existing architecture covers the work. Where it does not, the Architect decides the missing technology and design, records each durable decision as an ADR, and updates the architecture documents. A decision that would change the approved behaviour or interfaces goes to the product owner instead.
+This step decides the how for one spec or change-request. The Architect checks whether the existing architecture covers the work. Where it does not, the Architect decides the missing technology and design, records each durable decision as an ADR, and updates the architecture documents. What the Architect finds wrong with the spec (a requirement no design can meet, a technology choice written into it) goes back to the Planner as a spec finding and is fixed before Gate 1, so the product owner approves a spec that can be built as written.
 
 In the MVP phase the Architect also designs for change: it rates each need stable or volatile, puts each volatile need behind a seam recorded in the architecture documents, defers the decisions the MVP does not need, and marks the ADRs it accepts provisional ([the Architect designs for change](product_phases.md#the-architect-designs-for-change)).
 
@@ -151,7 +151,7 @@ The project bootstrap writes the first architecture documents (by default `docs/
 **Input:** Approved specification (or approved change-request), and the architecture from Feature Architecture.
 **Output:** Set of tasks in the local tracker, created as `planned`, validated by the Architect, and set to `pending` once the planning branch merges.
 
-The Planner does not start the Architect itself. Twice during breakdown it stops and hands back to the main session (the product owner's session) with the Architect as next owner: at the start, for Feature Architecture, and after it writes the task files, for Gate 2. The main session starts the Architect with the Planner's inputs, then resumes the Planner with the Architect's result.
+The Planner does not start the Architect itself. Once during breakdown it stops and hands back to the main session (the product owner's session) with the Architect as next owner: after it writes the task files, for Gate 2. Feature Architecture was decided before Gate 1; the Planner hands back for it at the start of the breakdown only when approved work has none. The main session starts the Architect with the Planner's inputs, then resumes the Planner with the Architect's result.
 
 During breakdown the Planner explicitly considers whether the spec changes require documentation updates or test coverage updates. When they do, those updates are planned as implementation tasks or acceptance criteria — not as prerequisites before task creation. If documentation and test updates are not needed, the Planner omits them without creating placeholder tasks.
 

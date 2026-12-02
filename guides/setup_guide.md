@@ -127,8 +127,8 @@ Work then runs in increments. Each increment takes a few small specs to a runnin
 1. **Describe a feature** — write what you want built.
 2. **Brainstorm** — the planner agent explores approaches and produces a specification (`/new-spec`) for the coming increment, recording what is not needed yet as deferred requirements.
 3. **Check consistency** — the architect checks the spec against the approved specs and accepted ADRs.
-4. **Approve the spec** — the product owner reviews and approves (Gate 1).
-5. **Decide the architecture** — the architect decides how the spec is built (technology and design) and records it in ADRs and the architecture documents. In the MVP phase it also puts what is likely to change behind seams.
+4. **Decide the architecture** — in the same pass, the architect decides how the spec is built (technology and design) and records it in ADRs and the architecture documents. In the MVP phase it also puts what is likely to change behind seams.
+5. **Approve the spec** — the product owner reviews and approves (Gate 1).
 6. **Break into tasks** — the planner decomposes the spec into atomic tasks, as vertical slices that leave the product running.
 7. **Run Gate 2 preflight** — the architect validates the task plan before development starts.
 8. **Run `/dev-loop`** — autonomously implements, reviews, and integrates each task. Gate 3 code review and Gate 4 integration verification happen inside the loop. When nothing has changed the integration branch since a run that verified it, start the loop with `/dev-loop green` to skip its baseline test run; the Developers then trust that the base is green instead of running the suite before they start. `/bug-loop green` has no baseline run to skip: it tells each bug diagnosis that its base is green, so the diagnosis does not run the full suite to establish it.
@@ -138,7 +138,7 @@ Work then runs in increments. Each increment takes a few small specs to a runnin
 
 Set `[test] baseline` in `.ai-team.toml` to the command that runs your whole test suite, so the loops never have to search for it.
 
-After step 4, `/orchestrate S-NNN` runs steps 5 to 10 and the status report in one go. It stops with a summary of the decisions waiting when something needs the product owner.
+After step 5, `/orchestrate S-NNN` runs steps 6 to 10 and the status report in one go. It stops with a summary of the decisions waiting when something needs the product owner.
 
 Tasks you create by hand with `ai-team task new` skip steps 1 to 7: they are `pending` straight away and the loop picks them up.
 For the full workflow, see the process diagrams in the [README](https://github.com/aurora-firmware/the-ai-team#readme).

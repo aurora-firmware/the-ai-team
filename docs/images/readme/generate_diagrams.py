@@ -283,7 +283,7 @@ def process_overview():
 
     # panel A
     steps = [("Feature request", "Product Owner", "human"), ("Brainstorm → spec", "Planner with the Product Owner", "step"),
-             ("Gate 1", "Product Owner approves the spec", "gate_po"), ("Feature architecture", "Architect · ADRs", "step"),
+             ("Architect pass", "consistency · architecture · ADRs", "step"), ("Gate 1", "Product Owner approves the spec", "gate_po"),
              ("Task breakdown", "Planner · atomic tasks", "step"), ("Gate 2", "Architect preflights the task plan", "gate_auto")]
     y = 180
     for i, (l1, l2, kind) in enumerate(steps):
@@ -295,7 +295,7 @@ def process_overview():
              f'fill="{CARD}" stroke="{GRAY}" stroke-width="1.5" stroke-dasharray="5 4"/>'
              + txt(345, 257, "change-request", "t", fill=BODY)
              + txt(345, 276, "approval is", "s") + txt(345, 294, "Gate 1", "s") + "</g>")
-    b.append(arrow("M345,307 V425 H282", "g", "d5", dashed=True))
+    b.append(arrow("M345,307 V351 H282", "g", "d5", dashed=True))
     b.append(arrow("M279,573 H425 V203 H507", "g", "d8"))
 
     # panel B

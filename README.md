@@ -58,7 +58,7 @@ Before the `1.0.0` release the project is in the MVP phase: S-000 marks the use 
 
 
 <p align="center">
-  <img src="docs/images/readme/01_process_overview.svg" alt="Three panels. Spec and planning: feature request, brainstorm to spec, Gate 1 product owner approval, feature architecture, task breakdown, Gate 2 Architect preflight; a change-request is a lighter vehicle whose product owner approval is Gate 1. Development loop: next pending task, Developer, Reviewer at Gate 3 with FAIL looping back, Integration at Gate 4, then the next task. Release sign-off when the queue is empty: spec-truth check, status report, Gate 5, release tag, and feedback into the next increment. Open bugs go to the bug loop, which diagnoses, fixes, reviews and integrates them" width="100%">
+  <img src="docs/images/readme/01_process_overview.svg" alt="Three panels. Spec and planning: feature request, brainstorm to spec, one Architect pass for consistency and feature architecture, Gate 1 product owner approval, task breakdown, Gate 2 Architect preflight; a change-request is a lighter vehicle whose product owner approval is Gate 1. Development loop: next pending task, Developer, Reviewer at Gate 3 with FAIL looping back, Integration at Gate 4, then the next task. Release sign-off when the queue is empty: spec-truth check, status report, Gate 5, release tag, and feedback into the next increment. Open bugs go to the bug loop, which diagnoses, fixes, reviews and integrates them" width="100%">
 </p>
 
 Inside both loops every task or bug goes through the same review cycle: it is integrated only after the Reviewer passes it.
@@ -203,8 +203,8 @@ Keep the framework files generic unless you intentionally fork the process.
 
 The workflow is:
 
-1. The product owner and Planner shape a specification for the coming increment, recording what is not needed yet as deferred requirements, and the product owner approves it at Gate 1. A smaller change can use a change-request instead, which the product owner also approves.
-2. The Architect decides how it is built and records that in ADRs and the architecture documents.
+1. The product owner and Planner shape a specification for the coming increment, recording what is not needed yet as deferred requirements. A smaller change can use a change-request instead.
+2. The Architect checks it against the approved specs and decisions, decides how it is built, and records that in ADRs and the architecture documents. The product owner then approves it at Gate 1.
 3. The Planner breaks it into tasks, kept in the local tracker (`ai-team tracker path`) outside version control.
 4. The Architect validates the task plan at Gate 2.
 5. The product owner starts `/dev-loop`, which implements, reviews and integrates each task. Gate 3 code review and Gate 4 integration run inside the loop.
@@ -212,7 +212,7 @@ The workflow is:
 7. The Architect checks that each approved spec the work touched is still true.
 8. The product owner runs `/status-report`, sees the increment work, merges `dev-agent` into `main` and tags the release at Gate 5. The next increment starts from what they learned.
 
-Steps 2 to 7 and the status report need no product owner decision. `/orchestrate` runs them in one go and stops with a summary when a decision is needed.
+Steps 3 to 7 and the status report need no product owner decision. `/orchestrate` runs them in one go and stops with a summary when a decision is needed.
 
 See `guides/setup_guide.md` for the complete file list, AGENTS.md starter template, and verification steps.
 

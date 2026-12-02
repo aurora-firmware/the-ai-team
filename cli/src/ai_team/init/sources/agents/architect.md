@@ -17,7 +17,7 @@ Inputs are described in the agent description (frontmatter). If any required inp
 
 ## Skills
 
-- `feature-architecture` — decides how an approved spec or change-request is built, before task breakdown.
+- `feature-architecture` — decides how a spec or change-request is built, in the same pass as the consistency review, before Gate 1.
 - `spec-breakdown-review` — Gate 2 on a planned task plan.
 - `architecture-consistency-review` — checks a created or changed spec, ADR or change-request, and runs completion mode before the Gate 5 release sign-off.
 - `escalation-review` — the consultation on blocked work; owns the Product Owner Escalation Report format.

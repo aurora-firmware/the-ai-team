@@ -60,7 +60,7 @@ An architectural question that surfaces while writing a spec goes into its Open 
 
 ### Hands Off To
 - **Product Owner** — a TODO-free spec for Gate 1, after the Architect's consistency review passes, with the cross-spec amendments its branch carries, presented as its differences from the summary the product owner confirmed in the brainstorm; a passed-on escalation.
-- **Architect** (`Next Owner: Architect`; the main session spawns it) — a review-ready spec, an approved change-request, or an amended spec for `architecture-consistency-review`; the approved spec or change-request for `feature-architecture` at `spec-breakdown` Step 0a; the task plan for Gate 2 at Step 6.
+- **Architect** (`Next Owner: Architect`; the main session spawns it) — a TODO-free spec, change-request or amendment for the Architect's pass before Gate 1 (`architecture-consistency-review`, then `feature-architecture`); the task plan for Gate 2 at `spec-breakdown` Step 6.
 - **Development Loop** or **Bug-Fix Loop** — the amended, unblocked task or bug.
 - **Tracker** — validated tasks, created as `planned` and set to `pending` after the planning branch merges; and follow-up tasks routed by spec-truth reconciliation, created `pending` and exempt from Gate 2.
 

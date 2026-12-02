@@ -1,19 +1,20 @@
 ---
 name: feature-architecture
-description: Decide how an approved spec or change-request is built — technology, protocol stacks and implementation design — and record it in the architecture documents and ADRs. Use when task breakdown starts on an approved feature spec or approved change-request and the Planner hands back with Next Owner Architect.
+description: Decide how a spec or change-request is built — technology, protocol stacks and implementation design — and record it in the architecture documents and ADRs. Use in the Architect's pass before Gate 1, right after architecture-consistency-review passes on a TODO-free feature spec or change-request, or when task breakdown finds approved work with no feature architecture.
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash, Skill(new-adr), Skill(git-conventions)
 effort: high
 ---
 
 # Feature Architecture
 
-**Ownership boundary:** this skill owns the *how* of one approved spec or change-request: the technology, protocol stacks and implementation design it is built with. The spec owns the *what* (behaviour, requirements, interfaces) and is never edited here. Task decomposition is `spec-breakdown`'s.
+**Ownership boundary:** this skill owns the *how* of one spec or change-request: the technology, protocol stacks and implementation design it is built with. The spec owns the *what* (behaviour, requirements, interfaces) and is never edited here. Task decomposition is `spec-breakdown`'s.
 
-The main session runs this skill when the Planner stops at the start of `spec-breakdown` with Next Owner: Architect, and resumes the Planner with the result.
+The Architect runs this skill in the same session as `architecture-consistency-review`, right after that review returns `PASS`, before the product owner approves the work at Gate 1. The product owner then approves work that is consistent and has a recorded how, and nothing is reviewed again after the approval.
+It also runs at the start of `spec-breakdown` for approved work that has no feature architecture yet.
 
 ## Input Requirements
 
-- **Approved work** — the path and ID of the approved feature spec or approved change-request, and its planning branch (`plan/<id>-…`).
+- **The work** — the path and ID of the TODO-free feature spec or change-request, and its planning branch (`plan/<id>-…`).
 - **Architecture documents** — the documents the project guidance names for architecture (the design of the solution components) and technology (the technology answers).
 - **Decision records** — all ADRs in `{{project_dir}}/decisions/`; `accepted` ones are binding.
 - **Coding guidelines** — the coding guidelines the project guidance names, and the project `AGENTS.md`.
@@ -22,7 +23,7 @@ The main session runs this skill when the Planner stops at the start of `spec-br
 
 Return `BLOCKED`, deciding and committing nothing, when:
 
-- the approved work or its planning branch is not given;
+- the work or its planning branch is not given, or the work still has a product-owner-answerable `[TODO]`;
 - the work is S-000, which has no feature architecture: its project bootstrap writes the first architecture documents, so the Planner skips this step.
 
 ## Procedure
@@ -30,7 +31,7 @@ Return `BLOCKED`, deciding and committing nothing, when:
 ### Step 1: Read the Work and the Architecture
 
 Check out the planning branch, following the before-point Hygiene Check in `git-conventions`.
-Read the approved spec or change-request, S-000, the architecture documents, every accepted ADR, and the coding guidelines. Read the project structure where the existing code shows how a component is built today.
+Read the spec or change-request, S-000, the architecture documents, every accepted ADR, and the coding guidelines. Read the project structure where the existing code shows how a component is built today.
 
 If the architecture documents do not exist, create them at the location the project guidance names, or at the default location, and say so under `Obstacles Encountered`: the project bootstrap has not written them.
 
@@ -75,6 +76,7 @@ For each conflict, decide whether the existing decision changes. If it does, rec
 Bring the architecture documents in line with every decision from Step 4: the component design and how components connect in the architecture document, and each technology answer, with its ADR ID when there is one, in the technology document. Record each seam and each deferred decision from Step 3a. Describe the design; do not write task lists or file-by-file plans.
 
 A spec or change-request that makes a technology choice or records implementation design is reported under `Spec findings` for the Planner; the decision is still made here.
+Before Gate 1, a requirement that no technology or design can meet is also a Spec finding: the Planner takes it to the product owner while the spec is still being shaped, and no escalation is needed.
 
 ### Step 6: Commit
 
@@ -83,7 +85,7 @@ Commit the architecture-document changes on the planning branch, following `git-
 ## Escalation
 
 The Architect is the escalation target, so this escalation goes to the product owner.
-Return `ESCALATE` on first detection, without retrying, only when the decision requires changing the approved spec or the approved change-request intent:
+Return `ESCALATE` on first detection, without retrying, only for work that is already approved (a run from `spec-breakdown`), or when another approved spec would have to change:
 
 - no technology or design can meet a requirement, and meeting it needs the approved spec or change-request to change;
 - a decision would change approved behaviour or interfaces;
