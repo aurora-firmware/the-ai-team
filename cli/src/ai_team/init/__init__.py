@@ -1,1 +1,1 @@
-"""Package for bundled `ai-team init` scaffolds."""
+"""Package for the sources `ai-team init` writes into a project."""

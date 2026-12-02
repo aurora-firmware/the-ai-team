@@ -65,7 +65,7 @@ Tasks, bugs, and change-requests do not live in the project directory. They live
 
 The `ai-process/` specification documents are not exported. They live in the AI team definition meta-repository and serve as the authoritative spec for the rules the agents and skills implement. You do not need them in your project.
 
-The exported files are package-owned: the generator `cli/scripts/sync_init_scaffolds.py` produces them from the sources in the CLI package (`cli/src/ai_team/init/sources/`). The framework's agents, skills and project skeleton are changed in those sources and regenerated, never in the exported copies (see [`cli/docs/usage.md`, How to maintain scaffold sources](../cli/docs/usage.md#how-to-maintain-scaffold-sources)).
+The exported files are package-owned: `init` writes them from the sources in the CLI package (`cli/src/ai_team/init/sources/`). The framework's agents, skills and project skeleton are changed in those sources, never in the exported copies (see [`cli/docs/usage.md`, How to maintain the init sources](../cli/docs/usage.md#how-to-maintain-the-init-sources)).
 
 ### Step 3: Fill In Your Project's AGENTS.md
 

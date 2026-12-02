@@ -15,16 +15,12 @@ the authoring contracts in `guides/`, and the CLI/package implementation in
 From `cli/`:
 
 ```bash
-python scripts/sync_init_scaffolds.py
 uv build
 ```
 
-Run `python scripts/sync_init_scaffolds.py` whenever anything under
-`cli/src/ai_team/init/sources/project/`, `sources/agents/` or `sources/skills/`
-changes, and commit the regenerated `cli/src/ai_team/init/scaffolds/` with the
-change: `uv run pytest` fails when the committed scaffolds differ from a fresh
-sync. `sources/root/` and `cli/src/ai_team/templates/` are read by the CLI at
-runtime and need no sync.
+`ai-team init` reads `cli/src/ai_team/init/sources/` and `cli/src/ai_team/templates/`
+from the installed package at runtime. Nothing is generated from them, so a change
+there needs no extra step.
 
 If you change a command, a flag or its help text, regenerate `cli/docs/commands.md`
 with `bash cli/scripts/gen_docs.sh` (from the repository root) before committing;
@@ -79,7 +75,7 @@ The rules and the text the framework ships change through direct pull requests.
 | What the change touches | Path |
 |---|---|
 | Python code under `cli/src/ai_team/` (commands, tracker, validation, generator logic) and its tests | The full ai-team process: a spec or change-request in `docs/ai-team/`, Feature Architecture, a task plan through Gate 2, and the development loop. The change-request may need no spec amendment when no approved spec owns the behaviour |
-| `ai-process/`, `guides/`, the text of agents, skills and templates under `cli/src/ai_team/`, `cli/docs/`, `docs/development/`, the README and its diagrams | A direct pull request into `dev-agent` from a short-lived branch (`chore/<slug>`, `docs/<slug>` or `fix/<slug>`), with no spec, task or bug. `ai-process/` changes first, then what implements it, and the scaffolds and docs are regenerated in the same pull request |
+| `ai-process/`, `guides/`, the text of agents, skills and templates under `cli/src/ai_team/`, `cli/docs/`, `docs/development/`, the README and its diagrams | A direct pull request into `dev-agent` from a short-lived branch (`chore/<slug>`, `docs/<slug>` or `fix/<slug>`), with no spec, task or bug. `ai-process/` changes first, then what implements it, and the generated docs are regenerated in the same pull request |
 | Both: a rule that needs CLI support | Split it. The rule text lands first by direct pull request, then the CLI change goes through the process |
 | Review comments on an open pull request | Commit the fix on that pull request's branch |
 
@@ -107,10 +103,6 @@ Set `version` in `plugin/.claude-plugin/plugin.json` to the tag before tagging: 
 | `docs/development/` | Internal developer docs: architecture, tech stack, coding guidelines, and the index of internal documents |
 | `docs/images/readme/` | README diagrams. When a rule they show changes, update `generate_diagrams.py` and rerun it (the command is in its docstring) |
 
-`cli/src/ai_team/init/scaffolds/` is generated from `sources/project/`,
-`sources/agents/` and `sources/skills/`.
-Do not edit generated scaffolds to change framework behavior.
-
 - `ai-process/` dictates what the agents, skills, guides and CLI do. Where another
   document is unclear, follow `ai-process/`. Where `ai-process/` itself seems
   wrong, stop and tell the product owner instead of working around it.
@@ -122,7 +114,7 @@ Do not edit generated scaffolds to change framework behavior.
   framework sources; consuming projects must supply those details themselves.
 - Keep skills procedural and agents role-based. If a rule is shared, own it in
   one place and reference it elsewhere.
-- Update the source of truth first, then regenerate scaffolds and docs together.
+- Update the source of truth first, then regenerate the docs that are generated from it.
 - Name hand-written documents in snake_case (`ai-process/guidelines/markdown_conventions.md`).
 - Use the existing git and review conventions in `ai-process/guidelines/`.
 - Not every change goes through the full ai-team process (spec, tasks, gates,
