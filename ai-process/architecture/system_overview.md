@@ -43,7 +43,7 @@ This document describes the architecture of an AI team — how roles are organiz
 
 **Processes:** the Work Loop over tasks and bugs (run for tasks alone it is the Development Loop, for bugs alone the Bug-Fix Loop), and the Orchestration that chains it with planning and reconciliation.
 **Purpose:** Drive the full Developer → Reviewer loop autonomously across pending tasks and open bugs.
-**Key principle:** The product owner starts the appropriate loop when its queue is ready: the development loop after Gate 2 passes, or the bug-fix loop when open bugs need resolution.
+**Key principle:** The product owner starts the loop when the queue is ready: after Gate 2 passes, or when open bugs need resolution.
 The loop runs until no work item can run. A work item that needs the product owner is blocked and waits; the loop goes on with the items that do not depend on it. It stops at once only when it cannot go on safely: a failing baseline, a failed git operation, or a role that returns no handoff.
 No product owner input is required between work items.
 The product owner may instead start the orchestration, which runs task breakdown, the work loop, spec-truth reconciliation and the status report in turn, and stops only for a product owner decision.
@@ -52,7 +52,7 @@ The product owner may instead start the orchestration, which runs task breakdown
 
 **Roles:** Developer, Reviewer.
 **Purpose:** Produce working, tested, reviewed code for each task.
-**Key principle:** Tasks are atomic and independent. The Developer writes both tests and production code using the test-driven implementation procedure. The Reviewer evaluates spec compliance and code quality. Both are assigned and sequenced by the Development Loop process.
+**Key principle:** Tasks are atomic and independent. The Developer writes both tests and production code using the test-driven implementation procedure. The Reviewer evaluates spec compliance and code quality. Both are assigned and sequenced by the Work Loop.
 For bug fixes, the Developer follows a diagnosis-first debugging procedure before changing production code, and the Reviewer checks the diagnostic evidence as part of review.
 
 ### Integration Layer
@@ -108,7 +108,13 @@ For bug fixes, the Developer follows a diagnosis-first debugging procedure befor
 
 ## Content Boundaries
 
-Three document types in the AI team framework each have a distinct authority domain. Each type is the source of truth for its domain; placing information in the wrong type causes redundancy and drift.
+Four document types in the AI team framework each have a distinct authority domain. Each type is the source of truth for its domain; placing information in the wrong type causes redundancy and drift.
+
+### Process rules (`ai-process/processes/`, `ai-process/guidelines/`)
+
+Authoritative for **what must hold**, whatever tool runs the process: each role's authority, the artifacts and their states, the gates with their criteria and evaluator, and the invariants (who may write where, what may happen when).
+
+**Must not contain** step-by-step procedure: the order of commands, the wording of a hand-off, what a skill does on each verdict. A rule is stated once, in the document that owns it, and linked from the others.
 
 ### Component map (`ai-process/architecture/component_map.md`)
 
@@ -131,4 +137,4 @@ Authoritative for **procedures**: the exact steps of repeatable work, the input/
 
 ### Keeping them consistent
 
-The three document types cover different domains and should not conflict. When they do conflict, it means one was not updated when a change was made. Resolve by identifying which is correct for its own domain and bringing the others into alignment.
+The four document types cover different domains and should not conflict. When they do conflict, it means one was not updated when a change was made. Resolve by identifying which is correct for its own domain and bringing the others into alignment.

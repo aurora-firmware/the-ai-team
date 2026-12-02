@@ -21,7 +21,9 @@ Four more checkpoints stop work in the same way and have no number:
 
 ## Gate 1: Specification Approval
 
-**One approval rule.** The product owner approves every change to approved scope, and that approval is Gate 1 whatever carries the change. The vehicles differ in how much is written, never in who approves:
+### One approval rule
+
+The product owner approves every change to approved scope, and that approval is Gate 1 whatever carries the change. The vehicles differ in how much is written, never in who approves:
 
 | Vehicle | What the product owner approves at Gate 1 | Consistency review |
 |---|---|---|
