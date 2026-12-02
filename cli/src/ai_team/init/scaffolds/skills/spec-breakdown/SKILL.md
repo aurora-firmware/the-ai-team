@@ -16,7 +16,7 @@ Gate 2 technical readiness is owned by the `spec-breakdown-review` skill.
 - **Approved work** — the path and ID of the approved specification (Gate 1 passed) or approved change-request.
 - **Project structure** — the existing codebase layout to determine file paths.
 - **Existing tasks** — current tasks from `ai-team list tasks --json`, to avoid conflicts or duplication.
-- **Architecture documents** — the documents the project guidance names for architecture and technology (by default `docs/development/architecture.md` and `docs/development/tech_stack.md`), as updated by Step 0a.
+- **Architecture documents** — the documents the project guidance names for architecture and technology, as updated by Step 0a.
 
 S-000 is accepted as input for the project bootstrap tasks only. Every other input is a feature spec or a change-request.
 
@@ -61,7 +61,7 @@ When resumed, act on the Architect's `Result`:
 Read the specification and the architecture documents, and list every distinct unit of work: something that produces a single testable outcome.
 A deferred requirement (heading ending in ` (deferred)`) gets no unit of work.
 
-**Vertical slices.** Plan working paths through the components, not one component layer after another: each unit, or a short chain of dependent units, ends with behaviour a user or a test can exercise end to end. When the plan's tasks are complete, the product runs and every journey the spec's specified requirements serve can be demonstrated on `{{integration_branch}}`, by its acceptance tests or a demonstration task (`ai-process/processes/product_phases.md`, Increments).
+**Vertical slices.** Plan working paths through the components, not one component layer after another: each unit, or a short chain of dependent units, ends with behaviour a user or a test can exercise end to end. When the plan's tasks are complete, the product runs and every journey the spec's specified requirements serve can be demonstrated on `{{integration_branch}}`, by its acceptance tests or a demonstration task.
 In the MVP phase, when nothing runs yet, the first slice is the walking skeleton: the thinnest path through the MVP components that completes one MVP use case.
 A task that builds one side of a seam the architecture documents record keeps to that seam's interface; no other task relies on what sits behind it, and no task relies on a deferred decision.
 Tasks follow the architecture documents and the ADRs. A task never chooses a technology or a design the architecture has not decided; a gap found while planning goes back to the Architect through Step 0a.

@@ -29,7 +29,7 @@ Use the argument as the title when it is the only input. When invoked directly a
    - Name the specific section, requirement, or acceptance criterion that must change, and why the current wording is wrong or incomplete.
    - Under Possible Spec Amendments, name for each feature spec the REQ and AC identifiers the amendment adds, changes, or retires.
    - Under Potential Impact, name every affected spec, task, or other artifact, and each risk: a dependency it could break, work in progress it could invalidate, a gate it could reopen.
-   - Under Potential Impact, in the Evolution phase (latest release tag reachable from `{{release_branch}}` is `1.0.0` or later), state for every changed interface that users or external systems rely on how they keep working: a deprecation period, a migration, or a new major version, as the product owner chooses. In the MVP phase an interface may change freely, with no migration or deprecation (`ai-process/processes/product_phases.md`).
+   - Under Potential Impact, in the Evolution phase (latest release tag reachable from `{{release_branch}}` is `1.0.0` or later), state for every changed interface that users or external systems rely on how they keep working: a deprecation period, a migration, or a new major version, as the product owner chooses. In the MVP phase an interface may change freely, with no migration or deprecation.
    - Mark every detail you do not know `[TODO]`; never fill it with plausible content.
 
 3. Resolve the product-owner-answerable `[TODO]` markers one at a time: cite the change-request section, ask, update the file, and re-scan for the next. Do the same whenever the body is updated later.

@@ -14,11 +14,11 @@ The main session runs this skill when the Planner stops at the start of `spec-br
 ## Input Requirements
 
 - **Approved work** — the path and ID of the approved feature spec or approved change-request, and its planning branch (`plan/<id>-…`).
-- **Architecture documents** — the documents the project guidance names for architecture and technology, by default `docs/development/architecture.md` (the design of the solution components) and `docs/development/tech_stack.md` (the technology answers).
+- **Architecture documents** — the documents the project guidance names for architecture (the design of the solution components) and technology (the technology answers).
 - **Decision records** — all ADRs in `{{project_dir}}/decisions/`; `accepted` ones are binding.
-- **Coding guidelines** — the coding guidelines the project guidance names (default `docs/development/coding_guidelines.md`) and the project `AGENTS.md`.
+- **Coding guidelines** — the coding guidelines the project guidance names, and the project `AGENTS.md`.
 - **S-000** — when it exists and is approved.
-- **The product phase** — from the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`, in the tag format the project guidance names, default `vX.Y.Z`): no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase (`ai-process/processes/product_phases.md`).
+- **The product phase** — from the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`, in the tag format the project guidance names, default `vX.Y.Z`): no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase.
 
 Return `BLOCKED`, deciding and committing nothing, when:
 
@@ -54,7 +54,7 @@ A technology or format the spec fixes as an interface (Contract material that us
 
 ### Step 3a: Rate Volatility (MVP Phase)
 
-In the MVP phase, rate each need stable or volatile; in the Evolution phase this step is optional. The rule is owned by `ai-process/processes/product_phases.md` (The Architect Designs for Change).
+In the MVP phase, rate each need stable or volatile; in the Evolution phase this step is optional.
 
 - **Volatile** needs have a recorded reason to expect change: a deferred requirement or a `Later` use case of S-000 will extend it; it rests on an open question or an unconfirmed assumption; it depends on an external system or service; its technology was chosen without evidence that it meets the requirements; or the product owner says the area is uncertain.
 - **Seams.** Put each volatile need behind a seam: a named interface between the volatile part and the rest of the software. Step 5 records each seam with what sits behind it, the reason it is expected to change, and what may depend on it.

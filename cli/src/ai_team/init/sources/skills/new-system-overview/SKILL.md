@@ -15,7 +15,7 @@ Argument: `$ARGUMENTS`
 
 - `project name` — optional; use the argument when it is the only input, otherwise ask the product owner.
 - Whether the project already has specs, ADRs, docs, or code. If it does, also follow **Brownfield adoption** (below).
-- **The product phase.** Read the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`), in the tag format the project guidance names (default `vX.Y.Z`). No tag, or a `0.x.y` tag, means the MVP phase; `1.0.0` or later means the Evolution phase (`ai-process/processes/product_phases.md`). Only the MVP phase records the MVP scope.
+- **The product phase.** Read the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`), in the tag format the project guidance names (default `vX.Y.Z`). No tag, or a `0.x.y` tag, means the MVP phase; `1.0.0` or later means the Evolution phase. Only the MVP phase records the MVP scope.
 
 ## Procedure
 
@@ -89,7 +89,7 @@ S-000 contains no technology choices, interface definitions, configuration, impl
 - **Solution** — the software delivered to the end user that removes the pain points.
 - **Development infrastructure** — everything the project needs to build, check, document and deliver the solution; it is not delivered to the end user. Each infrastructure component also has a **Decisions needed** field: the questions that must be answered before development starts, such as the language and version, how the environment is reproduced, the test harness, the continuous-integration service, and where decisions are recorded. S-000 asks technology questions and never answers them; the answers belong in the project's architecture documents and ADRs, which the project bootstrap writes.
 
-**MVP scope (MVP phase only).** The scope rules are owned by `ai-process/guidelines/system_overview_spec.md`: at least one use case is `MVP`; a component is `In MVP: yes`, naming the `MVP` use cases that need it, when any `MVP` use case needs it, otherwise `no`; a decisions-needed question the MVP does not need is marked `(Later)`, and the bootstrap leaves it open. An S-000 written in the Evolution phase has none of these marks.
+**MVP scope (MVP phase only).** At least one use case is `MVP`; a component is `In MVP: yes`, naming the `MVP` use cases that need it, when any `MVP` use case needs it, otherwise `no`; a decisions-needed question the MVP does not need is marked `(Later)`, and the bootstrap leaves it open. An S-000 written in the Evolution phase has none of these marks.
 
 ## Pre-submission checklist
 

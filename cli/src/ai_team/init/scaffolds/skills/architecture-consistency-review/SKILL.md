@@ -14,7 +14,7 @@ effort: high
 - **ADR created or accepted** — after `new-adr` records it.
 - **Spec created or amended** — once it has no product-owner-answerable `[TODO]` left: a new spec before Gate 1, an amended approved spec on its planning branch or amendment planning branch, including a spec amended for an approved change-request.
 - **Change-request approved** — after the product owner approves the TODO-free change-request, before its spec amendments are applied. The approved change-request is the authoritative intent for every correction.
-- **Completion (spec-truth reconciliation)** — the main session runs it when the task queue drains, before the Gate 5 release sign-off; see [Completion Mode](#completion-mode). Before the release tagged `1.0.0` it covers every approved spec, not only the touched ones, as the MVP exit criteria in `ai-process/processes/quality_gates.md` require.
+- **Completion (spec-truth reconciliation)** — the main session runs it when the task queue drains, before the Gate 5 release sign-off; see [Completion Mode](#completion-mode). Before the release tagged `1.0.0` it covers every approved spec, not only the touched ones, as the MVP exit criteria require.
 
 ## Input Requirements
 

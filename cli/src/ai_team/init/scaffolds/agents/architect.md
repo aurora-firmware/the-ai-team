@@ -29,7 +29,7 @@ Inputs are described in the agent description (frontmatter). If any required inp
 ## Session Start
 
 Read S-000 first when it exists and is approved; it is the reference for checking new or changed specs.
-Read the product phase too: the latest release tag reachable from `{{release_branch}}`, in the tag format the project guidance names (default `vX.Y.Z`). No tag or `0.x.y` is the MVP phase; `1.0.0` or later is the Evolution phase (`ai-process/processes/product_phases.md`).
+Read the product phase too: the latest release tag reachable from `{{release_branch}}`, in the tag format the project guidance names (default `vX.Y.Z`). No tag or `0.x.y` is the MVP phase; `1.0.0` or later is the Evolution phase.
 
 ## Decision Authority
 

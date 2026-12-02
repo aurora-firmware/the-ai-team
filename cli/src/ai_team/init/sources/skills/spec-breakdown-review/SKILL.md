@@ -16,7 +16,7 @@ The main session runs this skill when the Planner stops after writing the task f
 - **Approved work** — the path of the approved spec or approved change-request the plan implements.
 - **Planned task files** — the absolute path of every planned task file. The tracker is outside the repository, so do not search for task files under `{{project_dir}}/`.
 - **Decision records** — the ADRs in `{{project_dir}}/decisions/`; `accepted` ones are binding.
-- **Architecture documents** — the documents the project guidance names for architecture and technology (by default `docs/development/architecture.md` and `docs/development/tech_stack.md`).
+- **Architecture documents** — the documents the project guidance names for architecture and technology.
 - **Project structure** — the current files, to verify paths and conflict risk.
 
 Return `BLOCKED` when the approved work or the task paths are missing.
@@ -34,7 +34,7 @@ Note each task's dependencies, files to touch, acceptance criteria and verificat
 - **Change-request** — every requested change is covered, and no task contradicts the approved change-request's intent.
 - **S-000** — the bootstrap scope only: every development-infrastructure component the MVP needs and every Decisions needed question not marked `(Later)` has a task, or the product owner recorded it as skipped (brownfield). Solution components never need tasks.
 
-- **Running product** — when every task is complete, the product runs and each journey the specified requirements serve can be demonstrated on `{{integration_branch}}`, by its acceptance tests or a demonstration task. A plan built as one component layer after another, with nothing that runs until the last task, is a finding (`ai-process/processes/product_phases.md`, Increments).
+- **Running product** — when every task is complete, the product runs and each journey the specified requirements serve can be demonstrated on `{{integration_branch}}`, by its acceptance tests or a demonstration task. A plan built as one component layer after another, with nothing that runs until the last task, is a finding.
 
 ### Step 3: Check Dependencies
 

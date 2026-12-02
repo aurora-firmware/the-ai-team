@@ -8,7 +8,7 @@ user-invocable: false
 # Coding Standards
 
 These standards are language-agnostic and are the starting point for the project's own coding guidelines, which the project edits freely.
-Follow both: read the document the project guidance (`AGENTS.md` or the project's other rules) names, by default `docs/development/coding_guidelines.md`.
+Follow both: read the coding guidelines the project guidance (`AGENTS.md` or the project's other rules) names.
 Where the two disagree, the project's guidelines win.
 When the project has no such document, these standards apply alone.
 
