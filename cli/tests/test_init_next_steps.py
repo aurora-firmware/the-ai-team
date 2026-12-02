@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from ai_team.commands.init import _next_steps
-from tests.source_paths import skill_export_path
+from tests.source_paths import skill_source_path
 
 SLASH_COMMAND_PATTERN = re.compile(r"/([a-z][a-z0-9-]*)")
 
@@ -31,12 +31,12 @@ def test_next_steps_name_at_least_one_skill():
 def test_every_skill_named_in_next_steps_is_scaffolded():
     """A printed name with no matching skill directory sends new users to an unknown command."""
     missing = [
-        name for name in _named_skills() if not skill_export_path(name).is_file()
+        name for name in _named_skills() if not skill_source_path(name).is_file()
     ]
 
     assert missing == [], (
-        f"next steps name skills that are not scaffolded: {missing}; "
-        "expected a SKILL.md under the claude skills scaffold"
+        f"next steps name skills that init does not ship: {missing}; "
+        "expected a SKILL.md under the skill sources"
     )
 
 

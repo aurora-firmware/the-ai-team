@@ -91,7 +91,7 @@ Read the result (`review-cycle`, Reading a Role's Result):
 1. Run the after-point Workspace Hygiene check and restore any changes this run parked.
 2. Return a short run summary in the chat, a few lines and no report file:
    - bugs resolved this run, with their merge commits;
-   - every bug blocked this run, with its one-line reason and the question its escalation report asks the product owner, and the bug that stopped the run, with the cause;
+   - every `blocked` bug (`ai-team list bugs --state blocked`), whether this run or an earlier one blocked it, with its one-line reason and the question its escalation report asks the product owner; and the bug that stopped the run, with the cause;
    - changes parked or restored and `.gitignore` patterns added by the hygiene check;
    - the next action: for a blocked bug, the product owner's decision and `ai-team bug unblock`; when no bug is open, in-progress or blocked and no task is pending, in-progress or blocked, say that the queue is drained: the main session runs completion reconciliation with the Architect for the specs this work touched, then the product owner runs `/status-report` for Gate 5.
 

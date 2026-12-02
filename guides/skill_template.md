@@ -65,9 +65,9 @@ Only create `assets/`, `references/`, or `scripts/` when the skill needs them. D
 
 ### Export Rules for Skills in This Repository
 
-A source skill is one `SKILL.md` (frontmatter plus body) under `cli/src/ai_team/init/sources/skills/<name>/`, with optional `assets/`, `references/` and `scripts/` folders. Only those are exported. Any other file in that directory stays in the source tree.
+A source skill is one `SKILL.md` (frontmatter plus body) under `cli/src/ai_team/init/sources/skills/<name>/`, with optional `assets/`, `references/` and `scripts/` folders. `ai-team init` exports everything in that directory, so it holds nothing else: a test fails on any other file or folder.
 
-The supporting folders reach the export next to `SKILL.md`. The generator copies them byte for byte. When `ai-team init` writes them into a project, it fills in `{{project_dir}}`, `{{integration_branch}}` and `{{release_branch}}`. Files that are not UTF-8 text are copied byte for byte, without placeholder filling.
+The supporting folders reach the export next to `SKILL.md`. When `ai-team init` writes them into a project, it fills in `{{project_dir}}`, `{{integration_branch}}` and `{{release_branch}}`. Files that are not UTF-8 text are copied byte for byte, without placeholder filling.
 
 ## Canonical Section Order
 

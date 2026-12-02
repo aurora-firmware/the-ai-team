@@ -44,7 +44,7 @@ This document describes the architecture of an AI team — how roles are organiz
 **Processes:** Development Loop and Bug-Fix Loop.
 **Purpose:** Drive the full Developer → Reviewer loop autonomously across pending tasks and open bugs.
 **Key principle:** The product owner starts the appropriate loop when its queue is ready: the development loop after Gate 2 passes, or the bug-fix loop when open bugs need resolution.
-The loop runs until no work item can run. A work item that needs the product owner is blocked and waits; the loop goes on with the items that do not depend on it. It stops at once only when the base is unsafe: a failing baseline or a failed git operation.
+The loop runs until no work item can run. A work item that needs the product owner is blocked and waits; the loop goes on with the items that do not depend on it. It stops at once only when it cannot go on safely: a failing baseline, a failed git operation, or a role that returns no handoff.
 No product owner input is required between work items.
 
 ### Execution Layer
