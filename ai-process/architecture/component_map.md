@@ -49,19 +49,13 @@ Project artifact paths start at the project directory, `[project] dir` in `.ai-t
 | Process | Purpose | Started By | Implementation |
 |---|---|---|---|
 | Work Loop | One autonomous loop over tasks and bugs: resumes `in-progress` items, then takes the next by priority or severity; Developer → Reviewer → Integration through Review Cycle, with a diagnosis first for a bug; a blocked item waits for the product owner while the loop continues | Product Owner, or the Orchestration at their request | `skills/work-loop/SKILL.md` |
-| Development Loop | Autonomous task loop that resumes `in-progress` tasks, then works `pending` tasks: Developer → Reviewer → Integration (through Review Cycle) until no task can run; a blocked task waits for the product owner while the loop continues | Product Owner after Gate 2 passes | `skills/dev-loop/SKILL.md`, the Work Loop limited to tasks |
-| Bug-Fix Loop | Diagnosis-first bug loop that resumes `in-progress` bugs, then works `open` bugs: Debug → implementation → Reviewer → Integrate (through Review Cycle) until no bug can run; a blocked bug waits for the product owner while the loop continues | Product Owner when open bugs need resolution | `skills/bug-loop/SKILL.md` |
+| Development Loop | The work loop limited to tasks | Product Owner after Gate 2 passes | `skills/dev-loop/SKILL.md` |
+| Bug-Fix Loop | The work loop limited to bugs | Product Owner when open bugs need resolution | `skills/bug-loop/SKILL.md` |
 | Orchestration | Run an increment from approved work to the Gate 5 sign-off: task breakdown and Gate 2 for the named specs or change-requests, the work loop, spec-truth reconciliation and the status report; stops with one summary where only the product owner can decide | Product Owner | `skills/orchestrate/SKILL.md` |
 
 ## Gates
 
-| Gate | Purpose | Evaluator |
-|---|---|---|
-| Gate 1: Specification Approval | Confirm the specification is complete and aligned with the feature request | Product Owner |
-| Gate 2: Task Plan Preflight | Confirm the task plan is complete, conflict-aware, and implementation-ready | Architect |
-| Gate 3: Code Review | Confirm task implementations satisfy acceptance criteria and bug fixes include sound diagnosis, targeted fix, verification, and quality | Reviewer |
-| Gate 4: Integration Tests | Confirm a reviewed task or bug branch, which contains `dev-agent`, passes the full suite before it is merged | Integrate |
-| Gate 5: Release Sign-off | Confirm a completed increment runs and matches spec intent before `dev-agent` → `main` and the release tag; the `1.0.0` sign-off also checks the MVP exit criteria | Product Owner |
+The five gates, their evaluators, criteria and failure handling are in [`quality_gates.md`](../processes/quality_gates.md). The procedures that evaluate them are in the Procedures table above.
 
 ## Documents and Directories
 
@@ -97,13 +91,13 @@ Action skills that create or report on project artifacts invoke `ai-team` CLI co
 ## Interaction Diagram
 
 ```
-Product Owner ←──→ Planner ──→ Local Tracker  ──→ Development Loop ──→ Developer ──→ Reviewer ──→ Integration ──→ Product Owner
-   │                  │                                  │                  ↑             │              ↑
-   │                  ↓                                  │                  │             │              │
-   │             Architect ←──────── escalation ─────────┴──────────────────┴─────────────┘              │
-   │                  │                                                                                 │
-   │                  ↓                                                                                 │
-   │             Decision Log                                                                           │
-   │                                                                                                    │
-   └──────────────→ Local Tracker ──→ Bug-Fix Loop ──→ Debug ──→ Developer ──→ Reviewer ─┘
+Product Owner ←──→ Planner ──→ Local Tracker ──→ Work Loop ──→ Developer ──→ Reviewer ──→ Integration ──→ Product Owner
+   │                  ↑                              │             ↑             │
+   │                  ↓                              │             │             │
+   │             Architect ←────── escalation ───────┴─────────────┴─────────────┘
+   │                  │
+   │                  ↓
+   │             Decision Log
+   │
+   └── files a bug ──→ Local Tracker (the same queue)
 ```

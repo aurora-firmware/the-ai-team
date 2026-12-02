@@ -5,7 +5,7 @@ S-000 is the canonical project-overview spec: one document that says what the pr
 1. **Purpose** — one short paragraph: what the project is and the outcome it exists to deliver.
 2. **Users** — the users of the solution and in what situations, one line per kind of user, naming what each needs from it.
 3. **Pain points** — the concrete problems those users have today that the project removes.
-4. **Use cases** — the main things a user does with the system, each as one short scenario from the user's point of view, each tied to the pain point it removes, and, in the MVP phase, each marked `MVP` or `Later` (see [MVP scope](#mvp-scope)).
+4. **Use cases** — the main things a user does with the system, each as one short scenario from the user's point of view, each tied to the pain point it removes, and, in the MVP phase, each marked `MVP` or `Later` (see MVP scope (see MVP scope below)).
 5. **Solution overview** — how the system addresses the pain points, in a few paragraphs, without naming technologies.
 6. **Components** — the parts the system is divided into. Each component entry gives its name, its owned responsibility (what it is for), its boundary (what it is not responsible for), the other components it works with, and, in the MVP phase, whether the MVP needs it. Components are split into the Solution and Development infrastructure groups (below).
 7. **Project exclusions** — what the project deliberately does not do, each with a one-line reason.
