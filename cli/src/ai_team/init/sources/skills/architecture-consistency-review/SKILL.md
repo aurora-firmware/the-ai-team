@@ -12,7 +12,7 @@ effort: high
 ## When This Runs
 
 - **ADR created or accepted** — after `new-adr` records it.
-- **Spec created or amended** — once it has no product-owner-answerable `[TODO]` left: a new spec before Gate 1, or an amended approved spec on its planning branch or amendment planning branch.
+- **Spec created or amended** — once it has no product-owner-answerable `[TODO]` left: a new spec before Gate 1, or an amended approved spec.
 - **Change-request written** — once it is TODO-free, before the product owner approves it.
 - **One pass before Gate 1** — for a feature spec, an amendment that adds requirements, or a change-request, continue on `PASS` with `feature-architecture` in the same session and return both reports. The Planner fixes the findings of both before the approval.
 - **Completion (spec-truth reconciliation)** — the main session runs it when the task queue drains, before the Gate 5 release sign-off; see [Completion Mode](#completion-mode). Before the release tagged `1.0.0` it covers every approved spec, not only the touched ones, as the MVP exit criteria require.
@@ -22,7 +22,7 @@ effort: high
 - **Changed artifact** — the path of the ADR, spec or change-request and which kind it is; for an amendment or change-request, the decision, section or requirement that changed.
 - **Decision records** — all ADRs in `{{project_dir}}/decisions/`.
 - **Specifications** — all specs in `{{project_dir}}/specs/`.
-- **Branch** — the planning branch or amendment planning branch the change is on, when there is one.
+- **Branch** — the branch the change is on when it is not `{{integration_branch}}`: a work item branch for an ADR decided in an escalation.
 - **Completion mode only** — the paths of the approved specs the work touched (never S-000), or every approved spec except S-000 before the `1.0.0` release, and the tracker paths of the completed tasks and resolved bugs that implemented each. When the paths are not given, list them with `ai-team list tasks` and `ai-team list bugs`.
 
 Return `BLOCKED` when the changed artifact is missing, or a changed spec or change-request still has a product-owner-answerable `[TODO]`.
@@ -56,8 +56,8 @@ Route each finding to the owner of the side that must change:
 | The side that must change | Correction |
 |---|---|
 | A draft spec, before Gate 1 | The Planner revises the draft. No Amendment Log entry |
-| The approved spec under review, on its open planning branch or amendment planning branch, or the approved spec an open change-request planning branch amends | The Planner amends it on that branch and records the change, and the driving ADR ID, in its Amendment Log |
-| Another approved spec, while the branch spec's Gate 1 is still ahead | A cross-spec amendment on that branch, approved at that Gate 1 as `git-conventions` Cross-Spec Amendments describes |
+| The approved spec under review, or the approved spec an open change-request amends | The Planner amends it and records the change, and the driving ADR ID, in its Amendment Log |
+| Another approved spec, while the Gate 1 of the spec under review is still ahead | A cross-spec amendment marked `Pending:`, approved at that Gate 1 as **Amending an Approved Spec** in `git-conventions` describes |
 | An ADR | The Architect amends it, or supersedes it with `new-adr` |
 | A change-request, before its approval | The Planner revises it. The product owner approves the revised text |
 
@@ -86,9 +86,9 @@ Completion mode confirms that each touched approved spec is still true of what w
 - **Step 3** checks each drift source against the spec statements it touches: a requirement the work did not deliver, behaviour the work added that the spec does not describe, or an interface that now differs. Record each drift with the spec statement and the evidence. A spec with no drift source is confirmed with the line "no drift source recorded", naming the tasks searched.
 - **Before the `1.0.0` release** the check is complete instead: Step 1 isolates what each approved spec asserts (requirements, interfaces, guarantees), and Step 3 checks each assertion against the Work Logs of the tasks and bugs that implemented it.
 - **Step 5** first decides which side is authoritative for each drift:
-  - **The spec is stale** (the work is right) — the Planner amends the spec on an amendment planning branch.
-  - **The work falls short** (the spec is right) — the Planner creates follow-up tasks with `new-task` under the same spec or change-request, with no planning branch, each naming the finding and the spec statement it must satisfy. They are created `pending` and skip Gate 2, because the finding and the approved spec fix their scope. Once they are completed, the main session runs completion mode again for that spec. Never amend a spec to match work that fell short.
-- **Record** — return the verdict as `Reconciliation record:`, one Amendment Log row `| YYYY-MM-DD | spec-truth reconciliation — PASS or FAIL | <one-line summary> | none |`. The Planner records it in the change-request file for change-request work, otherwise in the reconciled spec's Amendment Log as `git-conventions` **Amendment Planning Branch** describes. The row changes no scope and does not bump `version`.
+  - **The spec is stale** (the work is right) — the Planner amends the spec (**Amending an Approved Spec** in `git-conventions`); it changes no scope, so it carries no `Pending:` marker.
+  - **The work falls short** (the spec is right) — the Planner creates follow-up tasks with `new-task` under the same spec or change-request, each naming the finding and the spec statement it must satisfy. They are created `pending` and skip Gate 2, because the finding and the approved spec fix their scope. Once they are completed, the main session runs completion mode again for that spec. Never amend a spec to match work that fell short.
+- **Record** — return the verdict as `Reconciliation record:`, one Amendment Log row `| YYYY-MM-DD | spec-truth reconciliation — PASS or FAIL | <one-line summary> | none |`. The Planner records it in the change-request file for change-request work, otherwise in the reconciled spec's Amendment Log as **Amending an Approved Spec** in `git-conventions` describes. The row changes no scope and does not bump `version`.
 
 ## Escalation
 

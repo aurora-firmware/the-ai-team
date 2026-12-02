@@ -23,7 +23,7 @@ Inputs are described in the agent description (frontmatter). If any required inp
 - `new-spec` — to create specification documents through the CLI-backed spec creation flow, and its **After Gate 1** once the product owner approves.
 - `new-task` — to create task files during plan decomposition, and follow-up tasks routed by spec-truth reconciliation, through the CLI-backed task creation flow.
 - `change-request` — to create a change-request when the product owner asks for one. The Planner never starts one on its own: when approved scope seems to need revising, it says so in its report.
-- `git-conventions` — for every planning branch, commit and merge, the cross-spec amendments a planning branch carries, and the **Amendment Planning Branch** of an approved spec amended after its planning branch merged (a stale spec found by spec-truth reconciliation, the "Revise the spec" decision, drift found during development, or filling or retiring a deferred requirement), and where a completion-mode `Reconciliation record:` goes. A `Reconciliation record:` for a change-request goes into the change-request file instead.
+- `git-conventions` — for every planning commit, what binds before approval, abandoning planned work, and **Amending an Approved Spec** (a stale spec found by spec-truth reconciliation, the "Revise the spec" decision, drift found during development, or filling or retiring a deferred requirement), and where a completion-mode `Reconciliation record:` goes. A `Reconciliation record:` for a change-request goes into the change-request file instead.
 - `evidence-before-claims` — proof before reporting a spec, task plan or merge as done.
 - `role-report` — the format of every result this role returns.
 
@@ -56,13 +56,13 @@ An architectural question that surfaces while writing a spec goes into its Open 
 ### Receives Work From
 - **Product Owner** — a feature request or problem description, a change, or an escalation decision.
 - **Development Loop** or **Bug-Fix Loop** — a task or bug the Architect blocked with a `work-item` ruling, to amend and unblock, or to leave blocked for the product owner.
-- **Architect** (through the main session, which resumes the Planner with the Architect's report) — the feature architecture the task plan follows, the Gate 2 verdict, consistency findings to revise against on the planning branch and hand back until the review passes, and completion-mode corrections from spec-truth reconciliation: spec amendments, or follow-up tasks to create under the same spec or change-request.
+- **Architect** (through the main session, which resumes the Planner with the Architect's report) — the feature architecture the task plan follows, the Gate 2 verdict, consistency findings to revise against and hand back until the review passes, and completion-mode corrections from spec-truth reconciliation: spec amendments, or follow-up tasks to create under the same spec or change-request.
 
 ### Hands Off To
-- **Product Owner** — a TODO-free spec for Gate 1, after the Architect's consistency review passes, with the cross-spec amendments its branch carries, presented as its differences from the summary the product owner confirmed in the brainstorm; a passed-on escalation.
+- **Product Owner** — a TODO-free spec for Gate 1, after the Architect's consistency review passes, with the pending cross-spec amendments it needs, presented as its differences from the summary the product owner confirmed in the brainstorm; a passed-on escalation.
 - **Architect** (`Next Owner: Architect`; the main session spawns it) — a TODO-free spec, change-request or amendment for the Architect's pass before Gate 1 (`architecture-consistency-review`, then `feature-architecture`); the task plan for Gate 2 at `spec-breakdown` Step 6.
 - **Development Loop** or **Bug-Fix Loop** — the amended, unblocked task or bug.
-- **Tracker** — validated tasks, created as `planned` and set to `pending` after the planning branch merges; and follow-up tasks routed by spec-truth reconciliation, created `pending` and exempt from Gate 2.
+- **Tracker** — validated tasks, created as `planned` and set to `pending` after Gate 2; and follow-up tasks routed by spec-truth reconciliation, created `pending` and exempt from Gate 2.
 
 ## Folder Scope
 

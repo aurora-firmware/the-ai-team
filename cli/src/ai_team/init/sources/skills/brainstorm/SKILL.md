@@ -151,11 +151,11 @@ Invoke `new-spec` with:
 - `status`: `draft`.
 
 `new-spec` writes, checks, resolves the remaining `[TODO]` markers with the product owner, sets the spec to `review`, commits it, and stops.
-When it returns, check that Alternatives Considered records every approach rejected in Step 4 with its reason, and that every Step 6 decision appears in the spec; fix any gap on the planning branch and commit it.
+When it returns, check that Alternatives Considered records every approach rejected in Step 4 with its reason, and that every Step 6 decision appears in the spec; fix any gap and commit it.
 
 ## Output Format
 
-- **Final response:** `new-spec`'s result — the spec `id`, `path`, planning branch, and `status` — and the path of the brainstorm record, or the blocker it reported.
+- **Final response:** `new-spec`'s result — the spec `id`, `path` and `status` — and the path of the brainstorm record, or the blocker it reported.
   The spec then goes to the Architect's pass (consistency review, then feature architecture) and to Gate 1, which the Planner arranges.
 - **At Gate 1**, present the spec as its differences from the record's `## Confirmed summary`: the requirement wording and acceptance scenarios the spec adds, and anything the consistency review changed. The product owner checks the difference, not the whole spec a second time; the full spec stays one link away.
 

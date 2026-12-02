@@ -75,7 +75,7 @@ For bug fixes, the Developer follows a diagnosis-first debugging procedure befor
 |---|---|---|
 | Product Owner | Planner | Feature request or problem description |
 | Planner | Product Owner | Specification or change-request for approval (Gate 1), after the Architect's pass |
-| Planner | Local tracker | Tasks created as `planned`, set to `pending` after the planning branch merges; follow-up tasks from spec-truth reconciliation are created `pending` (ADR-002) |
+| Planner | Local tracker | Tasks created as `planned`, set to `pending` after Gate 2; follow-up tasks from spec-truth reconciliation are created `pending` (ADR-002) |
 | Architect | Planner | Feature architecture result: decisions recorded in ADRs and the architecture documents, and any spec statement that makes a technology choice |
 | Planner | Architect | Gate 2 evaluation request |
 | Planner | Architect | TODO-free spec or change-request for the Architect's pass before Gate 1: Architecture Consistency Review, then Feature Architecture |

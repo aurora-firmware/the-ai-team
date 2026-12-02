@@ -104,7 +104,7 @@ Where each S-000 rule lives:
 | Suggesting the overview when S-000 does not exist | `using-ai-team` and `brainstorm` skills |
 | A new or changed spec stays within S-000's components | `architecture-consistency-review` skill |
 | Gate 1 criteria for S-000; S-000 left out of the pre-Gate-5 completion review | `ai-process/processes/quality_gates.md` |
-| S-000's planning branch merges after Gate 1 | `git-conventions` skill and `ai-process/guidelines/git_conventions.md` |
+| S-000 is committed on the integration branch and binds once `approved` | `git-conventions` skill and `ai-process/guidelines/git_conventions.md` |
 
 Every rule that treats S-000 differently from other specs is keyed on the ID
 `S-000` alone.

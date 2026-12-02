@@ -506,7 +506,7 @@ ai-team report
 ai-team report --out /tmp/custom-report.md
 ```
 
-`ai-team status` shows counts of active specs (not superseded, excluding the
+`ai-team status` shows counts of active specs (neither superseded nor withdrawn, excluding the
 S-000 overview), tasks in every state, bugs by state,
 in-progress tasks, blocked tasks and bugs, and the unresolved (open,
 in-progress or blocked) critical/high bugs.
@@ -637,7 +637,7 @@ Hand edits to generated files are overwritten by that refresh.
   .ai-team.toml               ← locator marker; written by ai-team init
   ai-team/                    ← artifact root (name comes from [project] dir)
     specs/                    ← feature specifications
-      archive/                ← superseded spec versions (not created by init;
+      archive/                ← superseded and withdrawn specs (not created by init;
                               │  spec IDs and validation also scan it)
     decisions/                ← Architecture Decision Records (ADR-NNN-*.md)
     docs/reports/             ← on-demand status reports (git-ignored by default)

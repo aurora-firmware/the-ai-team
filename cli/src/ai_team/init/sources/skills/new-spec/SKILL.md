@@ -7,7 +7,7 @@ allowed-tools: Read, Write, Bash, Skill(git-conventions)
 
 # New Spec
 
-Create a specification with `ai-team spec new --json`, fill its body from the approved design, and commit it on its planning branch.
+Create a specification with `ai-team spec new --json`, fill its body from the approved design, and commit it on `{{integration_branch}}`. A spec binds nothing until its `status` is `approved`.
 
 ## Input Requirements
 
@@ -23,9 +23,8 @@ When the product owner invokes it directly, use the argument as the title when i
 
 ## Procedure
 
-1. Open the planning branch and create the spec.
-   Follow **Opening a Planning Branch** in the `git-conventions` skill, running `ai-team spec new "<title>" --json` at its step 3, with `--author "<author>"` and `--status "<status>"` only when those values were given.
-   Skip opening a branch only when the caller says the spec is being written on an existing planning branch.
+1. Create the spec.
+   Follow **Planning Commits** in the `git-conventions` skill, running `ai-team spec new "<title>" --json` at its step 2, with `--author "<author>"` and `--status "<status>"` only when those values were given.
    Capture `id` (for example `S-003`) and `path` from the JSON response.
 
 2. Fill the body sections from `description`, following the **Content-boundary rule** and the **Section recipes** below. Mark anything `description` does not settle `[TODO]`.
@@ -39,17 +38,18 @@ When the product owner invokes it directly, use the argument as the title when i
 
 5. Set `status: review` and run `ai-team validate --specs`. Fix this spec's findings and validate again after each revision; report findings in other specs without rewriting them.
 
-6. Commit the spec on the planning branch: `docs(specs): add <id> draft`.
-   Commit every later revision — Architect findings, `[TODO]` answers, the Gate 1 status — on the same planning branch, never on `{{integration_branch}}`.
+6. Commit the spec on `{{integration_branch}}`: `docs(specs): add <id> draft`.
+   Commit every later revision — Architect findings, `[TODO]` answers, the Gate 1 status — the same way.
 
-7. Stop. Return the `id`, the `path`, the planning branch, and the spec's `status`.
-   A `review` spec next goes to the Architect's pass and then to the product owner's Gate 1. Return `Next Owner: Architect` with `Next Action`: "`architecture-consistency-review` of <spec path> on <planning branch>, then `feature-architecture` on PASS, in the same session; then resume the Planner with both reports". When resumed, revise the spec on the planning branch for every consistency finding and every Spec finding, commit, and hand back until none is left. Then present the spec for Gate 1.
+7. Stop. Return the `id`, the `path`, and the spec's `status`.
+   A `review` spec next goes to the Architect's pass and then to the product owner's Gate 1. Return `Next Owner: Architect` with `Next Action`: "`architecture-consistency-review` of <spec path>, then `feature-architecture` on PASS, in the same session; then resume the Planner with both reports". When resumed, revise the spec for every consistency finding and every Spec finding, commit, and hand back until none is left. Then present the spec for Gate 1.
 
 ### After Gate 1
 
 Only the product owner's explicit approval at Gate 1 makes a spec `approved`.
-Gate 1 approves the spec together with the amendments to other approved specs that its planning branch carries (**Cross-Spec Amendments** in `git-conventions`).
-When the product owner approves, set `status: approved` and commit it on the planning branch: `docs(specs): approve <id>`.
+Gate 1 approves the spec together with the pending amendments to other approved specs that it needs (**Amending an Approved Spec** in `git-conventions`); list them with the spec.
+When the product owner approves, set `status: approved`, remove the `amendment: pending` field and the `Pending:` word of each such amendment, and commit: `docs(specs): approve <id>`.
+When the product owner gives the spec up instead, follow **Abandoning Planned Work** in `git-conventions`: the spec becomes `withdrawn`.
 
 ---
 
@@ -134,7 +134,7 @@ A requirement the product owner decided to specify later is written as deferred,
 - The heading ends with ` (deferred)`, and the body is one `**Deferred:**` paragraph that states the intent. It has no SHALL or MUST and no `#### AC-NNN.M` scenarios.
 - It is not a `[TODO]`: never write `[TBD]` or `TBD:` markers. Defer only what `description` says the product owner agreed to defer; an unsettled question is a `[TODO]`.
 - No specified requirement may depend on the behaviour of a deferred one.
-- Filling or retiring it later is an amendment, approved at Gate 1 like any spec (**Amendment Planning Branch** in `git-conventions`).
+- Filling or retiring it later is an amendment, approved at Gate 1 like any spec (**Amending an Approved Spec** in `git-conventions`).
 
 ### Quality Requirements
 
@@ -188,7 +188,7 @@ A question for the Architect, such as a technology the product owner prefers, is
 ### Amendment Log
 
 Leave empty when the spec is first written. Add rows only after Gate 1 approval, when scope changes. Each row gives the date, what changed and why, and the affected REQ/AC identifiers and tasks; each scope amendment bumps the minor `version` (for example `0.1` → `0.2`). The one exception is a spec-truth reconciliation row from `architecture-consistency-review`, which records a verdict, changes no scope, and does not bump `version`.
-An amendment made after the spec's planning branch merged goes on an amendment planning branch (**Amendment Planning Branch** in `git-conventions`).
+An amendment to an approved spec follows **Amending an Approved Spec** in `git-conventions`, which says when it is marked `Pending:`.
 
 ---
 

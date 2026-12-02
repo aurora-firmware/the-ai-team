@@ -52,7 +52,7 @@ Every pair of tasks that creates or modifies the same file is ordered by a depen
 - A task that contradicts an accepted ADR, the architecture documents, the approved spec or the change-request intent is a plan defect.
 - A task that relies on what sits behind a seam the architecture documents record, other than the tasks that build that side of the seam, is a plan defect. So is a task that relies on a decision the architecture documents record as deferred.
 - A task that relies on a technology or design that no architecture document or ADR decides is an architecture gap: the Planner hands back for Feature Architecture (`spec-breakdown` Step 0a) and revises the task to follow its decision.
-- For a change-request, each spec amendment the Planner wrote on the planning branch states only what the approved change-request states. An amendment that adds, drops or alters behaviour beyond it is a plan defect the Planner corrects.
+- For a change-request, each spec amendment the Planner wrote states only what the approved change-request states. An amendment that adds, drops or alters behaviour beyond it is a plan defect the Planner corrects.
 
 ### Step 6: Check Interfaces
 
@@ -82,7 +82,7 @@ A product-scope concern, or a time-bound criterion whose verification departs fr
 
 | Result | When | Next Owner |
 |---|---|---|
-| `PASS` | No finding is left, including when every finding was fixed under `Corrections made` | `Planner`, who merges the planning branch and sets the tasks `pending` |
+| `PASS` | No finding is left, including when every finding was fixed under `Corrections made` | `Planner`, who sets the tasks `pending` |
 | `FAIL` | Any correction request remains, including an architecture gap | `Planner`, who revises and hands back for Gate 2 again |
 | `BLOCKED` | An input is missing | `Planner` |
 | `ESCALATE` | The plan can be made ready only by changing the approved spec or the approved change-request intent | `Product Owner` |

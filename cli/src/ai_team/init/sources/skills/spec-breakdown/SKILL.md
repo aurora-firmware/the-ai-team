@@ -26,9 +26,9 @@ This procedure hands back to its caller for the Architect at Step 6, and at Step
 Each time, stop and return the `role-report` report with `Result: PASS`, `Next Owner: Architect`, and a `Next Action` that names the Architect's skill, its inputs, and "then resume the Planner at `spec-breakdown` Step <n> with the Architect's report".
 When you are resumed with that report, continue from the step that handed back.
 
-### Step 0: Check Out the Planning Branch
+### Step 0: Check the Input
 
-**S-000.** S-000 is a reference and has no task plan. If the request asks to plan from S-000, refuse before any branch checkout: name the feature specs and the bootstrap spec (listed by `ai-team list specs`) as the input, and for a project with no bootstrap spec point to `new-system-overview`, After Gate 1.
+**S-000.** S-000 is a reference and has no task plan. If the request asks to plan from S-000, refuse: name the feature specs and the bootstrap spec (listed by `ai-team list specs`) as the input, and for a project with no bootstrap spec point to `new-system-overview`, After Gate 1.
 
 **The bootstrap spec.** It is decomposed like any spec, with these additions:
 - Check each requirement against the repository first, and plan no task for one that is already true; state the evidence in the hand-back for Gate 2. In a project with existing code this usually leaves only what is missing.
@@ -36,18 +36,17 @@ When you are resumed with that report, continue from the step that handed back.
 - The tasks produce the environment record and the remote access check, the build and the baseline test command (recorded as `[test] baseline` in `.ai-team.toml`), the coding guidelines (by default `docs/development/coding_guidelines.md`), the documents still missing, the project guidance with the common rules and the build, test, lint and run commands, and the README description written from S-000. When the project's rules say where such documents go, those rules win, and a task records the location in the project guidance.
 - In the MVP phase, leave out the infrastructure components S-000 marks `In MVP: no`.
 
-**Branch.** The breakdown runs on the planning branch of the spec or change-request it decomposes (`plan/<id>-…`), never on `{{integration_branch}}`.
-If that branch exists, run the before-point Workspace Hygiene check from `git-conventions` and check it out.
-If it does not — the approved spec is already on `{{integration_branch}}` — open one as **Opening a Planning Branch** in `git-conventions` describes.
+**Status and branch.** The input must bind (**What Binds** in `git-conventions`): a spec with `status: approved` and no `amendment: pending`, or a change-request with `status: approved`. Refuse anything else and name what is missing.
+Run the before-point Workspace Hygiene check from `git-conventions` and `git checkout {{integration_branch}}`: spec amendments are committed there, and the tasks go to the tracker. A project that still has a `plan/<id>-…` branch from an earlier version works on that branch instead and merges it at Step 7 (**Planning Branches from an Earlier Version** in `git-conventions`).
 
-**Change-request amendments.** For a change-request, apply each amendment its Possible Spec Amendments section proposes, on the planning branch: edit the spec, bump its minor `version`, add an Amendment Log row that names the change-request, quotes its approved statement of the change (the change-request file is in the tracker, outside version control, so the row is the versioned record of what the product owner approved), and lists the REQ/AC identifiers added, changed or retired, and commit (`docs(specs): amend <spec-id> for <cr-id>`). The product owner's approval covered the proposed amendments, not the wording you wrote: write nothing the change-request does not state. Gate 2 (Step 6) checks the written amendments against it, so no separate review follows.
+**Change-request amendments.** For a change-request, apply each amendment its Possible Spec Amendments section proposes: edit the spec, bump its minor `version`, add an Amendment Log row that names the change-request, quotes its approved statement of the change (the change-request file is in the tracker, outside version control, so the row is the versioned record of what the product owner approved), and lists the REQ/AC identifiers added, changed or retired, and commit (`docs(specs): amend <spec-id> for <cr-id>`). The product owner's approval covered the proposed amendments, not the wording you wrote: write nothing the change-request does not state. Gate 2 (Step 6) checks the written amendments against it, so no separate review follows.
 
 ### Step 0a: Check the Feature Architecture
 
-The Architect decided the feature architecture in its pass before Gate 1, and the planning branch carries it: the architecture documents name how this spec or change-request is built.
+The Architect decided the feature architecture in its pass before Gate 1: the architecture documents name how this spec or change-request is built.
 When they do, continue to Step 1.
 
-When they do not (work approved before that pass existed, or approved work whose planning branch was opened afresh), hand back for the Architect's `feature-architecture` with the spec or change-request ID and path and the planning branch `plan/<id>-<slug>`.
+When they do not (work approved before that pass existed), hand back for the Architect's `feature-architecture` with the spec or change-request ID and path.
 When resumed, act on the Architect's `Result`:
 - `PASS` — continue to Step 1. Spec findings on approved work change approved scope: return `Result: ESCALATE` with `Next Owner: Product Owner`, listing them.
 - `BLOCKED` — supply the missing input it names and hand back again; if you cannot, return `Result: BLOCKED` with `Next Owner: Product Owner`, naming the input.
@@ -99,25 +98,18 @@ The tasks are `planned` in the tracker, outside version control: there is nothin
 ### Step 6: Architect Preflight (Gate 2)
 
 Run `ai-team list tasks --state planned --plan <spec-or-cr-id> --json` and collect the absolute `path` of each task; the tracker is outside the repository, so the Architect needs these paths.
-Hand back for the Architect's `spec-breakdown-review` with the spec or change-request ID and path, the planning branch, and each task as `<task-id>: <absolute path>`.
+Hand back for the Architect's `spec-breakdown-review` with the spec or change-request ID and path, and each task as `<task-id>: <absolute path>`.
 When resumed, act on the Architect's `Result`:
 - `PASS` — continue to Step 7.
 - `FAIL` — make the Planner corrections it lists in the task files, then hand back again. For an architecture gap, run Step 0a again first, then revise the task to follow its decision.
 - `BLOCKED` — supply the missing input it names and hand back again.
 - `ESCALATE` — the approved specification must change. Stop and return `Result: ESCALATE` with `Next Owner: Product Owner`, appending the Architect's Escalation Request and Product Owner Escalation Report unchanged.
 
-### Step 7: Merge the Planning Branch and Activate the Tasks
+### Step 7: Activate the Tasks
 
-Only after Gate 2 returns `PASS`:
-1. Run the before-point Workspace Hygiene check, then `git checkout {{integration_branch}}`.
-2. If the planning branch has commits (`git rev-list --count {{integration_branch}}..plan/<id>-<slug>` is not 0), run `git merge --no-ff plan/<id>-<slug> -m "chore(plan): merge <id> <short-description>"`.
-   If the merge conflicts, abort it with `git merge --abort` and stop: report the conflicting planning files to the product owner. Do not resolve planning conflicts automatically.
-   A planning branch with no commits — S-000's bootstrap branch, or a change-request that amends no spec and changes no architecture document — is not merged.
-3. Run the after-point Workspace Hygiene check.
-4. Delete the planning branch with `git branch -d plan/<id>-<slug>`. If `-d` refuses, stop and report — never force deletion.
-5. Activate the plan: `ai-team plan activate <id>` sets every `planned` task of the plan to `pending` and prints their IDs.
+Only after Gate 2 returns `PASS`, activate the plan: `ai-team plan activate <id>` sets every `planned` task of the plan to `pending` and prints their IDs.
 
-Until this step the tasks stay `planned`, and `{{integration_branch}}` carries none of the spec or change-request changes.
+Until this step the tasks stay `planned`, and no loop picks them up.
 
 ## Escalation
 
@@ -126,7 +118,7 @@ This skill raises no escalation of its own. It returns `ESCALATE` only to pass o
 ## Output Format
 
 - **Hand-back report** (Steps 0a and 6): `Result: PASS`, `Next Owner: Architect`, and the `Next Action` described at the top of the Procedure.
-- **Final response:** the tasks now `pending`, approved at Gate 2 and activated after the planning branch merged. The plan is ready for the product owner to start `/dev-loop`; no further product owner review of the task plan is needed. Or the blocker or passed-on escalation that stopped the procedure.
+- **Final response:** the tasks now `pending`, approved at Gate 2 and activated. The plan is ready for the product owner to start `/dev-loop`; no further product owner review of the task plan is needed. Or the blocker or passed-on escalation that stopped the procedure.
 
 ## Quality Criteria
 

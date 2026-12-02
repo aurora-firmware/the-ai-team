@@ -45,7 +45,7 @@ It is not a `[TODO]`: a `[TODO]` is an open question that blocks approval, while
 - A spec with deferred requirements is approved at Gate 1 like any spec. Gate 1 and Gate 2 apply to its specified requirements only; a deferred requirement gets no task.
 - No specified requirement may depend on the behaviour of a deferred one.
 - TBD never reaches a task: Gate 2 still rejects any task with placeholder text.
-- **Filling a deferred requirement** is a spec amendment on an [amendment planning branch](../guidelines/git_conventions.md#amendment-planning-branch). It goes through the Architect's consistency review and is approved by the product owner at Gate 1, as any spec is. Its tasks then pass Gate 2. It needs no change-request: it adds scope the spec already announced and changes nothing built.
+- **Filling a deferred requirement** is a spec amendment, marked pending until it is approved ([Amending an Approved Spec](../guidelines/git_conventions.md#amending-an-approved-spec)). It goes through the Architect's consistency review and is approved by the product owner at Gate 1, as any spec is. Its tasks then pass Gate 2. It needs no change-request: it adds scope the spec already announced and changes nothing built.
 - A deferred requirement may also be retired, with the product owner's approval, as an amendment that records why.
 
 Deferred requirements are allowed in both phases; the MVP phase relies on them most.

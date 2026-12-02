@@ -62,13 +62,15 @@ def _count(folder: Path) -> int:
 
 
 def _count_active_specs(folder: Path) -> int:
-    """Count specs that are not superseded, leaving out the S-000 overview."""
+    """Count specs that are neither superseded nor withdrawn, leaving out S-000."""
     count = 0
     for path in _iter_markdown_files(folder):
         if is_overview_reference(path.name):
             continue
         spec = parse_spec(path)
-        if spec.status != "superseded" and not is_overview_reference(spec.id or ""):
+        if spec.status not in ("superseded", "withdrawn") and not is_overview_reference(
+            spec.id or ""
+        ):
             count += 1
     return count
 

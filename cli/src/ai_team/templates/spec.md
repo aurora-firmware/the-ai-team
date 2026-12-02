@@ -2,7 +2,7 @@
 id: "S-000"
 title: "[Specification Title]"
 version: "0.1"
-status: draft  # draft | review | approved | superseded
+status: draft  # draft | review | approved | superseded | withdrawn
 created: YYYY-MM-DD
 author: "[Author name or agent role]"
 ---

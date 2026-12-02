@@ -23,7 +23,7 @@ from ai_team.render import print_json
 NAME = "spec"
 app = typer.Typer(help="Create and manage specification artifacts.")
 
-SpecStatus = Literal["draft", "review", "approved", "superseded"]
+SpecStatus = Literal["draft", "review", "approved", "superseded", "withdrawn"]
 DEFAULT_OVERVIEW_TITLE = "System Overview"
 
 

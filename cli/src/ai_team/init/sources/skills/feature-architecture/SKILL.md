@@ -14,7 +14,7 @@ It also runs at the start of `spec-breakdown` for approved work that has no feat
 
 ## Input Requirements
 
-- **The work** — the path and ID of the TODO-free feature spec or change-request, and its planning branch (`plan/<id>-…`).
+- **The work** — the path and ID of the TODO-free feature spec or change-request.
 - **Architecture documents** — the documents the project guidance names for architecture (the design of the solution components) and technology (the technology answers).
 - **Decision records** — all ADRs in `{{project_dir}}/decisions/`; `accepted` ones are binding.
 - **Coding guidelines** — the coding guidelines the project guidance names, and the project `AGENTS.md`.
@@ -23,14 +23,14 @@ It also runs at the start of `spec-breakdown` for approved work that has no feat
 
 Return `BLOCKED`, deciding and committing nothing, when:
 
-- the work or its planning branch is not given, or the work still has a product-owner-answerable `[TODO]`;
+- the work is not given, or the work still has a product-owner-answerable `[TODO]`;
 - the work is S-000, which is a reference and has no feature architecture.
 
 ## Procedure
 
 ### Step 1: Read the Work and the Architecture
 
-Check out the planning branch, following the before-point Hygiene Check in `git-conventions`.
+Check out `{{integration_branch}}`, following the before-point Hygiene Check in `git-conventions`.
 Read the spec or change-request, S-000, the architecture documents, every accepted ADR, and the coding guidelines. Read the project structure where the existing code shows how a component is built today.
 
 If the architecture documents do not exist, create them at the location the project guidance names, or at the default location (`docs/development/architecture.md` and `docs/development/tech_stack.md`). For the bootstrap spec this is expected: its decision round writes them first. For any other work, say so under `Obstacles Encountered`: the project was not bootstrapped.
@@ -91,7 +91,7 @@ Before Gate 1, a requirement that no technology or design can meet is also a Spe
 
 ### Step 6: Commit
 
-Commit the architecture-document changes on the planning branch, following `git-conventions` (`docs(architecture): add <id> feature architecture`). When nothing changed, commit nothing and say so in the output.
+Commit the architecture-document changes on `{{integration_branch}}`, following `git-conventions` (`docs(architecture): add <id> feature architecture`). Before Gate 1 the work is not approved yet: name its ID in the heading of each section written for it, so the section can be found and removed if the work is withdrawn. When nothing changed, commit nothing and say so in the output.
 
 ## Escalation
 
@@ -138,7 +138,7 @@ Spec findings:
 - <statement in the spec that makes a technology choice or records implementation design, or a correction an ADR's consistency review routed to the Planner; or "none">
 
 Commit:
-- <commit hashes on the planning branch, or "none: the existing architecture covers the work">
+- <commit hashes on `{{integration_branch}}`, or "none: the existing architecture covers the work">
 ```
 
 ## Quality Criteria

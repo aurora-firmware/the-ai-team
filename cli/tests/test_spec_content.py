@@ -163,7 +163,7 @@ def test_comment_only_acceptance_is_not_evidence(monkeypatch, tmp_path):
     assert "spec-requirements-missing" in {f["code"] for f in findings}
 
 
-@pytest.mark.parametrize("status", ["draft", "superseded"])
+@pytest.mark.parametrize("status", ["draft", "superseded", "withdrawn"])
 def test_feature_content_is_checked_when_ready_for_review(
     monkeypatch, tmp_path, status
 ):
@@ -499,3 +499,16 @@ def test_title_mentioning_deferred_without_suffix_stays_specified(
         "spec-acceptance-missing",
         "spec-requirement-statement",
     ]
+
+
+def test_pending_amendment_marker_is_accepted_in_spec_frontmatter(
+    monkeypatch, tmp_path
+):
+    """`amendment: pending` marks an unapproved amendment and is not a finding."""
+    path = _write_spec(tmp_path, "Unfinished. [TODO]", status="draft")
+    text = path.read_text(encoding="utf-8")
+    path.write_text(
+        text.replace("status: draft", "status: draft\namendment: pending", 1),
+        encoding="utf-8",
+    )
+    assert _validate(monkeypatch, tmp_path) == (0, [])

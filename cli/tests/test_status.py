@@ -346,13 +346,14 @@ def test_status_counts_every_task_state(monkeypatch, tmp_path):
 
 
 def test_status_active_specs_exclude_superseded_and_overview(monkeypatch, tmp_path):
-    """Superseded specs and the S-000 overview are not counted as active specs."""
+    """Superseded and withdrawn specs and S-000 are not counted as active specs."""
     from ai_team.cli import app
 
     specs = tmp_path / "ai-team" / "specs"
     _write(specs / "S-000-overview.md", _spec("Overview", "0.1", "approved"))
     _write(specs / "S-001-a.md", _spec("Live", "0.1", "approved"))
     _write(specs / "S-002-b.md", _spec("Old", "0.1", "superseded"))
+    _write(specs / "S-003-c.md", _spec("Given up", "0.1", "withdrawn"))
 
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(app, ["status", "--json"])
