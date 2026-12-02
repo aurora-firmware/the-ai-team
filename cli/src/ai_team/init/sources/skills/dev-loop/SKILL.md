@@ -80,7 +80,7 @@ With a task argument, go to Step 6 after any outcome.
    - changes parked or restored and `.gitignore` patterns added by the hygiene check;
    - the next action: `/bug-loop` for filed bugs; for a blocked task, the product owner's decision and `ai-team task unblock`; when no task is pending, in-progress or blocked, say that the queue is drained: the main session runs completion reconciliation with the Architect for the specs this work touched, then the product owner runs `/status-report` for Gate 5.
 
-Do not invoke `status-report`: the product owner runs it on demand.
+Do not invoke `status-report`: the product owner runs it on demand, or `orchestrate` does when it started this loop.
 
 ## Commit Conventions
 
