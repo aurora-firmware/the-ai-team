@@ -32,7 +32,7 @@ Use the argument as the title when it is the only input. When invoked directly a
    - Under Potential Impact, in the Evolution phase (`phase` in `ai-team status --json` is `evolution`), state for every changed interface that users or external systems rely on how they keep working: a deprecation period, a migration, or a new major version, as the product owner chooses. In the MVP phase an interface may change freely, with no migration or deprecation.
    - Mark every detail you do not know `[TODO]`; never fill it with plausible content.
 
-3. Resolve the product-owner-answerable `[TODO]` markers one at a time: cite the change-request section, ask, update the file, and re-scan for the next. Do the same whenever the body is updated later.
+3. Resolve the product-owner-answerable `[TODO]` markers in one batch: one numbered question per marker, citing its change-request section, with your recommended answer first. Update the file from the answers and re-scan; ask again only for what the answers left open. Do the same whenever the body is updated later.
 
 4. When the change-request is TODO-free, ask the product owner to approve it as written.
    - On approval, run `ai-team change-request set-status <id> approved`.

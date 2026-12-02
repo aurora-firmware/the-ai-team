@@ -110,11 +110,15 @@ This phase is **interactive**. The Planner does not produce a finished document 
 1. Reads the request and checks for ambiguities.
 2. Asks focused clarifying questions (batched, about five per round as a recommendation) if material unknowns exist, covering the six internal brainstorm categories. Runs a second round if coverage requires it. Stops and waits for answers.
 3. Generates at least two solution alternatives when the need has real design choices, and presents them briefly. When it has only one sensible shape, says so and why; the spec then records `None`, with that reason, under Alternatives Considered.
-4. Asks the product owner to pick a direction (or provide the deciding constraint). Stops and waits.
+4. Proposes, with the alternatives, the slice the coming increment builds and what it defers. Asks the product owner to pick a direction (or provide the deciding constraint) and to correct the slice. Stops and waits.
 5. Asks follow-up questions on scope or behaviour if the chosen direction still has gaps. One round maximum.
-6. Presents the chosen approach section by section, getting the product owner's confirmation of each section before the next, then confirms the whole approach in 2–3 sentences and gets explicit product owner sign-off before writing.
-7. Writes the specification with `new-spec`, which resolves any remaining product-owner-answerable `[TODO]` markers one at a time, sets the spec to `review`, commits it on the planning branch, and stops.
-8. The Planner then arranges the Architect's Architecture Consistency Review (it hands back to the main session, which spawns the Architect), revises the spec on the planning branch until the review passes, and presents it to the product owner for Gate 1.
+6. Presents the chosen approach once, in five sections, and takes the product owner's corrections by section. Their confirmation is the go-ahead to write.
+7. Writes the specification with `new-spec`, which asks any remaining product-owner-answerable `[TODO]` markers as one batch, sets the spec to `review`, commits it on the planning branch, and stops.
+8. The Planner then arranges the Architect's Architecture Consistency Review (it hands back to the main session, which spawns the Architect), revises the spec on the planning branch until the review passes, and presents it to the product owner for Gate 1 as its differences from the summary they confirmed.
+
+The Planner asks before it writes: it never drafts a spec from its own assumptions to have it corrected afterwards.
+It stops for the product owner only to gather information or a decision, never to confirm again what was just decided.
+What was asked, answered and decided is kept in a brainstorm record in the local tracker. The spec is written from it, and a brainstorm restarted after a rejected direction starts from the record, not from the discarded discussion.
 
 **Ends when:** The product owner approves the specification at Gate 1; `new-spec` then sets it to `approved` and commits on the planning branch.
 Because the product owner shaped the spec throughout the dialogue, Gate 1 approval should be quick.

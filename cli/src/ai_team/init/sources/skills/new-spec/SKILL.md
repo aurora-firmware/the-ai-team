@@ -33,7 +33,7 @@ When the product owner invokes it directly, use the argument as the title when i
 3. Run the **Pre-submission checklist** and fix every unchecked item you can.
 
 4. Resolve the `[TODO]` markers and open questions before the spec goes to review:
-   - Ask the product owner about each product-owner-answerable marker, one at a time, citing the section or requirement it sits in. Update the spec after each answer and re-scan before the next question.
+   - Ask the product owner about all product-owner-answerable markers in one batch: one numbered question per marker, citing the section or requirement it sits in, with your recommended answer first. Update the spec from the answers and re-scan; ask again only for markers the answers left open or newly exposed.
    - Every open question that affects behavior, external contracts, acceptance, or feasibility must be resolved too, even when it needs investigation rather than an answer from the product owner. Only the deferred internal investigations the Open Questions recipe allows may remain.
    - If a marker or such a question stays unresolved, commit the draft (step 6) without setting `review`, report the blocker, and stop.
 

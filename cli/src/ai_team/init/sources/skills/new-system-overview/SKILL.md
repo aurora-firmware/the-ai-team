@@ -40,7 +40,7 @@ Argument: `$ARGUMENTS`
 
 6. Run the **Pre-submission checklist**. Fix every unchecked item.
 
-7. Resolve every `[TODO]` marker: ask the product owner about each, one at a time, and update the draft after each answer. S-000 goes to review with no `[TODO]` at all. If any marker stays unanswered, commit the draft (step 8), report the blocker, and stop.
+7. Resolve every `[TODO]` marker: ask the product owner about all of them in one batch, one numbered question per marker with your recommended answer first, and update the draft from the answers. Ask again only for what the answers left open. S-000 goes to review with no `[TODO]` at all. If any marker stays unanswered, commit the draft (step 8), report the blocker, and stop.
 
 8. Commit the draft on the planning branch: `docs(specs): add S-000 draft`. Commit every later revision on the same branch, never on `{{integration_branch}}`.
 
