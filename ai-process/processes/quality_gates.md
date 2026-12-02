@@ -10,6 +10,15 @@ Gates are checkpoints where work must meet defined criteria before proceeding. T
 | Gate 4: Integration Tests | Reviewed branch → completed task or bug | Integration procedure | Merged and completed, or a finding back to the Developer |
 | Gate 5: Release Sign-off | Completed increment → release | Product Owner | Approval to merge `dev-agent` to `main` and tag the release |
 
+Four more checkpoints stop work in the same way and have no number:
+
+| Checkpoint | When it runs | Evaluator | On failure |
+|---|---|---|---|
+| [Architecture Consistency Review](#architecture-consistency-review) | A spec, ADR or change-request is created or changed, before its approval takes effect | Architect | Corrections routed to the Planner or the Architect, or escalation |
+| Spec-truth reconciliation ([completion mode](#architecture-consistency-review) of the same review) | The task queue drains, before Gate 5 | Architect | A spec amendment or follow-up tasks; Gate 5 waits for them |
+| [Baseline guard](#development-loop-baseline-guard) | Before the development loop claims its first task | Development loop | The loop does not start |
+| [MVP exit criteria](#mvp-exit-criteria) | The sign-off of the release tagged `1.0.0` | Product Owner | The release is not tagged `1.0.0` |
+
 ## Gate 1: Specification Approval
 
 **When:** After the Planner produces a spec — a feature spec from interactive brainstorming (`new-spec`), S-000 from `new-system-overview`, or an amendment that fills or retires a [deferred requirement](product_phases.md#deferred-requirements) — resolves every product-owner-answerable `[TODO]` marker (S-000 keeps none at all), and the Architect's [Architecture Consistency Review](#architecture-consistency-review) of it passes.
@@ -121,7 +130,7 @@ For bug fixes, the Reviewer also verifies:
 **Pass criteria:**
 - The destination is an ancestor of the source branch, so the merge reproduces the source branch's tree.
 - All unit and integration tests pass on the source branch, including the project's full baseline command. Because the merge reproduces that tree, nothing runs after the merge.
-- The `integrate` diff check (gap check) finds every acceptance criterion or the bug's isolated fault addressed in the diff; it can turn a Reviewer PASS into a finding. It is skipped when the active loop integrates a branch whose latest Review Verdict was recorded through the branch's HEAD: Gate 3 Stage 1 already checked the same diff.
+- In a manual integration, or when the branch changed after its latest Review Verdict, the `integrate` diff check (gap check) finds every acceptance criterion or the bug's isolated fault addressed in the diff; it can turn a Reviewer PASS into a finding. A loop that integrates a branch reviewed through its HEAD does not run it: Gate 3 Stage 1 already checked the same diff.
 - An empty diff with a PASS verdict whose record shows the criteria are met on the destination (an inspection-only task, or a bug already fixed there) skips the merge and the tests: the task is completed or the bug resolved, and the branch is deleted with `git branch -d`.
 
 **On failure:** Nothing is merged, and the work item goes back to the Developer as a review finding: a failing test, a gap, or a destination that moved since the Developer last merged it. The destination therefore only ever receives trees that already passed, and integration has no revert path.
