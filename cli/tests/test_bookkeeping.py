@@ -326,6 +326,29 @@ def test_log_keeps_headings_in_the_text_inside_the_section(project):
     assert "\n## Report" not in text
 
 
+def test_log_ignores_a_heading_inside_a_code_block(project):
+    path = _task(project, "T-001", "in-progress")
+    fence = "`" * 3
+
+    _run("log", "T-001", "session", input=f"{fence}bash\n## build first\n{fence}\n")
+    _run("log", "T-001", "session", "--text", "Second entry.")
+
+    text = path.read_text(encoding="utf-8")
+    assert "### Session 2 — " in text
+    assert text.index("## build first") < text.index(fence + "\n\n### Session 2")
+
+
+def test_status_text_names_an_unreadable_file(project):
+    _task(project, "T-001")
+    bad = project / ".ai-team" / "tracker" / "tasks" / "T-002-bad.md"
+    bad.write_text("no frontmatter\n", encoding="utf-8")
+
+    result = _run("status")
+
+    assert result.exit_code == 0
+    assert "T-002-bad.md" in result.output
+
+
 def test_log_creates_a_missing_section(project):
     path = _bug(project, "B-001", "in-progress", "high")
 
@@ -444,6 +467,59 @@ def test_validate_plan_reports_placeholders_and_a_body_it_cannot_parse(project):
 
     assert findings == {"plan-placeholder": "error", "plan-files-unreadable": "warning"}
     assert result.exit_code == 1
+
+
+def test_plan_activate_fails_for_a_plan_no_task_names(project):
+    _task(project, "T-001", "pending", extra="plan: CR-001\n")
+
+    assert _run("plan", "activate", "CR-009").exit_code == 1
+    assert _run("plan", "activate", "CR-001").exit_code == 0
+
+
+def test_validate_plan_reports_an_empty_plan(project):
+    _task(project, "T-001", "planned", extra="plan: CR-001\ndepends-on: []\n")
+
+    assert _codes("CR-009") == ["plan-empty"]
+
+
+def test_validate_plan_reports_a_dependency_cycle(project):
+    _task(project, "T-001", "planned", extra="plan: CR-001\ndepends-on: [T-002]\n")
+    _task(project, "T-002", "planned", extra="plan: CR-001\ndepends-on: [T-001]\n")
+
+    assert set(_codes("CR-001")) == {"plan-dependency-cycle"}
+
+
+def test_validate_plan_reports_a_task_with_no_verification(project):
+    path = _task(project, "T-001", "planned", extra="plan: CR-001\ndepends-on: []\n")
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace("uv run pytest\n", ""), encoding="utf-8")
+
+    assert _codes("CR-001") == ["plan-verification"]
+
+
+def test_validate_plan_accepts_a_task_about_a_marker(project):
+    """A marker in the title or in a path is the task's subject, not a placeholder."""
+    path = _task(
+        project,
+        "T-001",
+        "planned",
+        extra="plan: CR-001\ndepends-on: []\n",
+        files="- `docs/TODO.md` — remove",
+    )
+    text = path.read_text(encoding="utf-8")
+    path.write_text(
+        text.replace('title: "Task T-001"', 'title: "Remove the TODO markers"'),
+        encoding="utf-8",
+    )
+
+    assert _codes("CR-001") == []
+
+
+def test_validate_plan_ignores_a_cancelled_task(project):
+    _task(project, "T-001", "cancelled", extra="plan: CR-001\ndepends-on: []\n")
+    _task(project, "T-002", "planned", extra="plan: CR-001\ndepends-on: []\n")
+
+    assert _codes("CR-001") == []
 
 
 # --- status fields -------------------------------------------------------------

@@ -1,6 +1,6 @@
 ---
 name: architecture-consistency-review
-description: Check that a created or changed spec, ADR or change-request stays consistent with every approved spec and accepted ADR, and, in completion mode, that each approved spec the finished work touched is still true of what was built. Use when an ADR is created or accepted, a TODO-free spec is created or amended, the product owner approves a TODO-free change-request, or the task queue drains before the Gate 5 release sign-off.
+description: Check that a created or changed spec, ADR or change-request stays consistent with every approved spec and accepted ADR, and, in completion mode, that each approved spec the finished work touched is still true of what was built. Use when an ADR is created or accepted, a TODO-free spec is created or amended, a change-request is TODO-free and waits for approval, or the task queue drains before the Gate 5 release sign-off.
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash, Skill(new-adr), Skill(git-conventions)
 effort: high
 ---

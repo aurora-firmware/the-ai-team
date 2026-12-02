@@ -47,8 +47,9 @@ The Architect is the target of Architect consultation: it consumes escalation re
 ## Interaction Pattern
 
 ### Receives Work From
-- **Main session**, when the Planner returns Next Owner: Architect from `spec-breakdown` — feature architecture at the start of the breakdown, then Gate 2 once the tasks are written.
-- **Main session**, when a spec, ADR or change-request is created or changed — the consistency review.
+- **Main session**, when a spec, amendment or change-request is TODO-free and waits for Gate 1 — one pass: the consistency review, then the feature architecture.
+- **Main session**, when an ADR is created or changed — the consistency review.
+- **Main session**, when the Planner returns Next Owner: Architect from `spec-breakdown` — Gate 2 once the tasks are written.
 - **Main session**, when the task queue is drained — completion mode for each approved spec the work touched, with the tracker paths of the completed tasks and resolved bugs.
 - **Development Loop** or **Bug-Fix Loop** — an escalation request from a Developer or Reviewer, with the work item and its logs.
 

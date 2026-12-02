@@ -47,7 +47,7 @@ When the product owner rejects the direction and wants to start again, the new a
 
 ## Procedure
 
-The session stops for the product owner four times at most before Gate 1: the questions (Step 2), the direction and the slice (Step 4), a follow-up round only when Step 5 needs one, and the summary (Step 6).
+The session stops for the product owner four times at most before Gate 1: the questions (Step 2), the direction and the slice (Step 4), a follow-up round only when Step 5 needs one, and the summary (Step 6). The `[TODO]` batch of `new-spec` and Gate 1 itself come after these and are not brainstorm stops.
 Never add a stop that only confirms what was just decided.
 
 ### Step 0: Triage the Scope

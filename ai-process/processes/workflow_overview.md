@@ -144,13 +144,13 @@ In the MVP phase the Architect also [designs for change](product_phases.md#the-a
 
 The product owner starts the loop. From then on it runs without the product owner until no work item can run.
 
-- Tasks and bugs are one queue. The loop resumes what is in progress, then takes the item with the highest priority or severity, a bug before a task of the same rank, then the oldest. A bug filed during the run is picked up in the same run. The product owner may limit a run to tasks or to bugs. Only one loop run is active in a repository at a time.
+- Tasks and bugs are one queue. The loop resumes what is in progress, then takes the item with the highest priority or severity, a bug before a task of the same rank, then the oldest. A task waits until every task it depends on is completed. A bug filed during the run is picked up in the same run. The product owner may limit a run to tasks or to bugs. Only one loop run is active in a repository at a time.
 - Before claiming the first item, the loop checks that the test suite passes ([baseline guard](quality_gates.md#development-loop-baseline-guard)).
 - Each item has its own branch from `dev-agent`. The Developer brings `dev-agent` into it before review, so the Reviewer sees the tree that will be merged.
 - A bug is diagnosed before it is fixed: the recorded diagnosis is the contract the fix must meet. A bug report states the symptom, the reproduction status, the evidence and how the fix will be verified.
 - The Developer knows the suite is green before its first change, and runs only the tests of what it changed; the full suite runs once, at integration.
 - The Reviewer reviews in two stages: does the work achieve what the task and the Work Log claim, and does it respect the project's rules. A finding says what is wrong and why, never how to fix it. The Developer answers every finding with a fix or with evidence that it does not hold, and the item passes only when both agree on every finding (Gate 3).
-- A review may fail twice: the first retry keeps the Developer, the second uses a fresh one on the most capable model tier. A third failure, or an escalation, goes to the Architect and then, if needed, to the product owner ([escalation procedure](escalation_procedure.md)).
+- A review may fail twice: the first retry keeps the Developer, the second uses a fresh one on the most capable model tier. A third failure, or an escalation, goes to the Architect and then, if needed, to the product owner ([escalation procedure](escalation_procedure.md)). The Architect may park a finding the two cannot settle: it becomes a filed bug or a recorded deviation, and the item goes on.
 - Integration runs the full suite on the item's branch and merges it only when it passes (Gate 4). `dev-agent` therefore only ever receives trees that passed.
 
 #### When the loop stops

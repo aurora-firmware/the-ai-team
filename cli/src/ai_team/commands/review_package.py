@@ -61,7 +61,12 @@ def default(
     last = field(model, "reviewed-through")
     if last and str(last) != head:
         if git(root.repo, "merge-base", "--is-ancestor", str(last), "HEAD")[0] == 0:
-            commands.append(("diff", "-U10", f"{last}..HEAD"))
+            # Limited to the files this item changes: after the integration branch
+            # is merged in, the plain range would show other items' work too.
+            _, names = git(root.repo, "diff", "--name-only", f"{base}...HEAD")
+            changed = [name for name in names.splitlines() if name]
+            if changed:
+                commands.append(("diff", "-U10", f"{last}..HEAD", "--", *changed))
 
     sections = [f"# Review package — {model.id}", "", f"Reviewed through: {head}", ""]
     for args in commands:

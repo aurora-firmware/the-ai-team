@@ -44,6 +44,7 @@ sources/project, sources/root, templates/ ────────────�
   ("the product phase", "the coding guidelines the project guidance names"), never
   by a path. The default location of the project's documents is stated only where
   they are created or introduced: the bootstrap in the `spec-breakdown` skill, the
+  `feature-architecture` skill (which creates missing architecture documents), the
   starter root `AGENTS.md` and the project folder's `AGENTS.md`.
 - **One export target.** Claude is the only agent tool the CLI exports to (ADR-003).
 - **CLI layering.** `cli.py` wires the Typer app; `commands/` holds one module per
