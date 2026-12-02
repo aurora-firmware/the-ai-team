@@ -83,20 +83,29 @@ It is also the entry point for brownfield adoption: a project with existing code
 
 S-000 also decides the MVP scope: it marks each use case `MVP` or `Later` and each component as needed by the MVP or not ([system overview spec](../guidelines/system_overview_spec.md)). In the MVP phase, feature specs cover the MVP use cases, and the first increment builds a walking skeleton: the thinnest path through the MVP components that completes one MVP use case end to end ([increments](product_phases.md#increments)).
 
-S-000 describes the system as a whole. It produces only the project bootstrap tasks, which cover its development-infrastructure components; solution work comes from feature specs, and S-000 is the reference they are checked against.
+S-000 describes the system as a whole and is a reference only: it never has a task plan. Solution work comes from feature specs, and the project bootstrap has its own spec; both are checked against S-000.
 
-S-000's own planning branch does not wait for Gate 2; only its bootstrap task plan does. After Gate 1, the Planner sets S-000 to `approved` and merges its planning branch into `dev-agent` with `--no-ff`.
+S-000 has no task plan, so its planning branch does not wait for Gate 2. After Gate 1, the Planner sets S-000 to `approved` and merges its planning branch into `dev-agent` with `--no-ff`.
 For a brownfield S-000, the Planner then lists the overlaps, gaps, and disagreements the draft reported as candidate change-request entries; the product owner decides which side of each disagreement changes and whether to start the change request that brings the existing specs in line with S-000's components.
 
 ### Project bootstrap
 
-**Role:** Planner.
-**Procedure:** `spec-breakdown` on S-000.
+**Role:** Planner, then Architect.
+**Procedure:** `ai-team spec new --bootstrap`, then the same steps as any spec.
 **Input:** The approved S-000.
-**Output:** The bootstrap task plan, which passes Gate 2 and runs through the development loop.
+**Output:** The bootstrap spec, the technology decisions the product owner settled, and the bootstrap task plan.
 
-There is no bootstrap spec; the tasks come directly from S-000. They record the answers to every Decisions needed question not marked `Later` and set up the development environment, the project's coding guidelines, the agent guidance, and the README's project description. In a brownfield project the bootstrap covers only what is missing, and the product owner may skip items that already exist.
-While no baseline test command exists, the development loop runs these tasks after the product owner confirms that no automated baseline is available.
+The bootstrap is needed before any feature work, and its technology choices can only be made by the product owner or once the project is defined. It is agreed in two parts.
+
+**A fixed contract, the same for every project.** The bootstrap spec is created from the framework's template once S-000 is approved. Its requirements say what must be true afterwards and name no technology: a fresh checkout builds with one documented command; the test command runs and passes and is recorded as the baseline; the project guidance names the build, test, lint and run commands and where the architecture document, the technology document and the coding guidelines are; those documents exist; the environment is reproducible; the README describes the project.
+Because every bootstrapped project meets this contract, agents and skills can speak of "the coding guidelines the project guidance names" without guessing a path.
+
+**One decision round, questions first.** In its pass on the bootstrap spec the Architect proposes, for each Decisions needed question of S-000 not marked `Later`, one answer with one alternative and the reason, from S-000's use cases and components. The product owner gets them as one batch and, for each, picks an option, states a constraint, or leaves it to the Architect. The answers are settled together with the approval of the bootstrap spec, as one Gate 1 stop. The Architect then records them in the technology and architecture documents and as ADRs.
+No technology is chosen inside a task: a Developer builds on recorded answers.
+
+After that the bootstrap is an ordinary spec: Task Breakdown, Gate 2, the work loop, and spec-truth reconciliation.
+In a project with existing code, each requirement of the contract is checked first, and tasks are planned only for what is not yet true.
+While no baseline test command exists, the loop runs the bootstrap tasks after the product owner confirms that no automated baseline is available.
 
 ### 1. Brainstorm
 

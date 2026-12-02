@@ -32,7 +32,7 @@ Note each task's dependencies, files to touch, acceptance criteria and verificat
 
 - **Feature spec** — every REQ and AC that is not deferred is covered by some task's Source Requirements and Verification; flag missing coverage and behaviour no requirement asks for. A deferred requirement (heading ending in ` (deferred)`) has no task; a task that implements one is a finding.
 - **Change-request** — every requested change is covered, and no task contradicts the approved change-request's intent.
-- **S-000** — the bootstrap scope only: every development-infrastructure component the MVP needs and every Decisions needed question not marked `(Later)` has a task, or the product owner recorded it as skipped (brownfield). Solution components never need tasks.
+- **The bootstrap spec** — like a feature spec, with one difference: a requirement that is already true in the repository needs no task. The Planner states for each such requirement the evidence that it holds; check that evidence. A plan for S-000 is a defect: S-000 has no task plan.
 
 - **Running product** — when every task is complete, the product runs and each journey the specified requirements serve can be demonstrated on `{{integration_branch}}`, by its acceptance tests or a demonstration task. A plan built as one component layer after another, with nothing that runs until the last task, is a finding.
 

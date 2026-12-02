@@ -15,7 +15,7 @@ The `using-ai-team` routing table and gate preconditions own what comes next at 
 
 Argument: `$ARGUMENTS`
 
-- **Optional:** the IDs of approved specs or approved change-requests to break down (`S-012 CR-004`). The run plans them first. S-000 is accepted for the project bootstrap.
+- **Optional:** the IDs of approved specs or approved change-requests to break down (`S-012 CR-004`). The run plans them first. S-000 is never planned; the bootstrap spec is planned like any other.
 - **Optional:** `tasks only`. The run leaves open bugs alone.
 - Without an ID, the run plans nothing and starts from the tasks and bugs in the tracker.
 

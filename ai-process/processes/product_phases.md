@@ -60,7 +60,7 @@ The MVP scope is a product decision about what the first usable release does; it
 Feature specs in the MVP phase cover MVP use cases.
 A spec for a `Later` use case waits for the Evolution phase unless the product owner moves the use case into the MVP scope, which is an S-000 amendment approved at Gate 1.
 
-The project bootstrap answers only the Decisions needed questions the MVP needs; S-000 marks the others `Later`, and they are answered when a later spec first needs them.
+The decision round of the project bootstrap answers only the Decisions needed questions the MVP needs; S-000 marks the others `Later`, and they are answered when a later spec first needs them.
 
 ### The Architect Designs for Change
 

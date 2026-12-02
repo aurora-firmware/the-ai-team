@@ -59,7 +59,7 @@ The Planner merges with `git checkout {{integration_branch}}`, `git merge --no-f
 The merge happens:
 
 - after Gate 2 passes, for a feature spec or change-request;
-- after Gate 1, once S-000 is `approved`, for S-000's own branch (only its bootstrap task plan waits for Gate 2);
+- after Gate 1, once S-000 is `approved`, for S-000's own branch (it has no task plan to wait for);
 - after the Architect's consistency review passes, for an amendment planning branch that creates no tasks, or once the row is committed, for one that carries only a `Reconciliation record:`.
 
 `{{integration_branch}}` never carries a spec amendment without the task plan that implements it, apart from those last two cases. Abandoning a spec or change-request means the product owner deletes its planning branch.

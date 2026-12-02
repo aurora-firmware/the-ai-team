@@ -24,7 +24,7 @@ It also runs at the start of `spec-breakdown` for approved work that has no feat
 Return `BLOCKED`, deciding and committing nothing, when:
 
 - the work or its planning branch is not given, or the work still has a product-owner-answerable `[TODO]`;
-- the work is S-000, which has no feature architecture: its project bootstrap writes the first architecture documents, so the Planner skips this step.
+- the work is S-000, which is a reference and has no feature architecture.
 
 ## Procedure
 
@@ -33,7 +33,7 @@ Return `BLOCKED`, deciding and committing nothing, when:
 Check out the planning branch, following the before-point Hygiene Check in `git-conventions`.
 Read the spec or change-request, S-000, the architecture documents, every accepted ADR, and the coding guidelines. Read the project structure where the existing code shows how a component is built today.
 
-If the architecture documents do not exist, create them at the location the project guidance names, or at the default location, and say so under `Obstacles Encountered`: the project bootstrap has not written them.
+If the architecture documents do not exist, create them at the location the project guidance names, or at the default location (`docs/development/architecture.md` and `docs/development/tech_stack.md`). For the bootstrap spec this is expected: its decision round writes them first. For any other work, say so under `Obstacles Encountered`: the project was not bootstrapped.
 
 ### Step 2: List What the Work Needs
 
@@ -71,6 +71,17 @@ For each gap, choose the option that meets the work's requirements and fits the 
 
 For each conflict, decide whether the existing decision changes. If it does, record the new decision with `new-adr`, `supersedes` naming the old ADR. If no decision can meet the requirement, escalate.
 
+### Step 4a: The Bootstrap Decision Round
+
+Only for the bootstrap spec (title "Project bootstrap"). Its technology choices belong to the product owner, who may have constraints nobody has stated yet, so they are asked before anything is recorded.
+
+1. List every Decisions needed question of S-000's development-infrastructure components that is not marked `(Later)`, and in the MVP phase only those of components marked `In MVP: yes`. Add the choices the bootstrap contract needs that S-000 does not ask (for example the test harness, when no question covers it).
+2. For each, propose one answer and one real alternative, each with a one-line reason drawn from S-000's use cases, components and stated constraints, and from the existing code in a project that has some. Prefer what the project already uses.
+3. Record nothing yet. Return `Result: PASS` with `Next Owner: Product Owner` and the list under `Decisions proposed`, numbered, so the product owner can answer "1: proposed; 2: alternative; 3: must run offline; 4: your choice".
+4. When resumed with the answers: a picked option is the decision; a stated constraint is applied and the decision made within it; a decision left to the Architect is made as proposed. Continue with Step 5 and record each durable decision with `new-adr`, status `accepted`, as Step 4 describes.
+
+Never choose a bootstrap technology without this round, and never leave one to a task.
+
 ### Step 5: Update the Architecture Documents
 
 Bring the architecture documents in line with every decision from Step 4: the component design and how components connect in the architecture document, and each technology answer, with its ADR ID when there is one, in the technology document. Record each seam and each deferred decision from Step 3a. Describe the design; do not write task lists or file-by-file plans.
@@ -99,7 +110,7 @@ Fill the escalation request's four fields (`role-report`) for this trigger: **Pr
 
 ## Output Format
 
-The verdict goes in `Result:`. Next Owner is `Planner` for `PASS` and `BLOCKED`, and `Product Owner` for `ESCALATE`.
+The verdict goes in `Result:`. Next Owner is `Planner` for `PASS` and `BLOCKED`, and `Product Owner` for `ESCALATE` and for a bootstrap decision round that waits for answers (Step 4a).
 
 | Result | When |
 |---|---|
@@ -119,6 +130,9 @@ Decided:
 
 Seams and deferred decisions (MVP phase):
 - <seam or deferred decision>: <volatility reason> (<architecture document section>); or "none"
+
+Decisions proposed (bootstrap decision round only, before the answers):
+- <n>. <question>: <proposed answer> — <reason>; alternative: <answer> — <reason>
 
 Spec findings:
 - <statement in the spec that makes a technology choice or records implementation design, or a correction an ADR's consistency review routed to the Planner; or "none">

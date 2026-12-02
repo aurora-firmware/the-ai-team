@@ -448,10 +448,15 @@ advisory hint to stderr: "this project has no system overview (S-000)". The
 hint is always on, never changes stdout or exit codes, and disappears once
 S-000 exists.
 
-`ai-team task new --spec S-000 --plan S-000` creates the project bootstrap tasks, the
-tasks that set a new project up from its system overview.
-`validate` does not report them, because their source spec is the system
-overview.
+`ai-team spec new --bootstrap` creates the project bootstrap spec from the
+framework's fixed contract: what must be true before feature work starts (the
+project builds, its tests run, the project guidance names the commands and the
+project's documents). It names no technology. The Architect proposes the
+technology answers and the product owner settles them with the spec's approval.
+The title is optional.
+
+S-000 itself has no task plan. A task whose `spec` is `S-000`, created by an
+earlier version of the framework, stays valid: `validate` does not report it.
 
 ### File a change request
 

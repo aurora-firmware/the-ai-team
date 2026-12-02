@@ -28,6 +28,7 @@ An S-000 written in the Evolution phase, after the `1.0.0` release (for example 
 Each use case is marked `MVP` when the first usable release must support it, or `Later` otherwise; at least one use case is `MVP`.
 Each component has an **In MVP** field: `yes` when an `MVP` use case needs it, with the use cases that need it, or `no`.
 A component is `yes` when any `MVP` use case needs it, even if its other responsibilities are `Later`.
-The project bootstrap answers the Decisions needed questions not marked `Later`; a `Later` question is answered when a spec first needs it.
+The Decisions needed questions not marked `Later` are answered in the decision round of the project bootstrap: the Architect proposes an answer for each, and the product owner settles them with the approval of the bootstrap spec. A `Later` question is answered when a spec first needs it.
+S-000 asks these questions and answers none; it never has a task plan.
 Moving a use case into or out of the MVP scope is an S-000 amendment, approved by the product owner at Gate 1.
 After the `1.0.0` release the marks stay as the record of what the MVP contained.

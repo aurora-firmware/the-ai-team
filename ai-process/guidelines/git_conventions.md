@@ -25,7 +25,7 @@ Project-specific commit scopes and any overrides belong in the project's own `AG
 - Bug branches are created from `dev-agent` when the bug-fix loop picks up a bug, and deleted after successful integration.
 - Planning branches are created from `dev-agent` when a spec or change-request is created. Every planning artifact for that work is committed there, never directly on `dev-agent`.
   The Planner merges the planning branch into `dev-agent` with `--no-ff` only after Gate 2 passes, then deletes it with `git branch -d`. There are two exceptions:
-  - S-000, whose own planning branch does not wait for Gate 2 (only its bootstrap task plan does): its planning branch merges into dev-agent with `--no-ff` after Gate 1, once S-000 is `approved`.
+  - S-000, which has no task plan and so does not wait for Gate 2: its planning branch merges into dev-agent with `--no-ff` after Gate 1, once S-000 is `approved`.
   - An [amendment planning branch](#amendment-planning-branch) that creates no tasks merges once the Architect's consistency review passes (and the product owner's Gate 1 approval, when it retires a deferred requirement), or once its row is committed when it carries only a reconciliation record.
   `dev-agent` therefore never carries a spec amendment without the task plan that implements it (cross-spec amendments follow the [Gate 1 rule](../processes/quality_gates.md#cross-spec-amendments)), except for those two exceptions. Abandoning a spec or change-request means the product owner deletes its planning branch.
 - Tasks, bugs, and change-requests live in the local tracker (`ai-team tracker path`), outside version control and outside every branch.

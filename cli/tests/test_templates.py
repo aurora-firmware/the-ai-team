@@ -25,7 +25,16 @@ def test_load_template_change_request_matches_bundled_source() -> None:
 
 @pytest.mark.parametrize(
     "kind",
-    ["task", "bug", "spec", "adr", "report", "change-request", "system-overview"],
+    [
+        "task",
+        "bug",
+        "spec",
+        "adr",
+        "report",
+        "change-request",
+        "system-overview",
+        "bootstrap",
+    ],
 )
 def test_load_template_returns_non_empty_frontmatter_for_each_kind(kind: str) -> None:
     content = load_template(kind)
@@ -38,7 +47,7 @@ def test_load_template_rejects_unknown_kind_with_supported_kinds() -> None:
     with pytest.raises(
         ValueError,
         match=(
-            "Unsupported template kind 'unknown'. Supported kinds: task, bug, spec, adr, report, change-request, system-overview"
+            "Unsupported template kind 'unknown'. Supported kinds: task, bug, spec, adr, report, change-request, system-overview, bootstrap"
         ),
     ):
         load_template("unknown")
