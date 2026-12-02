@@ -36,7 +36,7 @@ When the product owner invokes it directly, ask only for the missing values.
 ## Procedure
 
 1. Resolve the inputs. When the argument is the only input, it is the title.
-2. Run `ai-team task new "<title>" --priority <priority> --status <status> [--assigned-role <role>] [--spec <spec>] [--plan <plan>] --json`, and capture `id` and `path` from the JSON response.
+2. Run `ai-team task new "<title>" --priority <priority> --status <status> [--assigned-role <role>] [--spec <spec>] [--plan <plan>] [--depends-on <task-id>]... --json`, with one `--depends-on` for each task that must be completed first, and capture `id` and `path` from the JSON response.
    The task file is in the local tracker, outside version control: never commit it.
 3. Replace the template text of each section with its input: Description, Source Requirements, Acceptance Criteria, Dependencies, Interfaces, Files to Touch and Verification. For Verification, keep the template comment and replace the command block, as the method requires.
    Delete the Source Requirements, Acceptance Criteria and Interfaces template comments once those sections are filled; keep the Verification, Work Log and Review comments.
@@ -71,6 +71,6 @@ Every task file this skill produces is:
 - **Self-contained** — the Description gives an agent enough context to start without questions, naming every prior decision, file and convention it depends on.
 - **Source-traceable** — Source Requirements cites the source spec ID, REQ identifiers and AC scenarios implemented or verified; for a change-request or S-000, its sections, never invented identifiers. Approved behavior is preserved in the derived criteria.
 - **EARS-compliant** — every acceptance criterion matches one of the five EARS patterns in the template, and is measurable ("works well under load" is not). A criterion that resists EARS usually means the task is not atomic.
-- **Dependency-honest** — a task that reads or modifies something another pending task creates lists that task under `Dependencies`.
+- **Dependency-honest** — a task that reads or modifies something another pending task creates lists that task under `Dependencies` and was created with `--depends-on` for it. The loop reads the `depends-on` field, never the section.
 - **Interface-explicit** — `Interfaces` names, exactly as they will appear in code, each type, function or file the task **Consumes** (with the task that produces it) and **Produces**, copied from the producing task (a task consuming `clearFullLayers()` from one that produces `clearLayers()` fails). `none` when there are none; never empty.
 - **No placeholders** — no `TBD`, `TODO`, "implement later" or "fill in details"; no "add appropriate error handling", "add validation" or "handle edge cases" without saying what; no "write tests for the above" without naming the behavior; no "similar to Task N" in place of the content; no reference to a type, function or method that no task defines.

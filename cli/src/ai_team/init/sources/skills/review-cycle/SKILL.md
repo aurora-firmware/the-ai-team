@@ -16,12 +16,27 @@ The calling loop provides:
 
 - **Work item:** its ID, its kind (task or bug), and its file `path` from `ai-team show <id> --json`.
 - **Branch:** the work item branch (`task/T-NNN-<slug>` or `bug/B-NNN-<slug>`).
-- **BASE:** the last `Base commit: <sha>` line under `## Work Log` in the work item file.
+- **BASE:** the `base-commit` field of the work item's frontmatter (`ai-team show <id> --json`).
 - **Entry point:** Step 1 (resume), Step 2 (after a claim or a diagnosis), or Step 7 (a diagnosis escalation from `bug-loop`).
 - **Loop name:** `Development Loop` or `Bug-Fix Loop`, the Next Owner value the roles return to.
 
 Work item files live in the local tracker, outside version control.
-The loop writes Base commits, Work Log and Diagnosis Log entries, finding rulings and deviations into them with Write or Edit; none of these needs a commit or a branch switch.
+The loop appends its entries with `ai-team log <id> <entry>`, passing the text on stdin or with `--file`:
+
+| Entry | Heading it writes | Stage it records |
+|---|---|---|
+| `session` | `### Session N` under `## Work Log` | `review` |
+| `diagnosis` | `### Diagnosis` under `## Diagnosis Log` | `implement` |
+| `guidance` | `### Architect guidance`; with `--re-review`, ` (re-review)` is added | `review` with `--re-review`, otherwise unchanged |
+| `spec-amendment` | `### Spec amendment` | `implement` |
+| `amendment`, `deviation`, `escalation`, `note` | `### Task amendment`, `### Recorded deviation`, `### Product owner escalation`, `### Note` | unchanged |
+
+The command creates a missing section and keeps headings inside the text below the entry's own, so no entry can break the file for the next reader.
+Rulings and resolutions that belong under a Review Verdict are the only edits the loop makes with Edit.
+None of this needs a commit or a branch switch.
+
+The **stage** is a frontmatter field that says where the cycle re-enters when the item is resumed: `diagnose`, `implement`, `review`, `verdict` or `integrate`.
+The commands above record it; where a step below says "record stage `<name>`", run `ai-team stage <id> <name>`.
 
 ## Run-wide Rules
 
@@ -82,15 +97,19 @@ Read its `Result` and `Next Owner`:
 
 The loop resumes an `in-progress` item without asking the product owner.
 
-1. Find the branch with `git branch --list '<kind>/<ID>-*'` and BASE in the Work Log. If either is missing, return `STOPPED`, naming what is missing.
+1. Read `branch`, `base-commit` and `stage` from `ai-team show <id> --json`. An item claimed by an older version has none of them: find its branch with `git branch --list '<kind>/<ID>-*'` and BASE in the last `Base commit:` line of its Work Log. If the branch or BASE cannot be found, return `STOPPED`, naming what is missing.
 2. Check out the branch (Workspace Hygiene first).
-3. A bug with no `### Diagnosis` entry: return `DIAGNOSE`.
-4. When an Amendment Log row of the item's approved spec names this item and the work item file does not cite it yet (a product owner's "Revise the spec" decision), add `### Spec amendment — YYYY-MM-DD` under `## Work Log`, citing the row, and re-enter at Step 2.
-5. Otherwise choose where to re-enter, from the work item file:
-   - More `### Session` and `### Architect guidance — … (re-review)` entries under `## Work Log` than `### Review Verdict` entries: Step 3. Do not count a `### Session` entry whose body starts `Blocked:`; the CLI writes it when it blocks the item.
-   - The latest Review Verdict is PASS with a `⚠️ Cannot verify from diff` item that has no resolution under it: Step 4.
-   - The latest Review Verdict is PASS and none of its findings is `Open`: Step 6.
-   - Otherwise: Step 2. The Developer answers the open findings and applies any guidance or amendment recorded since the latest verdict.
+3. Stage `diagnose`: return `DIAGNOSE`.
+4. When an Amendment Log row of the item's approved spec names this item and the work item file does not cite it yet (a product owner's "Revise the spec" decision), run `ai-team log <id> spec-amendment`, citing the row, and re-enter at Step 2.
+5. Otherwise re-enter by the stage:
+
+   | Stage | Re-enter at |
+   |---|---|
+   | `implement` | Step 2. The Developer answers the open findings and applies any guidance or amendment recorded since the latest verdict |
+   | `review` | Step 3 |
+   | `verdict` | Step 4 |
+   | `integrate` | Step 6 |
+   | none (an item claimed by an older version) | Step 2. The Developer reads the file and continues from what it records |
 
 ### Step 2: Implementation
 
@@ -104,7 +123,7 @@ The loop resumes an `in-progress` item without asking the product owner.
 > Return the Work Log handoff entry tdd Step 9 defines; the loop appends it to the file.
 > Populate every field of the Output Format block, including `Obstacles Encountered`."
 
-The `<base line>` (Green Base), only for a task whose Work Log has no `### Session` entry yet; omit it otherwise:
+The `<base line>` (Green Base), only for the first Step 2 of a task claimed in this run; omit it otherwise:
 
 - known green: "The base `<BASE>` is green: <the caller's statement | the baseline run | the integration of <ID>>. Do not run the full suite before your first change."
 - not known green: "The base `<BASE>` is not known green: run the full suite before your first change."
@@ -113,22 +132,14 @@ A bug's fix session gets no base line: its Diagnosis Log records the base state.
 
 Read the result (Reading a Role's Result).
 If it has no Work Log handoff entry, return `STOPPED` and report the missing handoff.
-Append the entry under `## Work Log` in the work item file, then go to Step 3.
+Append the entry with `ai-team log <id> session`, which records stage `review`, then go to Step 3.
 
 ### Step 3: Review
 
-**Write the review package**: `<tracker-path>/review-packages/<id>.md` (find `<tracker-path>` with `ai-team tracker path`), holding the output of:
-
-```bash
-git log --oneline {{integration_branch}}..HEAD
-git diff --stat {{integration_branch}}...HEAD
-git diff -U10 {{integration_branch}}...HEAD
-```
-
-The branch contains `{{integration_branch}}` after the Developer's sync, so this is the work item's own change, including any conflict resolution.
-
-From the second review on, also add `git diff -U10 LAST..HEAD`, where `LAST` is the `Reviewed through:` commit of the latest Review Verdict. When the Developer merged `{{integration_branch}}` again since `LAST`, that diff also carries the merged-in changes; the Reviewer reviews only the work item's own change and the conflict resolutions (`code-review`).
-Rewrite the package before every review so it covers the whole range. It lives in the tracker and is never committed.
+**Write the review package** with `ai-team review-package <id>`, on the work item branch; it prints the package path.
+The package holds the commits, the changed files and the diff of the branch against `{{integration_branch}}`. The branch contains `{{integration_branch}}` after the Developer's sync, so this is the work item's own change, including any conflict resolution.
+From the second review on it also holds the diff since the previous package. When the Developer merged `{{integration_branch}}` again since then, that diff also carries the merged-in changes; the Reviewer reviews only the work item's own change and the conflict resolutions (`code-review`).
+Run the command before every review so the package covers the whole range. It lives in the tracker and is never committed.
 
 **First review of the work item in this run: spawn the Reviewer subagent** (tier: standard) with this prompt:
 
@@ -152,7 +163,7 @@ If it contains "do not flag", "don't treat X as a defect", "at most Minor" or "t
 
 ### Step 4: Read the Verdict
 
-Read the most recent `### Review Verdict` in the work item file.
+Record stage `verdict`, then read the most recent `### Review Verdict` in the work item file.
 
 - **ESCALATE:** go to Step 7 with the Reviewer's escalation block.
 - **FAIL:** go to Step 5.
@@ -161,7 +172,7 @@ Read the most recent `### Review Verdict` in the work item file.
 ### Step 5: Retry Ladder
 
 The review-cycle cap is three review attempts per work item.
-Count each failed attempt (a FAIL verdict, or a PASS turned into a failure in Step 4 or Step 6):
+Count each failed attempt (a FAIL verdict, or a PASS turned into a failure in Step 4 or Step 6), and record stage `implement` before going back to Step 2:
 
 - **First failure:** Step 2 with the same Developer subagent, which keeps its session.
 - **Second failure:** Step 2 with a fresh Developer subagent on the most capable tier and the Step 2 prompt unchanged. It reads the work item file and inherits nothing from the failed session.
@@ -171,6 +182,7 @@ The Reviewer is the same on every rung (Step 3).
 
 ### Step 6: Integration
 
+Record stage `integrate`.
 Confirm that the work item file holds the Developer's Work Log entry, a latest `### Review Verdict` of PASS, and for a bug its Diagnosis Log entry.
 Invoke the `integrate` skill with `<branch> {{integration_branch}}`, naming this loop as the caller; it does not re-check the verdict, so this confirmation is the only one.
 Act on its `Result`:
@@ -198,19 +210,19 @@ The escalation block is the one the Developer or the Reviewer returned, or the o
 
 **On `Result: PASS`** (Next Owner: the loop):
 
-1. Append the Architect's directive to the Work Log as `### Architect guidance — YYYY-MM-DD`, adding ` (re-review)` to the heading when step 5 continues at Step 3.
+1. Append the Architect's directive with `ai-team log <id> guidance`, adding `--re-review` when step 5 continues at Step 3.
 2. Record each entry of its `Finding rulings` under the latest Review Verdict. An upheld finding stays `Open`.
-3. Make each **parked** finding durable before going on, never just a line in the chat: file it with the `new-bug` skill, naming this work item and the finding (pass `task` only when the work item is a task; for a bug, name the bug in the new bug's Summary and Related section and pass no `task`), or record it under `### Recorded deviation — YYYY-MM-DD` in the work item file with the Architect's rationale. Parked findings never count toward the cap.
+3. Make each **parked** finding durable before going on, never just a line in the chat: file it with the `new-bug` skill, naming this work item and the finding (pass `task` only when the work item is a task; for a bug, name the bug in the new bug's Summary and Related section and pass no `task`), or record it with `ai-team log <id> deviation`, with the Architect's rationale. Parked findings never count toward the cap.
 4. When the Classification is `work-item`, the Architect has blocked the item. **Spawn the Planner subagent** (tier: most capable) with this prompt:
 
    > "The Architect blocked the <task | bug> in `<path>` with a `work-item` ruling: its latest `### Architect guidance` entry names the amendment. Amend the file as it requires, and anything else the item needs to continue, and note the change under `## Work Log` as `### Task amendment — YYYY-MM-DD`.
    > If the item can continue, run `ai-team <task | bug> unblock <id>` and return Next Owner: <loop name>. Otherwise leave it blocked and return `Result: ESCALATE`, Next Owner: Product Owner, with the escalation block.
    > Populate every field of the Output Format block, including `Obstacles Encountered`."
 
-   When the Planner unblocked the item, return `DIAGNOSE` from a diagnosis escalation, otherwise go to Step 2. When it did not, append the Planner's escalation block to the work item file under `### Product owner escalation — YYYY-MM-DD` in `## Work Log` and return `ESCALATED`; the item stays `blocked`.
+   When the Planner unblocked the item, return `DIAGNOSE` from a diagnosis escalation, otherwise go to Step 2. When it did not, append the Planner's escalation block with `ai-team log <id> escalation` and return `ESCALATED`; the item stays `blocked`.
 5. Continue:
    - from a diagnosis escalation: return `DIAGNOSE`;
-   - when a finding is upheld or the directive asks for changes on the branch: Step 2;
+   - when a finding is upheld or the directive asks for changes on the branch: record stage `implement`, then Step 2;
    - when the directive only settles an integration question: Step 6;
    - otherwise (findings only parked or dismissed): Step 3.
 
@@ -221,7 +233,7 @@ The escalation block is the one the Developer or the Reviewer returned, or the o
 ### Step 8: Product Owner Escalation
 
 1. Block the item: `ai-team task block <id> --reason "<one-line reason>"`, or `ai-team bug block <id> --reason "<one-line reason>"`. The reason lands in the Work Log; there is nothing to commit.
-2. Append the Phase 2 Product Owner Escalation Report the Architect wrote to the work item file under `### Product owner escalation — YYYY-MM-DD` in `## Work Log`. Leave out the report's own `## Product Owner Escalation Report` title line and write its `###` section headings as `####`: a `## ` line would end the Work Log there. Change nothing else in it.
+2. Append the Phase 2 Product Owner Escalation Report the Architect wrote, unchanged, with `ai-team log <id> escalation`.
 3. Return `ESCALATED`.
 
 The item stays `blocked` until the product owner has decided and runs `ai-team task unblock` or `ai-team bug unblock`; the next loop run then resumes it (Step 1).

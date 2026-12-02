@@ -118,7 +118,7 @@ Only after Gate 2 returns `PASS`:
    A planning branch with no commits — S-000's bootstrap branch, or a change-request that amends no spec and changes no architecture document — is not merged.
 3. Run the after-point Workspace Hygiene check.
 4. Delete the planning branch with `git branch -d plan/<id>-<slug>`. If `-d` refuses, stop and report — never force deletion.
-5. Activate the plan: for every task in `ai-team list tasks --state planned --plan <id>`, run `ai-team task set-status <task-id> pending`.
+5. Activate the plan: `ai-team plan activate <id>` sets every `planned` task of the plan to `pending` and prints their IDs.
 
 Until this step the tasks stay `planned`, and `{{integration_branch}}` carries none of the spec or change-request changes.
 

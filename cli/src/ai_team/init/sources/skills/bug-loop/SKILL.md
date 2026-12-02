@@ -22,9 +22,9 @@ Argument: `$ARGUMENTS`
 Bugs live in the local tracker, outside version control; their state is the frontmatter `status`.
 The loop reads and changes it only through the `ai-team` CLI:
 
-- `ai-team list bugs --state in-progress|open`
+- `ai-team next bugs --json`: the bug to work on next
 - `ai-team show <bug-id> --json`: the file `path` and the frontmatter fields (`status`, `severity`, `created`, ...) at the top level
-- `ai-team bug start <bug-id>`; `review-cycle` runs `ai-team bug resolve` and `ai-team bug block`
+- `ai-team bug start <bug-id> --branch`; `review-cycle` runs `ai-team bug resolve` and `ai-team bug block`
 
 ## Procedure
 
@@ -39,9 +39,14 @@ Run the startup hygiene check.
 With bug IDs, each listed bug must be `open` or `in-progress`; otherwise stop with "Bug <id> is not an open or in-progress bug. Verify the ID and status."
 Select only among the listed bugs.
 
-1. **Resume first.** Take the first `in-progress` bug, and go to Step 3.
-2. **Then open bugs.** Pick the `open` bug with the highest `severity` (critical → high → medium → low), then the oldest `created`, and go to Step 4.
-3. If nothing is left, go to Step 7.
+Without bug IDs, run `ai-team next bugs --json` and act on its `action`:
+
+- `resume` — `item` is an `in-progress` bug. Go to Step 3.
+- `claim` — `item` is the `open` bug to start: the highest `severity`, then the oldest. Go to Step 4.
+- `null` — nothing is left. Go to Step 7.
+
+Keep `invalid` (files the CLI could not read) for the run summary; an unreadable file never stops the run.
+With bug IDs, apply the same order to the listed bugs yourself: an `in-progress` one first, then the `open` one with the highest `severity`, then the oldest `created`.
 
 The loop never picks a `blocked` bug. A bug stopped by escalation stays `blocked`, also when the product owner defers it, until the product owner runs `ai-team bug unblock`; the next run then resumes it.
 
@@ -52,9 +57,8 @@ A `DIAGNOSE` outcome goes to Step 5; every other outcome goes to Step 6.
 
 ### Step 4: Claim the Bug
 
-1. Run `ai-team bug start B-NNN` and read the bug file.
-2. Check out `{{integration_branch}}` and create the bug branch from it: `git checkout -b bug/B-NNN-<slug>`, with the slug from the bug filename.
-3. Record BASE: append `Base commit: <git rev-parse HEAD>` under `## Work Log` in the bug file.
+Run the Workspace Hygiene check, then `ai-team bug start B-NNN --branch`, and read the bug file.
+The command sets the bug `in-progress`, creates and checks out `bug/B-NNN-<slug>` from `{{integration_branch}}`, and records `branch` and `base-commit` in the bug's frontmatter. When git refuses, nothing is changed: stop and report the git error (Step 7).
 
 ### Step 5: Diagnosis
 
@@ -76,7 +80,7 @@ Read the result (`review-cycle`, Reading a Role's Result):
 
 - `ESCALATE` or `BLOCKED`: run `review-cycle` from its Step 7 with the Developer's escalation block, as a diagnosis escalation. A `DIAGNOSE` outcome repeats this step; every other outcome goes to Step 6.
 - No Diagnosis Log handoff entry: stop, and report the missing handoff (Step 7).
-- Otherwise: append the entry under `## Diagnosis Log` in the bug file. It is the fix contract. Run `review-cycle` from its Step 2, then go to Step 6.
+- Otherwise: append the entry with `ai-team log <bug-id> diagnosis` (the entry text on stdin, or `--file`). It is the fix contract. Run `review-cycle` from its Step 2, then go to Step 6.
 
 ### Step 6: Act on the Outcome
 

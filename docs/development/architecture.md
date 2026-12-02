@@ -30,6 +30,7 @@ sources/project, sources/root, templates/ ────────────�
   starter are authored once under `cli/src/ai_team/init/sources/`.
   They ship inside the package as they are, and `init` reads them from there: no
   generated copy exists.
+- **Work item bookkeeping decides on frontmatter.** The commands the loops call (`next`, `start --branch`, `log`, `stage`, `review-package`, `plan activate`) read decisions only from frontmatter fields the CLI writes itself, write each file whole and atomically, and skip a file they cannot parse, reporting it as `invalid`. A work item's body is prose the CLI appends to and never decides on, so a badly written item costs that item and never a loop run.
 - **Read at runtime.** `init` and the `new` commands read the sources and the
   artifact templates (`cli/src/ai_team/templates/`) from the installed package.
 - **Self-contained delivery.** What `init` delivers (the artifact templates and

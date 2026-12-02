@@ -38,7 +38,9 @@ Note each task's dependencies, files to touch, acceptance criteria and verificat
 
 ### Step 3: Check Dependencies
 
-Every declared dependency names a real task.
+Run `ai-team validate --plan <spec-or-cr-id> --json` first. It reports the mechanical faults of the plan: a `depends-on` field that is missing, names no real task or forms a cycle; two tasks that touch the same file with no dependency between them; placeholder text; and a task with no verification. Every `error` it returns is a finding of this review; a `warning` names a task whose file list it could not read, which Step 4 then checks by reading.
+Steps 3, 4 and 7 do not repeat those checks: they judge what a command cannot.
+
 Flag a missing dependency wherever a task reads, modifies or relies on files or behaviour another task creates, and every circular dependency.
 
 ### Step 4: Check File Conflicts

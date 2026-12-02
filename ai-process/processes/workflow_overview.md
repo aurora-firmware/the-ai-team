@@ -175,6 +175,8 @@ After Gate 2 passes, the product owner starts the development loop. From that po
 Tasks, bugs, and change-requests live in the local tracker (`ai-team tracker path`), outside version control and outside every branch.
 Their lifecycle state is the frontmatter `status` field; no folder or branch encodes it.
 Every git worktree of the repository resolves the same tracker, so every role reads the same file from any branch.
+Whatever a loop decides on (what to work on next, what a task waits for, where to resume) is a frontmatter field the CLI writes; the body of a work item is prose that no decision is read from.
+A work item file that cannot be read costs that item, never the run: the loop skips it and reports it to the product owner with the blocked items.
 
 1. Developers return Diagnosis Log and Work Log entries to the active loop as part of their handoff.
 2. The active loop appends those entries to the task or bug file in the tracker before review starts.

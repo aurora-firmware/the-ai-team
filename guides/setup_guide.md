@@ -136,6 +136,8 @@ Work then runs in increments. Each increment takes a few small specs to a runnin
 10. **Reconcile the specs** — when the queue is drained, the architect checks that each approved spec the work touched is still true of what was built.
 11. **Release sign-off** — the product owner runs `/status-report`, sees the increment work, merges `dev-agent` into `main` and tags the release (Gate 5). Then the next increment starts.
 
+Set `[test] baseline` in `.ai-team.toml` to the command that runs your whole test suite, so the loops never have to search for it.
+
 After step 4, `/orchestrate S-NNN` runs steps 5 to 10 and the status report in one go. It stops with a summary of the decisions waiting when something needs the product owner.
 
 Tasks you create by hand with `ai-team task new` skip steps 1 to 7: they are `pending` straight away and the loop picks them up.

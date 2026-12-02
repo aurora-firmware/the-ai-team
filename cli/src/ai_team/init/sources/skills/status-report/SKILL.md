@@ -56,7 +56,7 @@ If the command cannot run, collect the same data and present it in the CLI's for
 
 ### Step 1a: State the Release, Phase and Deferred Requirements
 
-Read the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`, in the tag format the project guidance names, default `vX.Y.Z`). Append `Release: <tag, or "none"> — <MVP | Evolution> phase` after the summary: no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase.
+Read `product_version` and `phase` from `ai-team status --json`. Append `Release: <product_version, or "none"> — <MVP | Evolution> phase` after the summary.
 Then list the open deferred requirements: every requirement heading ending in ` (deferred)` in an approved spec, as `<spec ID> <REQ ID> — <intent>`, or `Open deferred requirements: none`.
 
 ### Step 2: Run the Integration Tests
