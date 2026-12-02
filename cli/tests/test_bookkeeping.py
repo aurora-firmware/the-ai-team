@@ -202,6 +202,34 @@ def test_next_bugs_orders_open_bugs_by_severity(project):
     assert (payload["action"], payload["item"]["id"]) == ("claim", "B-002")
 
 
+def test_next_items_resumes_first_then_ranks_bugs_before_tasks(project):
+    _task(project, "T-001", priority="high")
+    _bug(project, "B-001", "open", "high")
+    _bug(project, "B-002", "open", "low")
+
+    payload = _json("next", "items", "--json")
+    assert (payload["action"], payload["kind"], payload["item"]["id"]) == (
+        "claim",
+        "bug",
+        "B-001",
+    )
+
+    _task(project, "T-002", "in-progress", priority="low")
+    payload = _json("next", "items", "--json")
+    assert (payload["action"], payload["kind"], payload["item"]["id"]) == (
+        "resume",
+        "task",
+        "T-002",
+    )
+
+
+def test_next_items_prefers_a_higher_ranked_task_over_a_bug(project):
+    _task(project, "T-001", priority="critical")
+    _bug(project, "B-001", "open", "medium")
+
+    assert _json("next", "items", "--json")["item"]["id"] == "T-001"
+
+
 def test_list_and_status_survive_an_unreadable_file(project):
     _task(project, "T-001")
     bad = project / ".ai-team" / "tracker" / "tasks" / "T-002-bad.md"

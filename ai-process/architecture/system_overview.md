@@ -41,12 +41,12 @@ This document describes the architecture of an AI team — how roles are organiz
 
 ### Process Layer
 
-**Processes:** Development Loop, Bug-Fix Loop, and the Orchestration that chains them with planning and reconciliation.
+**Processes:** the Work Loop over tasks and bugs (run for tasks alone it is the Development Loop, for bugs alone the Bug-Fix Loop), and the Orchestration that chains it with planning and reconciliation.
 **Purpose:** Drive the full Developer → Reviewer loop autonomously across pending tasks and open bugs.
 **Key principle:** The product owner starts the appropriate loop when its queue is ready: the development loop after Gate 2 passes, or the bug-fix loop when open bugs need resolution.
 The loop runs until no work item can run. A work item that needs the product owner is blocked and waits; the loop goes on with the items that do not depend on it. It stops at once only when it cannot go on safely: a failing baseline, a failed git operation, or a role that returns no handoff.
 No product owner input is required between work items.
-The product owner may instead start the orchestration, which runs task breakdown, both loops, spec-truth reconciliation and the status report in turn, and stops only for a product owner decision.
+The product owner may instead start the orchestration, which runs task breakdown, the work loop, spec-truth reconciliation and the status report in turn, and stops only for a product owner decision.
 
 ### Execution Layer
 

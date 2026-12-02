@@ -132,7 +132,7 @@ Work then runs in increments. Each increment takes a few small specs to a runnin
 6. **Break into tasks** — the planner decomposes the spec into atomic tasks, as vertical slices that leave the product running.
 7. **Run Gate 2 preflight** — the architect validates the task plan before development starts.
 8. **Run `/dev-loop`** — autonomously implements, reviews, and integrates each task. Gate 3 code review and Gate 4 integration verification happen inside the loop. When nothing has changed the integration branch since a run that verified it, start the loop with `/dev-loop green` to skip its baseline test run; the Developers then trust that the base is green instead of running the suite before they start. `/bug-loop green` has no baseline run to skip: it tells each bug diagnosis that its base is green, so the diagnosis does not run the full suite to establish it.
-9. **Fix bugs with `/bug-loop`** — when open bugs exist, the loop diagnoses first, then fixes, reviews, and integrates.
+9. **Fix bugs with `/bug-loop`** — when open bugs exist, the loop diagnoses first, then fixes, reviews, and integrates. `/work-loop` does steps 8 and 9 in one run, taking tasks and bugs from one queue.
 10. **Reconcile the specs** — when the queue is drained, the architect checks that each approved spec the work touched is still true of what was built.
 11. **Release sign-off** — the product owner runs `/status-report`, sees the increment work, merges `dev-agent` into `main` and tags the release (Gate 5). Then the next increment starts.
 

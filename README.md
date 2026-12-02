@@ -110,9 +110,10 @@ Every skill except `role-report`, `coding-standards` and `review-cycle`, which o
 | **integrate** | Branch merge with project-discovered verification and task completion |
 | **escalation-review** | Architect analysis for blocked work before product owner escalation |
 | **review-cycle** | The Developer → Reviewer → Architect → integration cycle shared by both loops, including the review-cycle cap and resuming `in-progress` items |
-| **dev-loop** | Autonomous Developer → Reviewer → Integration loop across the pending task queue |
-| **bug-loop** | Autonomous diagnosis-first Developer → Reviewer → Integration loop across the open bug queue |
-| **orchestrate** | Runs an increment from approved work to the Gate 5 sign-off: breakdown, Gate 2, both loops, reconciliation and the status report, stopping where the product owner must decide |
+| **work-loop** | Autonomous Developer → Reviewer → Integration loop across tasks and bugs in one queue, with a diagnosis first for a bug |
+| **dev-loop** | The work loop limited to the pending task queue |
+| **bug-loop** | The work loop limited to the open bug queue |
+| **orchestrate** | Runs an increment from approved work to the Gate 5 sign-off: breakdown, Gate 2, the work loop, reconciliation and the status report, stopping where the product owner must decide |
 | **change-request** | Creates a change request by invoking `ai-team change-request new`, then fills its content |
 | **new-spec** | Creates a specification by invoking `ai-team spec new`, then fills spec content |
 | **new-task** | Creates a task by invoking `ai-team task new`: `planned` during spec breakdown, `pending` otherwise |
@@ -208,7 +209,7 @@ The workflow is:
 3. The Planner breaks it into tasks, kept in the local tracker (`ai-team tracker path`) outside version control.
 4. The Architect validates the task plan at Gate 2.
 5. The product owner starts `/dev-loop`, which implements, reviews and integrates each task. Gate 3 code review and Gate 4 integration run inside the loop.
-6. Bugs are filed in the local tracker, and the product owner starts `/bug-loop` to fix them.
+6. Bugs are filed in the local tracker, and the product owner starts `/bug-loop` to fix them. `/work-loop` works tasks and bugs in one run.
 7. The Architect checks that each approved spec the work touched is still true.
 8. The product owner runs `/status-report`, sees the increment work, merges `dev-agent` into `main` and tags the release at Gate 5. The next increment starts from what they learned.
 

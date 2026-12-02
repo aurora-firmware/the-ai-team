@@ -1,8 +1,8 @@
 ---
 name: orchestrate
-description: Runs an increment from approved work to the Gate 5 release sign-off in one go, chaining task breakdown, Gate 2, the development and bug-fix loops, spec-truth reconciliation and the status report, and stopping only where the product owner must decide. Use only when the product owner asks to orchestrate the increment or to run it through to the sign-off.
+description: Runs an increment from approved work to the Gate 5 release sign-off in one go, chaining task breakdown, Gate 2, the work loop over tasks and bugs, spec-truth reconciliation and the status report, and stopping only where the product owner must decide. Use only when the product owner asks to orchestrate the increment or to run it through to the sign-off.
 argument-hint: "[spec or change-request IDs] [tasks only] — approved specs or change-requests to break down first, and `tasks only` to leave open bugs alone. With no ID, the run starts from the work already in the tracker."
-allowed-tools: Read, Glob, Grep, Bash, Agent, Skill(using-ai-team), Skill(dev-loop), Skill(bug-loop), Skill(status-report)
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Agent, Skill(using-ai-team), Skill(work-loop), Skill(status-report)
 ---
 
 # Orchestrate
@@ -16,7 +16,7 @@ The `using-ai-team` routing table and gate preconditions own what comes next at 
 Argument: `$ARGUMENTS`
 
 - **Optional:** the IDs of approved specs or approved change-requests to break down (`S-012 CR-004`). The run plans them first. S-000 is accepted for the project bootstrap.
-- **Optional:** `tasks only`. The run does not start the bug-fix loop.
+- **Optional:** `tasks only`. The run leaves open bugs alone.
 - Without an ID, the run plans nothing and starts from the tasks and bugs in the tracker.
 
 The request to run this skill is the product owner's request for each loop it starts, and for the status report.
@@ -35,15 +35,14 @@ It is not an approval: Gate 1, a change-request approval, a blocked item's decis
 For each ID, in the order given, follow the routing-table rows for a task breakdown: the Planner runs `spec-breakdown`, the Architect runs the skill each hand-back names, and the Planner is resumed with the Architect's report, until the Planner's final response says the tasks are `pending`.
 A `Result: ESCALATE` or `BLOCKED` with `Next Owner: Product Owner` ends the planning of that ID: note it for the summary and go on with the next ID.
 
-### Step 3: Run the Loops
+### Step 3: Run the Work Loop
 
-1. When a task is `in-progress` or `pending`, invoke `dev-loop`.
-2. Unless the request said `tasks only`: when a bug is `in-progress` or `open`, invoke `bug-loop`.
-3. Repeat 1 and 2 while the last pass completed a task or resolved a bug and work that can run remains.
+When a task is `in-progress` or `pending`, or a bug is `in-progress` or `open`, invoke `work-loop`: with no kind for tasks and bugs together, or with `tasks` when the request said `tasks only`.
+One run works both kinds, and picks up the bugs it files itself.
 
-Pass `green` to every loop after the first that ended without a stop: the loop before it verified the integration branch.
+When Step 4 sends the run back here, pass `green`: the loop before it verified the integration branch.
 A loop that stops because it cannot go on safely ends the run: go to Step 6 with its cause.
-Blocked items do not end the run; their loops have already gone past them.
+Blocked items do not end the run; the loop has already gone past them.
 
 ### Step 4: Reconcile the Specs
 

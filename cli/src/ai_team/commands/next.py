@@ -6,11 +6,11 @@ import typer
 
 from ai_team.commands._shared import artifact_object, project_root
 from ai_team.core.models import parse_bug, parse_task
-from ai_team.core.workitems import load_items, select_next
+from ai_team.core.workitems import PRIORITY_ORDER, load_items, select_next
 from ai_team.render import print_json
 
 NAME = "next"
-app = typer.Typer(help="Pick the next task or bug a loop works on.")
+app = typer.Typer(help="Pick the next work item a loop works on.")
 
 
 def _emit_next(kind: str, as_json: bool) -> None:
@@ -38,6 +38,57 @@ def _emit_next(kind: str, as_json: bool) -> None:
         typer.echo(f"waiting {entry['id']}: {', '.join(entry['waits_for'])}")
     for entry in invalid:
         typer.echo(f"invalid {entry['path']}: {entry['reason']}", err=True)
+
+
+@app.command()
+def items(
+    as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
+) -> None:
+    """Pick the next work item across tasks and bugs: an in-progress one to
+    resume, else the one with the highest priority or severity, a bug before a
+    task of the same rank, then the oldest."""
+    root = project_root()
+    tasks_found, invalid_tasks = load_items(root.tasks, parse_task)
+    bugs_found, invalid_bugs = load_items(root.bugs, parse_bug)
+    task_pick = select_next(tasks_found, kind="task")
+    bug_pick = select_next(bugs_found, kind="bug")
+
+    def rank(pick: tuple, kind: str) -> tuple:
+        item, action, _ = pick
+        if item is None:
+            return (2,)
+        model = item[1]
+        level = model.severity if kind == "bug" else model.priority
+        return (
+            0 if action == "resume" else 1,
+            PRIORITY_ORDER.get(str(level), len(PRIORITY_ORDER)),
+            0 if kind == "bug" else 1,
+            str(model.created or ""),
+        )
+
+    kind, (selected, action, _) = min(
+        (("bug", bug_pick), ("task", task_pick)),
+        key=lambda entry: rank(entry[1], entry[0]),
+    )
+    payload: dict[str, object] = {
+        "action": action,
+        "kind": None if selected is None else kind,
+        "item": None if selected is None else artifact_object(selected[1], selected[0]),
+        "waiting": task_pick[2],
+        "blocked": [
+            str(model.id)
+            for _, model in [*tasks_found, *bugs_found]
+            if model.status == "blocked"
+        ],
+        "invalid": [*invalid_tasks, *invalid_bugs],
+    }
+    if as_json:
+        print_json(payload)
+        return
+    if selected is None:
+        typer.echo("No work item can run.")
+    else:
+        typer.echo(f"{action} {selected[1].id} {selected[0].resolve()}")
 
 
 @app.command()

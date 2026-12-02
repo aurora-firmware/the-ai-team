@@ -25,7 +25,7 @@ $ ai-team [OPTIONS] COMMAND [ARGS]...
 * `init`: Scaffold an AI-team repository.
 * `list`: List tasks, bugs, specs, ADRs, and change...
 * `log`: Append a dated entry to a task or bug file.
-* `next`: Pick the next task or bug a loop works on.
+* `next`: Pick the next work item a loop works on.
 * `plan`: Work on the task plan of a spec or...
 * `report`: Write a Gate 5 progress report.
 * `review-package`: Write the review package of a task or bug...
@@ -441,7 +441,7 @@ $ ai-team log [OPTIONS] ITEM_ID ENTRY COMMAND [ARGS]...
 
 ## `ai-team next`
 
-Pick the next task or bug a loop works on.
+Pick the next work item a loop works on.
 
 **Usage**:
 
@@ -455,8 +455,26 @@ $ ai-team next [OPTIONS] COMMAND [ARGS]...
 
 **Commands**:
 
+* `items`: Pick the next work item across tasks and...
 * `tasks`: Pick the next task: an in-progress one to...
 * `bugs`: Pick the next bug: an in-progress one to...
+
+### `ai-team next items`
+
+Pick the next work item across tasks and bugs: an in-progress one to
+resume, else the one with the highest priority or severity, a bug before a
+task of the same rank, then the oldest.
+
+**Usage**:
+
+```console
+$ ai-team next items [OPTIONS]
+```
+
+**Options**:
+
+* `--json`: Emit JSON output.
+* `--help`: Show this message and exit.
 
 ### `ai-team next tasks`
 

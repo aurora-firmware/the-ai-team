@@ -34,8 +34,8 @@ Project artifact paths start at the project directory, `[project] dir` in `.ai-t
 | Coding Standards | The general coding standards the Developer follows and the Reviewer checks, alongside the project's coding guidelines | Developer, Reviewer | `skills/coding-standards/SKILL.md` |
 | Code Review | Carry out the review checklist (`ai-process/guidelines/review_checklist.md`): review tasks and bug fixes against the Developer's claims and the project's rules, and settle the Developer's answers until both agree on every finding | Reviewer | `skills/code-review/SKILL.md` |
 | Receive Code Review | Answer each open review finding on the task or bug branch: fix it, or show with evidence that it does not hold | Developer | `skills/receive-code-review/SKILL.md` |
-| Review Cycle | Drive one work item through Developer → Reviewer cycles, Architect consultation at the review-cycle cap or on ESCALATE, and integration; resume an `in-progress` item on its existing branch | Development Loop, Bug-Fix Loop | `skills/review-cycle/SKILL.md` |
-| Integrate | Test a reviewed task or bug branch that contains `dev-agent`, merge it, and promote completed work; a failure merges nothing | Development Loop, Bug-Fix Loop | `skills/integrate/SKILL.md` |
+| Review Cycle | Drive one work item through Developer → Reviewer cycles, Architect consultation at the review-cycle cap or on ESCALATE, and integration; resume an `in-progress` item on its existing branch | Work Loop | `skills/review-cycle/SKILL.md` |
+| Integrate | Test a reviewed task or bug branch that contains `dev-agent`, merge it, and promote completed work; a failure merges nothing | Work Loop | `skills/integrate/SKILL.md` |
 | Merge Conflicts | Resolve git merge conflicts while preserving both sides' intent | Developer | `skills/merge-conflicts/SKILL.md` |
 | Escalation Review | Analyse blocked work after role self-recovery and issue guidance or escalate to the product owner | Architect | `skills/escalation-review/SKILL.md` |
 | New Specification | Create a specification document from the standard template | Planner | `skills/new-spec/SKILL.md` |
@@ -48,9 +48,10 @@ Project artifact paths start at the project directory, `[project] dir` in `.ai-t
 
 | Process | Purpose | Started By | Implementation |
 |---|---|---|---|
-| Development Loop | Autonomous task loop that resumes `in-progress` tasks, then works `pending` tasks: Developer → Reviewer → Integration (through Review Cycle) until no task can run; a blocked task waits for the product owner while the loop continues | Product Owner after Gate 2 passes | `skills/dev-loop/SKILL.md` |
+| Work Loop | One autonomous loop over tasks and bugs: resumes `in-progress` items, then takes the next by priority or severity; Developer → Reviewer → Integration through Review Cycle, with a diagnosis first for a bug; a blocked item waits for the product owner while the loop continues | Product Owner, or the Orchestration at their request | `skills/work-loop/SKILL.md` |
+| Development Loop | Autonomous task loop that resumes `in-progress` tasks, then works `pending` tasks: Developer → Reviewer → Integration (through Review Cycle) until no task can run; a blocked task waits for the product owner while the loop continues | Product Owner after Gate 2 passes | `skills/dev-loop/SKILL.md`, the Work Loop limited to tasks |
 | Bug-Fix Loop | Diagnosis-first bug loop that resumes `in-progress` bugs, then works `open` bugs: Debug → implementation → Reviewer → Integrate (through Review Cycle) until no bug can run; a blocked bug waits for the product owner while the loop continues | Product Owner when open bugs need resolution | `skills/bug-loop/SKILL.md` |
-| Orchestration | Run an increment from approved work to the Gate 5 sign-off: task breakdown and Gate 2 for the named specs or change-requests, the development and bug-fix loops, spec-truth reconciliation and the status report; stops with one summary where only the product owner can decide | Product Owner | `skills/orchestrate/SKILL.md` |
+| Orchestration | Run an increment from approved work to the Gate 5 sign-off: task breakdown and Gate 2 for the named specs or change-requests, the work loop, spec-truth reconciliation and the status report; stops with one summary where only the product owner can decide | Product Owner | `skills/orchestrate/SKILL.md` |
 
 ## Gates
 

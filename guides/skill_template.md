@@ -33,7 +33,7 @@ A skill that works for Opus may need more detail for Haiku. If a skill will be i
 Skills fall into three categories. The shape of the `SKILL.md` differs slightly per category.
 
 - **Procedures** — analytical, multi-step work. Have a numbered `Procedure`, `Escalation` section, `Quality Criteria`, and `Common Pitfalls` when the Pitfalls rule leaves rows. Examples: `tdd`, `code-review`, `integrate`, `debug`, `merge-conflicts`, `spec-breakdown-review`, `escalation-review`, `brainstorm`, `spec-breakdown`.
-- **Orchestrators** — autonomous loops that spawn subagents and drive workflows. Have a numbered `Procedure` with explicit `**Spawn the <Role> subagent**` blocks, `Commit Conventions`, `Hard Stops`, and `What This Skill Does NOT Do`; the shared review cycle, with its cycle counter and its reset, comes from `review-cycle`, which the loops call. The `using-ai-team` rule forbids starting one unasked. Examples: `dev-loop`, `bug-loop`, and `orchestrate`, which chains the loops with planning and reconciliation and takes each next step from the `using-ai-team` routing table.
+- **Orchestrators** — autonomous loops that spawn subagents and drive workflows. Have a numbered `Procedure` with explicit `**Spawn the <Role> subagent**` blocks, `Commit Conventions`, `Hard Stops`, and `What This Skill Does NOT Do`; the shared review cycle, with its cycle counter and its reset, comes from `review-cycle`, which the loops call. The `using-ai-team` rule forbids starting one unasked. Examples: `work-loop` (with its thin entry points `dev-loop` and `bug-loop`), and `orchestrate`, which chains the loop with planning and reconciliation and takes each next step from the `using-ai-team` routing table.
 - **Actions** — simple document-creation or single-purpose operations. Short numbered list, usually no escalation section. Examples: `new-spec`, `new-task`, `new-bug`, `new-adr`, `status-report`. Rule skills that agents and other skills preload (`git-conventions`, `coding-standards`, `role-report`, `evidence-before-claims`) use the same short shape.
 
 ## The Separation Rule
@@ -86,7 +86,7 @@ For **procedure skills**:
 
 For **orchestrator skills**, append after `## Procedure`:
 
-- `## Cycle Counter Reset` (only when the skill owns its own review or retry cycles; `review-cycle` owns the loops' counter and its reset, so `dev-loop` and `bug-loop` omit it)
+- `## Cycle Counter Reset` (only when the skill owns its own review or retry cycles; `review-cycle` owns the loop's counter and its reset, so `work-loop` omits it)
 - `## Commit Conventions` (canonical patterns — defer authoritative rules to `git-conventions`)
 - `## Hard Stops (Do Not Continue)`
 - `## What This Skill Does NOT Do`
@@ -180,7 +180,7 @@ Use the exact wording `**Spawn the <Role> subagent** (tier: <cheap | standard | 
 - Specify the expected verdict vocabulary (`PASS / FAIL / ESCALATE`, or the full Output Format block).
 - End with: *"Populate every field of the Output Format block, including `Obstacles Encountered`."*
 
-Example from `review-cycle/SKILL.md`, which `dev-loop` and `bug-loop` call:
+Example from `review-cycle/SKILL.md`, which `work-loop` calls:
 
 ```markdown
 **Spawn the Developer subagent** (tier: standard) with this prompt:
@@ -195,7 +195,7 @@ Example from `review-cycle/SKILL.md`, which `dev-loop` and `bug-loop` call:
 
 ### Shared review cycle
 
-The Developer → Reviewer → Architect → integrate cycle, its review-cycle cap and the resume of an `in-progress` item are owned by the `review-cycle` skill. An orchestrator that drives that cycle (`dev-loop`, `bug-loop`) invokes `review-cycle` instead of restating it, and keeps only what differs for its work item.
+The Developer → Reviewer → Architect → integrate cycle, its review-cycle cap and the resume of an `in-progress` item are owned by the `review-cycle` skill. An orchestrator that drives that cycle (`work-loop`) invokes `review-cycle` instead of restating it.
 
 ### Frontmatter
 
