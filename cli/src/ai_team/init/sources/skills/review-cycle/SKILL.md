@@ -221,7 +221,7 @@ The escalation block is the one the Developer or the Reviewer returned, or the o
 ### Step 8: Product Owner Escalation
 
 1. Block the item: `ai-team task block <id> --reason "<one-line reason>"`, or `ai-team bug block <id> --reason "<one-line reason>"`. The reason lands in the Work Log; there is nothing to commit.
-2. Append the Phase 2 Product Owner Escalation Report the Architect wrote, unchanged, to the work item file under `### Product owner escalation — YYYY-MM-DD` in `## Work Log`.
+2. Append the Phase 2 Product Owner Escalation Report the Architect wrote to the work item file under `### Product owner escalation — YYYY-MM-DD` in `## Work Log`. Leave out the report's own `## Product Owner Escalation Report` title line and write its `###` section headings as `####`: a `## ` line would end the Work Log there. Change nothing else in it.
 3. Return `ESCALATED`.
 
 The item stays `blocked` until the product owner has decided and runs `ai-team task unblock` or `ai-team bug unblock`; the next loop run then resumes it (Step 1).

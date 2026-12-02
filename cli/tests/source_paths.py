@@ -25,5 +25,5 @@ def skill_frontmatter(name: str) -> str:
     return match.group(0)
 
 
-def skill_export_path(name: str) -> Path:
+def skill_source_path(name: str) -> Path:
     return SKILL_SOURCES / name / "SKILL.md"

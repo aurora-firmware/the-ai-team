@@ -233,7 +233,7 @@ A blocked task does not end the run. The loop blocks it, keeps its escalation re
 |---|---|---|
 | Queue empty | All `completed` | The product owner signs off the increment and releases it (Gate 5) |
 | Nothing left that can run | Some tasks `blocked`, and the `pending` tasks that depend on them | The product owner decides each blocked task as the escalation procedure describes, unblocks it (`in-progress`), and restarts the development loop, which resumes it |
-| The base is unsafe | Unchanged | The baseline guard failed, a git operation failed, or a role returned no handoff. The loop stops at once and reports the cause |
+| The loop cannot go on safely | Unchanged | The baseline guard failed, a git operation failed, or a role returned no handoff. The loop stops at once and reports the cause |
 
 ### 5. Release
 
