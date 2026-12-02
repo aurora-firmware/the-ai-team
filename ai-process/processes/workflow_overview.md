@@ -9,8 +9,8 @@ The project's phase — MVP before the `1.0.0` release, Evolution after it — c
 Feature Request (product owner)          Change Request (product owner)
     ↓                                      │
 ┌──────────────────────────┐               │  lighter intake —
-│  PLANNER: Brainstorm     │  ← interactive│  no full brainstorm
-│  Explore ideas           │   exploration │  or Gate 1 needed
+│  PLANNER: Brainstorm     │  ← interactive│  no full brainstorm;
+│  Explore ideas           │   exploration │  its approval is Gate 1
 │  Produce design doc      │               │
 └─────────┬────────────────┘               │
           ↓                                │
@@ -123,7 +123,7 @@ What was asked, answered and decided is kept in a brainstorm record in the local
 **Ends when:** The product owner approves the specification at Gate 1; `new-spec` then sets it to `approved` and commits on the planning branch.
 Because the product owner shaped the spec throughout the dialogue, Gate 1 approval should be quick.
 
-**Lighter path — change-request:** For changes to an existing, already implemented part of the project that do not warrant a full new spec, the product owner starts a change-request (`CR-NNN-<slug>.md` in the local tracker) instead of the full brainstorm flow. Only the product owner starts one: another role that finds approved scope in need of change says so in its report, and the product owner decides. The Planner writes the change-request with the product owner. A change-request records desired changes and possible spec amendments, then produces tasks and amendments as needed. The Planner resolves product-owner-answerable `[TODO]` markers one at a time before the product owner approves the change-request. Once the product owner approves a TODO-free change-request, that approved artifact becomes the authoritative statement of intended scope for Planner-owned consistency fixes and spec amendments. Larger features still use the full brainstorm, Gate 1 approval, and task breakdown path. The CLI command `ai-team change-request new` creates a change-request document from the bundled template.
+**Lighter path — change-request:** For changes to an existing, already implemented part of the project that do not warrant a full new spec, the product owner starts a change-request (`CR-NNN-<slug>.md` in the local tracker) instead of the full brainstorm flow. Only the product owner starts one: another role that finds approved scope in need of change says so in its report, and the product owner decides. The Planner writes the change-request with the product owner. A change-request records desired changes and possible spec amendments, then produces tasks and amendments as needed. The Planner resolves product-owner-answerable `[TODO]` markers before the product owner approves the change-request. That approval is Gate 1 for the change ([one approval rule](quality_gates.md#gate-1-specification-approval)): the approved change-request states the intended scope, and its statement of change is copied into the Amendment Log of each spec it amends, so the approved scope is versioned. Larger features use the full brainstorm. The CLI command `ai-team change-request new` creates a change-request document from the bundled template.
 
 Feature specs follow the authoring contract in `guides/spec_authoring_guide.md`, implemented by the `new-spec` skill.
 A spec states in full only the requirements the coming increment builds; the rest it records as [deferred requirements](product_phases.md#deferred-requirements), each a one-line intent whose detail is TBD.
@@ -375,7 +375,7 @@ Abandoning a spec before Gate 1 means the product owner deletes its planning bra
 
 The gate table, with the transition each gate controls, is in `ai-process/processes/quality_gates.md`.
 
-Change-requests are a lighter intake path that may bypass Gate 1, but they do not bypass intent completion: the Planner resolves product-owner-answerable `[TODO]` markers before approval, the product owner approves the TODO-free request, and the Planner then carries forward only those Architect consistency fixes that preserve the approved intent. Approved change-requests then feed into the existing Feature Architecture, Task Breakdown and Gate 2 flow without adding a new product owner review gate. Full features still go through Brainstorm, Gate 1, Feature Architecture, and Task Breakdown.
+A change-request is a lighter vehicle for the same approval: the product owner approves the TODO-free request at Gate 1, and the Planner then carries forward only the Architect's consistency fixes that keep the approved intent. It then goes through Feature Architecture, Task Breakdown and Gate 2 like a spec.
 
 Each gate's timing, evaluator, pass criteria, and failure handling are defined in `ai-process/processes/quality_gates.md`.
 

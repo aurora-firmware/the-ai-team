@@ -34,7 +34,7 @@ Use the argument as the title when it is the only input. When invoked directly a
 
 3. Resolve the product-owner-answerable `[TODO]` markers in one batch: one numbered question per marker, citing its change-request section, with your recommended answer first. Update the file from the answers and re-scan; ask again only for what the answers left open. Do the same whenever the body is updated later.
 
-4. When the change-request is TODO-free, ask the product owner to approve it as written.
+4. When the change-request is TODO-free, ask the product owner to approve it as written. This approval is Gate 1 for the change.
    - On approval, run `ai-team change-request set-status <id> approved`.
    - On rejection, at this step or later, run `ai-team change-request set-status <id> rejected`, set each `planned` task whose `plan` names it to `cancelled` (`ai-team list tasks --state planned --plan <id>`, then `ai-team task set-status <task-id> cancelled`), ask the product owner whether to delete its planning branch, and stop.
 

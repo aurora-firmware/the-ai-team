@@ -58,7 +58,7 @@ Before the `1.0.0` release the project is in the MVP phase: S-000 marks the use 
 
 
 <p align="center">
-  <img src="docs/images/readme/01_process_overview.svg" alt="Three panels. Spec and planning: feature request, brainstorm to spec, Gate 1 product owner approval, feature architecture, task breakdown, Gate 2 Architect preflight; a change-request skips Gate 1 and is approved by the product owner instead. Development loop: next pending task, Developer, Reviewer at Gate 3 with FAIL looping back, Integration at Gate 4, then the next task. Release sign-off when the queue is empty: spec-truth check, status report, Gate 5, release tag, and feedback into the next increment. Open bugs go to the bug loop, which diagnoses, fixes, reviews and integrates them" width="100%">
+  <img src="docs/images/readme/01_process_overview.svg" alt="Three panels. Spec and planning: feature request, brainstorm to spec, Gate 1 product owner approval, feature architecture, task breakdown, Gate 2 Architect preflight; a change-request is a lighter vehicle whose product owner approval is Gate 1. Development loop: next pending task, Developer, Reviewer at Gate 3 with FAIL looping back, Integration at Gate 4, then the next task. Release sign-off when the queue is empty: spec-truth check, status report, Gate 5, release tag, and feedback into the next increment. Open bugs go to the bug loop, which diagnoses, fixes, reviews and integrates them" width="100%">
 </p>
 
 Inside both loops every task or bug goes through the same review cycle: it is integrated only after the Reviewer passes it.

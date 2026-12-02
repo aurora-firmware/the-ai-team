@@ -294,7 +294,7 @@ def process_overview():
     b.append('<g class="n d3"><rect x="286" y="236" width="118" height="70" rx="10" '
              f'fill="{CARD}" stroke="{GRAY}" stroke-width="1.5" stroke-dasharray="5 4"/>'
              + txt(345, 257, "change-request", "t", fill=BODY)
-             + txt(345, 276, "Product Owner", "s") + txt(345, 294, "approves it", "s") + "</g>")
+             + txt(345, 276, "approval is", "s") + txt(345, 294, "Gate 1", "s") + "</g>")
     b.append(arrow("M345,307 V425 H282", "g", "d5", dashed=True))
     b.append(arrow("M279,573 H425 V203 H507", "g", "d8"))
 

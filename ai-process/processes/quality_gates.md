@@ -21,6 +21,19 @@ Four more checkpoints stop work in the same way and have no number:
 
 ## Gate 1: Specification Approval
 
+**One approval rule.** The product owner approves every change to approved scope, and that approval is Gate 1 whatever carries the change. The vehicles differ in how much is written, never in who approves:
+
+| Vehicle | What the product owner approves at Gate 1 | Consistency review |
+|---|---|---|
+| New feature spec, or S-000 | The TODO-free spec | Before the approval |
+| Amendment that fills or retires a deferred requirement | The amended requirements | Before the approval |
+| Cross-spec amendment | The list of amendments, with the spec whose branch carries them | With that spec |
+| Change-request | The TODO-free change-request: the requirements it adds, changes or retires, and its impact | After the approval; a finding that would change the approved intent comes back to the product owner |
+| "Revise the spec" after an escalation | The revision the product owner decided | Before the amendment merges |
+
+Nothing else changes approved scope. A spec-truth reconciliation amendment records what was built against the approved intent and changes none of it; a task or a bug works inside approved scope.
+The approved text is always versioned: a spec is in the repository, and the statement of change of an approved change-request is copied into the Amendment Log of each spec it amends.
+
 **When:** After the Planner produces a spec — a feature spec from interactive brainstorming (`new-spec`), S-000 from `new-system-overview`, or an amendment that fills or retires a [deferred requirement](product_phases.md#deferred-requirements) — resolves every product-owner-answerable `[TODO]` marker (S-000 keeps none at all), and the Architect's [Architecture Consistency Review](#architecture-consistency-review) of it passes.
 **Evaluator:** Product Owner.
 **Pass criteria:**
