@@ -32,6 +32,7 @@ Before the first action of a request — including a clarifying question, a code
 | An approved spec or change-request needs a task breakdown | `spec-breakdown` (run by the Planner) |
 | The product owner wants to fill or retire a deferred requirement of an approved spec | An amendment on an amendment planning branch (`git-conventions`), written by the Planner with the `new-spec` recipes, then `architecture-consistency-review` and Gate 1, then `spec-breakdown` when it adds requirements |
 | The Planner returns `Next Owner: Architect` | Spawn the Architect with the skill and inputs the Planner's `Next Action` names: `architecture-consistency-review` for a review-ready spec, an approved change-request or an amendment; in `spec-breakdown`, `feature-architecture` at the start of the breakdown and `spec-breakdown-review` (Gate 2) once the tasks are written. Then resume the Planner with the Architect's report |
+| The product owner wants approved work carried through to the release sign-off without starting each step | `orchestrate`, which follows this table step after step and stops where the product owner must decide. Suggest `/orchestrate` when approved work or a ready queue waits; the product owner decides |
 | Pending tasks are ready to implement, or open bugs need fixing | Suggest `/dev-loop` or `/bug-loop`; the product owner decides. A Developer the loop dispatched uses `tdd`, and `debug` before a bug fix |
 | A test fails or code misbehaves outside a loop | `debug` |
 | Completed task or bug work needs review | `code-review` |
@@ -46,7 +47,7 @@ Before the first action of a request — including a clarifying question, a code
 
 A suggestion the product owner declines is not repeated in the same session; continue as before.
 
-`dev-loop` and `bug-loop` start only when the product owner asks for them, and drive each work item through `review-cycle`. Never start either on your own.
+`dev-loop`, `bug-loop` and `orchestrate` start only when the product owner asks for them. Asking for `orchestrate` asks for the loops it runs. The loops drive each work item through `review-cycle`. Never start any of the three on your own.
 
 ### Step 2: Check the Gate Preconditions
 

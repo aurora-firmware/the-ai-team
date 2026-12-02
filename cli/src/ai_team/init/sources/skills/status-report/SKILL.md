@@ -6,7 +6,7 @@ allowed-tools: Read, Glob, Grep, Write, Bash, Skill(git-conventions)
 
 # Status Report
 
-The development and bug-fix loops never invoke this skill; they end with a short run summary.
+The development and bug-fix loops never invoke this skill; they end with a short run summary. `orchestrate` invokes it at the end of a run the product owner asked for.
 
 ## Input Requirements
 

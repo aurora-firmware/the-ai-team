@@ -292,6 +292,21 @@ If the issue cannot be reproduced yet, the bug may still be filed, but the repor
 Whenever `open` bugs exist that need autonomous resolution.
 The development loop and bug-fix loop do not run concurrently.
 
+### Running an increment in one go
+
+The product owner may ask the main session to orchestrate the increment instead of starting each step.
+The orchestration takes the approved specs and change-requests the product owner names, and the work already in the tracker, through every step that needs no product owner decision:
+
+1. Feature Architecture, Task Breakdown and Gate 2 for each named spec or change-request.
+2. The development loop, then the bug-fix loop, repeated while either still completes work. The request to orchestrate is the product owner's request for these loops.
+3. Spec-truth reconciliation, once no task is `pending`, `in-progress` or `blocked`. Follow-up tasks it creates go back to step 2.
+4. The status report for Gate 5.
+
+It changes no rule of those steps, and it approves nothing.
+It stops and hands over one summary of the decisions waiting when only the product owner can release what is left: a blocked work item, an escalation from planning or reconciliation, a loop that cannot go on safely, or the Gate 5 sign-off itself.
+After the decisions the product owner starts it again, and it continues from the state of the tracker.
+Brainstorming, a new spec, a change-request, the system overview and the project bootstrap always start with the product owner.
+
 ## Lifecycle State Machines
 
 In the task and bug tables, a state in backticks is a `status` value in the tracker; a state in plain text (task branch, review pending, …) is a step inside `in-progress`, not a status.
