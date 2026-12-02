@@ -107,7 +107,7 @@ Before handing a task or bug branch off for review, the Developer brings `{{inte
 ## Workspace Hygiene
 
 A dirty working tree must never block a procedure, and no procedure may leave one behind.
-Every procedure that switches branches or merges runs the Hygiene Check — among them `dev-loop`, `bug-loop`, `integrate`, `spec-breakdown`, and every skill that opens a planning branch:
+Every procedure that switches branches or merges runs the Hygiene Check — among them `work-loop`, `integrate`, `spec-breakdown`, and every skill that opens a planning branch:
 
 - **Before:** at startup and before every branch switch.
 - **After:** after every merge, and before reporting the procedure complete or stopped.

@@ -293,10 +293,11 @@ If the issue cannot be reproduced yet, the bug may still be filed, but the repor
 10. On **FAIL** (cycle 1): sends the bug back to the same Developer, who answers every finding on the bug branch: a fix, or evidence that the finding does not hold. The next review checks each answer. On **FAIL** (cycle 2): sends it to a fresh Developer on the most capable model tier.
 11. On **FAIL** (cycle 3) or **ESCALATE**: consults the Architect first. If the Architect cannot resolve it, sets the bug to `blocked` with `ai-team bug block`, the reason and the escalation report, and picks the next bug, the same as a task. Once the product owner has decided, `ai-team bug unblock` sets it back to `in-progress` and the next run resumes it; a deferred bug stays `blocked`.
 
-#### When to start the bug-fix loop
+#### One work loop
 
-Whenever `open` bugs exist that need autonomous resolution.
-The development loop and bug-fix loop do not run concurrently.
+The development loop and the bug-fix loop are one loop over one queue. A task and a bug are both work items; a bug differs only in being diagnosed before it is fixed, and its severity ranks it as a task's priority does.
+Run over both kinds, the loop resumes what is in progress, then takes the item with the highest priority or severity, a bug before a task of the same rank, then the oldest. A bug filed during the run is picked up in the same run, with no second start by the product owner.
+The product owner may still limit a run to tasks (the development loop) or to bugs (the bug-fix loop). Only one loop run is active in a repository at a time.
 
 ### Running an increment in one go
 
@@ -304,7 +305,7 @@ The product owner may ask the main session to orchestrate the increment instead 
 The orchestration takes the approved specs and change-requests the product owner names, and the work already in the tracker, through every step that needs no product owner decision:
 
 1. Feature Architecture, Task Breakdown and Gate 2 for each named spec or change-request.
-2. The development loop, then the bug-fix loop, repeated while either still completes work. The request to orchestrate is the product owner's request for these loops.
+2. The work loop over tasks and bugs together. The request to orchestrate is the product owner's request for this loop.
 3. Spec-truth reconciliation, once no task is `pending`, `in-progress` or `blocked`. Follow-up tasks it creates go back to step 2.
 4. The status report for Gate 5.
 

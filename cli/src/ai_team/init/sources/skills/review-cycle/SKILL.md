@@ -1,13 +1,13 @@
 ---
 name: review-cycle
-description: Shared Developer → Reviewer → Architect → integrate cycle of the development and bug-fix loops, including the review-cycle cap and the resume of an in-progress work item. Use when dev-loop or bug-loop has claimed or resumed a task or bug and drives it through review and integration.
+description: Developer → Reviewer → Architect → integrate cycle of the work loop, including the review-cycle cap and the resume of an in-progress work item. Use when work-loop has claimed or resumed a task or bug and drives it through review and integration.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Agent, Skill(integrate), Skill(new-bug), Skill(git-conventions)
 user-invocable: false
 ---
 
 # Review Cycle
 
-`dev-loop` and `bug-loop` run this cycle in process, for one work item at a time.
+`work-loop` runs this cycle in process, for one work item at a time.
 It ends with one of the outcomes in Step 9, and the loop continues from there.
 
 ## Input Requirements
@@ -17,7 +17,7 @@ The calling loop provides:
 - **Work item:** its ID, its kind (task or bug), and its file `path` from `ai-team show <id> --json`.
 - **Branch:** the work item branch (`task/T-NNN-<slug>` or `bug/B-NNN-<slug>`).
 - **BASE:** the `base-commit` field of the work item's frontmatter (`ai-team show <id> --json`).
-- **Entry point:** Step 1 (resume), Step 2 (after a claim or a diagnosis), or Step 7 (a diagnosis escalation from `bug-loop`).
+- **Entry point:** Step 1 (resume), Step 2 (after a claim or a diagnosis), or Step 7 (a diagnosis escalation).
 - **Loop name:** `Development Loop` or `Bug-Fix Loop`, the Next Owner value the roles return to.
 
 Work item files live in the local tracker, outside version control.
@@ -77,7 +77,7 @@ Agents run one at a time, so the loop usually knows it and tells the Developer, 
 The integration branch is **known green** in this run when:
 
 - whoever started the loop stated that it is green;
-- the `dev-loop` baseline guard passed on it in this run; or
+- the loop's baseline guard passed on it in this run; or
 - `integrate` returned `PASS` into it in this run.
 
 Otherwise the base is **not known green**.

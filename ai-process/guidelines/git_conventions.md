@@ -99,7 +99,7 @@ chore(plan): merge S-004 billing export
 ## Workspace Hygiene
 
 A dirty working tree must never block a procedure, and no procedure may leave one behind.
-Every procedure that switches branches or merges (among them `dev-loop`, `bug-loop`, `integrate`, `spec-breakdown`, and every skill that opens a planning branch) runs the hygiene check:
+Every procedure that switches branches or merges (among them `work-loop`, `integrate`, `spec-breakdown`, and every skill that opens a planning branch) runs the hygiene check:
 
 - **Before** — at startup and before every branch switch.
 - **After** — after every merge, and before reporting the procedure complete or stopped.

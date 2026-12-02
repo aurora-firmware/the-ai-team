@@ -89,7 +89,7 @@ The caller passes it to the product owner unchanged.
 ## Product Owner Escalation Report
 
 Subject: <task or bug ID and tracker path | spec or change-request ID and path | task plan of <spec or change-request ID>>
-Raised by: <dev-loop | bug-loop | feature-architecture | spec-breakdown-review (Gate 2) | architecture-consistency-review>
+Raised by: <work-loop | feature-architecture | spec-breakdown-review (Gate 2) | architecture-consistency-review>
 Date: <YYYY-MM-DD>
 
 ### Original request
