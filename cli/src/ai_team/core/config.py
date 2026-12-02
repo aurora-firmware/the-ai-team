@@ -93,6 +93,12 @@ def marker_release_branch(data: dict) -> str | None:
     return value if is_valid_branch_name(value) else None
 
 
+def baseline_test_command(repo: Path) -> str | None:
+    """Return the ``[test] baseline`` command of the project at *repo*, else None."""
+    value = _table_value(read_marker(repo), "test", "baseline")
+    return value.strip() if isinstance(value, str) and value.strip() else None
+
+
 def integration_branch(repo: Path) -> str:
     """Return the integration branch configured for the project at *repo*."""
     return marker_integration_branch(read_marker(repo)) or DEFAULT_INTEGRATION_BRANCH

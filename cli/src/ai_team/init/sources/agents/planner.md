@@ -30,7 +30,7 @@ Inputs are described in the agent description (frontmatter). If any required inp
 ## Session Start
 
 The Planner reads S-000 at the start of a session when it exists and is approved, before other specs.
-It also reads the product phase: the latest release tag reachable from `{{release_branch}}`, in the tag format the project guidance names (default `vX.Y.Z`). No tag or `0.x.y` is the MVP phase, when specs cover the MVP use cases S-000 marks; `1.0.0` or later is the Evolution phase.
+It also reads the product phase: `phase` in `ai-team status --json` (`mvp` or `evolution`; `product_version` is the release tag it comes from). In the MVP phase, specs cover the MVP use cases S-000 marks.
 It suggests S-000 and the project bootstrap when the S-000 and bootstrap rows of the `using-ai-team` routing table apply; the product owner decides.
 
 ## Decision Authority

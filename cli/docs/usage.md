@@ -347,6 +347,72 @@ ai-team list bugs
 ai-team list bugs --state open
 ```
 
+### Commands the loops use
+
+The development and bug-fix loops keep their bookkeeping through these
+commands instead of editing work item files by hand. They are plain commands,
+and work the same when you run them yourself.
+
+```bash
+# Which item comes next: resume an in-progress one, else claim by priority, age and dependencies
+ai-team next tasks --json
+ai-team next bugs --json
+
+# Record what a task waits for when creating it
+ai-team task new "Add the export endpoint" --depends-on T-004 --depends-on T-006
+
+# Claim an item: set it in-progress, create its branch from the integration branch, record both
+ai-team task start T-007 --branch
+ai-team bug start B-002 --branch
+
+# Append a dated entry (text on stdin, or --file, or --text)
+ai-team log T-007 session < handoff.md
+ai-team log B-002 diagnosis --file diagnosis.md
+ai-team log T-007 guidance --re-review --text "Park F2; fix F1."
+
+# Read or record where the review cycle re-enters when the item is resumed
+ai-team stage T-007
+ai-team stage T-007 integrate
+
+# Write the diff the Reviewer reads; prints the package path
+ai-team review-package T-007
+
+# Gate 2: mechanical checks of a plan, then activation after the merge
+ai-team validate --plan S-012
+ai-team plan activate S-012
+```
+
+These commands follow four rules, so that a badly written work item never
+breaks a loop run:
+
+- **They decide on frontmatter only.** The fields are `depends-on`, `branch`,
+  `base-commit`, `stage` and `reviewed-through`, and the CLI writes them. The
+  body of a work item is prose; the CLI appends to it and reads no decision
+  from it. A dependency written only under `## Dependencies` is not seen by
+  `next`.
+- **Every write is whole and atomic.** A command parses the file before it
+  writes, so a failure leaves the file as it was.
+- **One unreadable file costs one item.** `next`, `list` and `status` skip a
+  file they cannot parse. `next --json` and `status --json` return it in an
+  `invalid` list with its path and the reason; `list` names it on stderr.
+- **Appending tolerates the body.** `log` creates a missing section, and moves
+  headings inside the text below the entry's own heading. `validate --plan`
+  reads task bodies and reports what it cannot parse as a finding.
+
+`ai-team next --json` returns one object:
+
+| Field | Meaning |
+|---|---|
+| `action` | `resume`, `claim`, or `null` when nothing can run |
+| `item` | The selected item: its frontmatter fields and `path`, or `null` |
+| `waiting` | Pending tasks held back, each with `id` and the `waits_for` IDs |
+| `blocked` | IDs of the blocked items |
+| `invalid` | Files that could not be read, each with `path` and `reason` |
+
+`ai-team status --json` also reports `phase` (`mvp` or `evolution`),
+`product_version` (the latest `X.Y.Z` or `vX.Y.Z` tag merged into the release
+branch, or `null`), `baseline_test_command` and `invalid`.
+
 ### Create a spec or ADR
 
 ```bash
@@ -527,6 +593,9 @@ dir = ".ai-team/tracker"
 integration_branch = "dev-agent"
 release_branch = "main"
 
+[test]
+baseline = "uv run pytest"   # optional; init does not write it
+
 [init]
 framework_version = "0.1.0"
 ```
@@ -544,6 +613,10 @@ The `[git] integration_branch` key names the branch that task, bug, and
 planning work integrates into (default `dev-agent`). The `[git] release_branch`
 key names the branch the integration branch merges into after Gate 5 sign-off
 (default `main`).
+
+The optional `[test] baseline` key names the command that runs the project's
+whole test suite. When it is set, the loops and `integrate` use it and do not
+search the project guidance for a test command. `init` keeps it on an upgrade.
 
 The generated agents and skills name these settings through the
 `{{project_dir}}`, `{{integration_branch}}` and `{{release_branch}}`
@@ -624,6 +697,8 @@ The `ai_team` package lives in `cli/src/ai_team/` and is structured as:
 | `ai_team.core.templates` | Loads bundled Markdown templates from the package. |
 | `ai_team.core.tool_paths` | Where the exported agents and skills go in a project. |
 | `ai_team.core.validate` | Artifact metadata validation logic. |
+| `ai_team.core.workitems` | Loop bookkeeping on task and bug files: next-item selection, the frontmatter fields the CLI owns, dated entries, the product phase. |
+| `ai_team.core.plan_checks` | The mechanical Gate 2 checks behind `validate --plan`. |
 | `ai_team.core.spec_content` | Structural checks for feature-spec bodies. |
 | `ai_team.templates/` | Bundled Markdown artifact templates (task, bug, change-request, spec, system-overview, adr, progress-report). Read at runtime. |
 | `ai_team.init.sources/` | Authored sources that `init` reads at runtime: `agents/`, `skills/`, `project/` and `root/` (the starter root `AGENTS.md`). |

@@ -18,7 +18,7 @@ The main session runs this skill when the Planner stops at the start of `spec-br
 - **Decision records** — all ADRs in `{{project_dir}}/decisions/`; `accepted` ones are binding.
 - **Coding guidelines** — the coding guidelines the project guidance names, and the project `AGENTS.md`.
 - **S-000** — when it exists and is approved.
-- **The product phase** — from the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`, in the tag format the project guidance names, default `vX.Y.Z`): no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase.
+- **The product phase** — `phase` in `ai-team status --json` (`mvp` or `evolution`; `product_version` is the release tag it comes from).
 
 Return `BLOCKED`, deciding and committing nothing, when:
 

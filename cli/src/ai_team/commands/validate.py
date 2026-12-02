@@ -6,6 +6,7 @@ import typer
 from rich.table import Table
 
 from ai_team.commands._shared import hint_missing_overview, project_root
+from ai_team.core.plan_checks import validate_plan
 from ai_team.core.validate import validate_project
 from ai_team.render import print_json, print_table
 
@@ -45,6 +46,17 @@ def _render_findings_table(findings: list[dict[str, str]]) -> None:
     print_table(table)
 
 
+def _report(payload: list[dict[str, str]], as_json: bool) -> None:
+    """Print the findings and exit 1 when one of them is an error."""
+    if as_json:
+        print_json(payload)
+    else:
+        _render_findings_table(payload)
+        typer.echo(f"{len(payload)} findings")
+    if any(finding["level"] == "error" for finding in payload):
+        raise typer.Exit(code=1)
+
+
 @app.callback()
 def default(
     all_scopes: bool = typer.Option(
@@ -57,10 +69,19 @@ def default(
     change_requests: bool = typer.Option(
         False, "--change-requests", help="Validate change requests only."
     ),
+    plan: str | None = typer.Option(
+        None,
+        "--plan",
+        help="Check the task plan of this spec or change-request instead: "
+        "dependencies, shared files, placeholder text and verification methods.",
+    ),
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     root = project_root()
     hint_missing_overview(root)
+    if plan is not None:
+        _report([finding.as_dict() for finding in validate_plan(root, plan)], as_json)
+        return
     (
         selected_tasks,
         selected_bugs,
@@ -76,14 +97,4 @@ def default(
         adrs=selected_adrs,
         change_requests=selected_change_requests,
     )
-    payload = [finding.as_dict() for finding in findings]
-
-    if as_json:
-        print_json(payload)
-    else:
-        _render_findings_table(payload)
-        typer.echo(f"{len(payload)} findings")
-
-    has_error = any(finding["level"] == "error" for finding in payload)
-    if has_error:
-        raise typer.Exit(code=1)
+    _report([finding.as_dict() for finding in findings], as_json)

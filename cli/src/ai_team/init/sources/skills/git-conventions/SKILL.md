@@ -141,7 +141,7 @@ When the procedure that parked changes ends, on success or on a stop, check out 
 
 ## Release Tags
 
-Only the product owner tags a release, on `{{release_branch}}`, after the Gate 5 release sign-off. The tag format is the one the project guidance names (default `vX.Y.Z`). The latest release tag reachable from `{{release_branch}}` gives the product version, and the version gives the phase: no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase (`git describe --tags --abbrev=0 {{release_branch}}`).
+Only the product owner tags a release, on `{{release_branch}}`, after the Gate 5 release sign-off. The tag format is `X.Y.Z` or `vX.Y.Z`. The latest release tag reachable from `{{release_branch}}` gives the product version, and the version gives the phase: no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase. `ai-team status --json` reports both, as `product_version` and `phase`.
 No automated role creates, moves or deletes a release tag.
 
 ## Hard Rules

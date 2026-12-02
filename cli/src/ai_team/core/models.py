@@ -105,6 +105,19 @@ def _optional(data: dict, key: str) -> str | None:
     return str(value) if value is not None else None
 
 
+def _id_list(value: object) -> list[str] | None:
+    """Return a ``depends-on`` value as a list of IDs; None when absent or malformed.
+
+    A malformed value never fails the parse: the item then reads as one whose
+    dependencies are not recorded.
+    """
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [str(entry) for entry in value]
+    return None
+
+
 # ---------------------------------------------------------------------------
 # Dataclasses
 # ---------------------------------------------------------------------------
@@ -123,6 +136,8 @@ class Task:
     spec: str | None = None  # Optional reference to a spec slug
     plan: str | None = None  # Optional spec or change-request whose plan introduced it
     blocked_from: str | None = None  # Status before `block`; `unblock` restores it
+    # IDs of the tasks that must be completed first; None when not recorded.
+    depends_on: list[str] | None = None  # YAML key: depends-on
     # Holds the original CommentedMap from parsing so comments survive dump.
     # Excluded from equality and repr so it does not affect model comparisons.
     _source_map: CommentedMap | None = field(default=None, compare=False, repr=False)
@@ -220,6 +235,7 @@ def parse_task(path: Path) -> Task:
         spec=str(data["spec"]) if data.get("spec") is not None else None,
         plan=str(data["plan"]) if data.get("plan") is not None else None,
         blocked_from=_optional(data, "blocked_from"),
+        depends_on=_id_list(data.get("depends-on")),
         _source_map=data,
     )
 
@@ -329,6 +345,7 @@ _TASK_FIELDS: list[tuple[str, str]] = [
     ("spec", "spec"),  # optional — omitted when None
     ("plan", "plan"),  # optional — omitted when None
     ("blocked_from", "blocked_from"),  # optional — omitted when None
+    ("depends-on", "depends_on"),  # optional — omitted when None
 ]
 
 _BUG_FIELDS: list[tuple[str, str]] = [

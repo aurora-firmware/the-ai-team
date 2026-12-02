@@ -15,7 +15,7 @@ Argument: `$ARGUMENTS`
 
 - `project name` — optional; use the argument when it is the only input, otherwise ask the product owner.
 - Whether the project already has specs, ADRs, docs, or code. If it does, also follow **Brownfield adoption** (below).
-- **The product phase.** Read the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`), in the tag format the project guidance names (default `vX.Y.Z`). No tag, or a `0.x.y` tag, means the MVP phase; `1.0.0` or later means the Evolution phase. Only the MVP phase records the MVP scope.
+- **The product phase.** Read `phase` in `ai-team status --json` (`mvp` or `evolution`; `product_version` is the release tag it comes from). Only the MVP phase records the MVP scope.
 
 ## Procedure
 

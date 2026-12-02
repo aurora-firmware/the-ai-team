@@ -21,9 +21,9 @@ Argument: `$ARGUMENTS`
 Tasks live in the local tracker, outside version control; their state is the frontmatter `status`.
 The loop reads and changes it only through the `ai-team` CLI:
 
-- `ai-team list tasks --state in-progress|pending|completed`
+- `ai-team next tasks --json`: the task to work on next
 - `ai-team show <task-id> --json`: the file `path` and the frontmatter fields (`status`, `priority`, `created`, ...) at the top level
-- `ai-team task start <task-id>`; `review-cycle` runs `ai-team task block`
+- `ai-team task start <task-id> --branch`; `review-cycle` runs `ai-team task block`
 
 ## Procedure
 
@@ -42,11 +42,16 @@ The loop reads and changes it only through the `ai-team` CLI:
 An `in-progress` task goes to Step 3, a `pending` task to Step 4.
 Anything else stops the loop with: "Task <task-id> is not a pending or in-progress task. Check the task ID and its current status."
 
-**Without a task argument:**
+**Without a task argument:** run `ai-team next tasks --json` and act on its `action`:
 
-1. **Resume first.** Take the first `in-progress` task (`ai-team list tasks --state in-progress`), and go to Step 3.
-2. **Then pending work.** From `ai-team list tasks --state pending` (`planned` tasks are not in the queue), pick the task with the highest `priority` (critical → high → medium → low), then the oldest `created`, whose dependencies are all `completed`. The dependencies are the task IDs under `## Dependencies` in its file (``- `T-NNN` — reason``, or `- None`). Go to Step 4.
-3. If nothing is left that can run, go to Step 6. When pending tasks remain whose dependencies are not completed, list each with the tasks it waits for in the run summary. A task that depends on a `blocked` task waits with it.
+- `resume` — `item` is an `in-progress` task. Go to Step 3.
+- `claim` — `item` is the `pending` task to start: the highest `priority`, then the oldest, whose `depends-on` tasks are all `completed`. Go to Step 4.
+- `null` — nothing can run. Go to Step 6.
+
+`item` holds the task's frontmatter fields and its file `path`.
+For the run summary keep `waiting` (the pending tasks held back, each with the tasks it waits for; a task that depends on a `blocked` task waits with it) and `invalid` (files the CLI could not read, each with its path and the reason).
+An unreadable file never stops the run: it is skipped, and it goes to the product owner in the summary like a blocked task.
+A `pending` task with no `depends-on` field was created before the field existed: before claiming it, read the task IDs under `## Dependencies` in its file and claim it only when they are all `completed`.
 
 ### Step 3: Resume the Task
 
@@ -55,10 +60,8 @@ Then go to Step 5.
 
 ### Step 4: Claim the Task
 
-1. Run `ai-team task start T-NNN`.
-2. Check out `{{integration_branch}}` and create the task branch from it: `git checkout -b task/T-NNN-<slug>`, with the slug from the task filename.
-3. Record BASE: append `Base commit: <git rev-parse HEAD>` under `## Work Log` in the task file.
-4. Run `review-cycle` from its Step 2. Then go to Step 5.
+1. Run the Workspace Hygiene check, then `ai-team task start T-NNN --branch`. It sets the task `in-progress`, creates and checks out `task/T-NNN-<slug>` from `{{integration_branch}}`, and records `branch` and `base-commit` in the task's frontmatter. When git refuses, nothing is changed: stop and report the git error (Step 6).
+2. Run `review-cycle` from its Step 2. Then go to Step 5.
 
 ### Step 5: Act on the Outcome
 
@@ -77,6 +80,7 @@ With a task argument, go to Step 6 after any outcome.
    - tasks completed this run, with their merge commits;
    - every `blocked` task (`ai-team list tasks --state blocked`), whether this run or an earlier one blocked it, with its one-line reason and the question its escalation report asks the product owner; and the task that stopped the run, with the cause;
    - bugs filed this run;
+   - files the CLI could not read (`invalid`), each with its path and the reason, and pending tasks still waiting, each with the tasks it waits for;
    - changes parked or restored and `.gitignore` patterns added by the hygiene check;
    - the next action: `/bug-loop` for filed bugs; for a blocked task, the product owner's decision and `ai-team task unblock`; when no task is pending, in-progress or blocked, say that the queue is drained: the main session runs completion reconciliation with the Architect for the specs this work touched, then the product owner runs `/status-report` for Gate 5.
 

@@ -96,7 +96,6 @@ Scenarios:
 
 Before returning, sync the branch with `{{integration_branch}}` (`git-conventions`, Syncing a Work Branch) and list the merge commit, if any, in the entry.
 Return the entry to the active loop, which appends it under `## Work Log`.
-The `Base commit:` line the loop wrote there stays as it is; the loop reads it to resume.
 
 ## Inspection and Demonstration Tasks
 

@@ -15,8 +15,8 @@ from ai_team.core.models import (
     parse_spec,
     parse_task,
 )
-from ai_team.core.tracker import iter_items
 from ai_team.core.validate import spec_reference_aliases
+from ai_team.core.workitems import load_items
 from ai_team.render import print_json, print_table
 
 NAME = "list"
@@ -59,8 +59,11 @@ def _collect_by_status(
 ) -> list[dict[str, object]]:
     """Return the JSON object of every work item in *folder* whose status is *state*."""
     objects: list[dict[str, object]] = []
-    for path in iter_items(folder):
-        model = parser(path)
+    items, invalid = load_items(folder, parser)
+    for entry in invalid:
+        # One unreadable file costs one item, never the listing.
+        typer.echo(f"Skipped {entry['path']}: {entry['reason']}", err=True)
+    for path, model in items:
         if state is not None and model.status != state:
             continue
         objects.append(artifact_object(model, path))
