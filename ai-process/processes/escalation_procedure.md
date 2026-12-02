@@ -54,6 +54,7 @@ Question: [Specific question for the Architect]
 - **Who:** The product owner.
 - **How:** A notification is sent with the full context (original task, role's self-recovery attempts, Architect's analysis, and a precise statement of why product owner input is required).
 - **When reached:** Only when a spec change is needed, or the Architect has exhausted its analysis and cannot resolve the issue.
+- **The loop does not wait:** it blocks the work item, records the escalation report in the work item file, and continues with the work items that do not depend on it. The blocked items are the product owner's decision queue.
 - **Outcome:** The product owner chooses one of the following actions:
 
 | Product owner decision | What happens next | Role responsible |

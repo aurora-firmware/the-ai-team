@@ -1,6 +1,6 @@
 ---
 name: dev-loop
-description: Fully autonomous implementation loop that drives tasks through Developer and Reviewer cycles to integration, one task at a time, resuming in-progress tasks before pending ones. Use when Gate 2 has passed and pending or resumable tasks are ready for development. Use only when the product owner asks to run the development loop.
+description: Fully autonomous implementation loop that drives tasks through Developer and Reviewer cycles to integration, one task at a time, resuming in-progress tasks before pending ones, and going on past a task that is blocked for the product owner. Use when Gate 2 has passed and pending or resumable tasks are ready for development. Use only when the product owner asks to run the development loop.
 argument-hint: "[green] [task-id | task-branch] — optional `green` when the integration branch is known green, and an optional single task to process (e.g., green T-012 or task/T-012-my-feature). If no task is given, processes the full queue."
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Agent, Skill(review-cycle), Skill(integrate), Skill(new-bug), Skill(git-conventions)
 ---
@@ -46,7 +46,7 @@ Anything else stops the loop with: "Task <task-id> is not a pending or in-progre
 
 1. **Resume first.** Take the first `in-progress` task (`ai-team list tasks --state in-progress`), and go to Step 3.
 2. **Then pending work.** From `ai-team list tasks --state pending` (`planned` tasks are not in the queue), pick the task with the highest `priority` (critical → high → medium → low), then the oldest `created`, whose dependencies are all `completed`. The dependencies are the task IDs under `## Dependencies` in its file (``- `T-NNN` — reason``, or `- None`). Go to Step 4.
-3. If nothing is left, go to Step 6. When pending tasks remain whose dependencies are not completed, list each with the tasks it waits for in the run summary.
+3. If nothing is left that can run, go to Step 6. When pending tasks remain whose dependencies are not completed, list each with the tasks it waits for in the run summary. A task that depends on a `blocked` task waits with it.
 
 ### Step 3: Resume the Task
 
@@ -65,7 +65,7 @@ Then go to Step 5.
 | Outcome | Next |
 |---|---|
 | `DONE` | Step 2 |
-| `ESCALATED` | Step 6, with the report or escalation block `review-cycle` returned |
+| `ESCALATED` | The task is `blocked` and its file holds the report. Note it for the run summary, then Step 2 |
 | `STOPPED` | Step 6, with the cause |
 
 With a task argument, go to Step 6 after any outcome.
@@ -75,7 +75,7 @@ With a task argument, go to Step 6 after any outcome.
 1. Run the after-point Workspace Hygiene check and restore any changes this run parked.
 2. Return a short run summary in the chat, a few lines and no report file:
    - tasks completed this run, with their merge commits;
-   - tasks blocked or stopped, with the reason;
+   - every task blocked this run, with its one-line reason and the question its escalation report asks the product owner, and the task that stopped the run, with the cause;
    - bugs filed this run;
    - changes parked or restored and `.gitignore` patterns added by the hygiene check;
    - the next action: `/bug-loop` for filed bugs; for a blocked task, the product owner's decision and `ai-team task unblock`; when no task is pending, in-progress or blocked, say that the queue is drained: the main session runs completion reconciliation with the Architect for the specs this work touched, then the product owner runs `/status-report` for Gate 5.
@@ -94,8 +94,10 @@ Task state, Work Logs and Review Verdicts live in the tracker and are never comm
 Every stop goes through Step 6.
 
 - The baseline test guard stops `BLOCKED`.
-- `review-cycle` returns `ESCALATED` or `STOPPED`.
+- `review-cycle` returns `STOPPED`.
 - No pending task has all its dependencies completed, and no task can be resumed.
+
+An `ESCALATED` outcome is not a stop: the task waits `blocked` for the product owner and the loop selects the next task.
 
 ## What This Skill Does NOT Do
 

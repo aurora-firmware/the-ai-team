@@ -57,7 +57,7 @@ Feature Request (product owner)          Change Request (product owner)
 │  │  Repeat for next task ───────────────┘        │   │
 │  └───────────────────────────────────────────────┘   │
 │                                                      │
-│  Stops on: empty queue │ blocked task │ escalation   │
+│  Ends when no task can run; blocked tasks wait       │
 └─────────┬────────────────────────────────────────────┘
           ↓
    ★ GATE 5: Release Sign-off (product owner) ★
@@ -168,7 +168,7 @@ When the Architect passes the task plan at Gate 2, the product owner starts the 
 
 ### 3 & 4. Implementation + Code Review
 
-After Gate 2 passes, the product owner starts the development loop. From that point the loop runs autonomously — no product owner intervention until the queue is empty, a task is blocked, or escalation is required.
+After Gate 2 passes, the product owner starts the development loop. From that point the loop runs autonomously, with no product owner intervention, until no task can run. A task that needs the product owner is blocked and waits for their decision; the loop goes on with the tasks that do not depend on it.
 
 #### Work-item state model
 
@@ -195,7 +195,7 @@ Before claiming the first task, the loop runs the [baseline guard](quality_gates
 6. Reads the verdict (`PASS` / `FAIL` / `ESCALATE`) from the task file.
 7. On **PASS**: runs the integration procedure, which tests the task branch and merges it into `dev-agent`, and sets the task to `completed`. Picks the next task.
 8. On **FAIL** (cycle 1): sends the task back to the same Developer with the reviewer's feedback. On **FAIL** (cycle 2): sends it to a fresh Developer on the most capable model tier, which reads the task file instead of inheriting the failed session.
-9. On **FAIL** (cycle 3) or **ESCALATE**: consults the Architect first. If the Architect rules that the task file must change, it blocks the task and the loop has the Planner amend it in the same run; the Planner unblocks it when it can continue, otherwise the loop stops for the product owner. If the Architect cannot resolve it, sets the task to `blocked` with the reason, and stops for product owner action.
+9. On **FAIL** (cycle 3) or **ESCALATE**: consults the Architect first. If the Architect rules that the task file must change, it blocks the task and the loop has the Planner amend it in the same run; the Planner unblocks it when it can continue, otherwise the task stays `blocked` for the product owner. If the Architect cannot resolve it, sets the task to `blocked` with the reason and the escalation report. Either way the loop then picks the next task that can run.
 
 #### Developer details
 
@@ -227,11 +227,13 @@ Each finding states what is wrong and why, never how to fix it.
 
 #### When the development loop stops
 
+A blocked task does not end the run. The loop blocks it, keeps its escalation report in the task file, and picks the next task whose dependencies are completed. A task that depends on a blocked task waits with it. The run ends when no task can run, and its summary lists every blocked task with its report: that list is the product owner's decision queue.
+
 | Condition | Task state | Action required |
 |---|---|---|
 | Queue empty | All `completed` | The product owner signs off the increment and releases it (Gate 5) |
-| Task blocked | Set to `blocked` | The product owner resolves the blocker, unblocks the task (`in-progress`), and restarts the development loop, which resumes it |
-| Product owner escalation | Set to `blocked` after Architect consultation fails | The product owner decides as the escalation procedure describes, unblocks the task, and restarts the development loop, which resumes it |
+| Nothing left that can run | Some tasks `blocked`, and the `pending` tasks that depend on them | The product owner decides each blocked task as the escalation procedure describes, unblocks it (`in-progress`), and restarts the development loop, which resumes it |
+| The base is unsafe | Unchanged | The baseline guard failed, a git operation failed, or a role returned no handoff. The loop stops at once and reports the cause |
 
 ### 5. Release
 
@@ -283,7 +285,7 @@ If the issue cannot be reproduced yet, the bug may still be filed, but the repor
 8. Assigns the completed fix to the **Reviewer** — waits for a verdict recorded in the bug file.
 9. On **PASS**: runs the integration procedure to merge the bug branch into `dev-agent`, then sets the bug to `resolved` with `ai-team bug resolve`. As for a task, the Developer merges `dev-agent` into the bug branch before handing off.
 10. On **FAIL** (cycle 1): sends the bug back to the same Developer, who answers every finding on the bug branch: a fix, or evidence that the finding does not hold. The next review checks each answer. On **FAIL** (cycle 2): sends it to a fresh Developer on the most capable model tier.
-11. On **FAIL** (cycle 3) or **ESCALATE**: consults the Architect first. If the Architect cannot resolve it, sets the bug to `blocked` with `ai-team bug block` and the reason, and stops for the product owner, the same as a task. Once the product owner has decided, `ai-team bug unblock` sets it back to `in-progress` and the next run resumes it; a deferred bug stays `blocked`.
+11. On **FAIL** (cycle 3) or **ESCALATE**: consults the Architect first. If the Architect cannot resolve it, sets the bug to `blocked` with `ai-team bug block`, the reason and the escalation report, and picks the next bug, the same as a task. Once the product owner has decided, `ai-team bug unblock` sets it back to `in-progress` and the next run resumes it; a deferred bug stays `blocked`.
 
 #### When to start the bug-fix loop
 
