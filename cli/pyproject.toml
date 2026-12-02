@@ -37,7 +37,6 @@ packages = ["src/ai_team"]
 # namespaces so that later tasks can drop files into them without touching
 # pyproject.toml.  We track them via .gitkeep files.
 "src/ai_team/templates/.gitkeep" = "ai_team/templates/.gitkeep"
-"src/ai_team/init/scaffolds/.gitkeep" = "ai_team/init/scaffolds/.gitkeep"
 
 [tool.hatch.build]
 include = [

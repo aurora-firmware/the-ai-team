@@ -35,7 +35,7 @@ Name direct-PR branches `chore/<slug>`, `docs/<slug>` or `fix/<slug>`.
 |---|---|
 | A workflow, standard or convention | Update `ai-process/` first, then the agents and skills that implement it |
 | An agent or skill | Make sure it agrees with `ai-process/`, or revises it in the same change |
-| Bundled init content, or a CLI command or flag | Regenerate the scaffolds or the command reference, as described in [`AGENTS.md`](../../AGENTS.md#build-and-install) |
+| A CLI command, a flag or its help text | Regenerate the command reference, as described in [`AGENTS.md`](../../AGENTS.md#build-and-install) |
 | A rule a README diagram shows | Update and rerun [`generate_diagrams.py`](../images/readme/generate_diagrams.py) |
 | An architecture-affecting decision | Record an ADR with `ai-team adr new` before implementing |
 

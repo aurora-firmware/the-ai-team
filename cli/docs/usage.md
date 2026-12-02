@@ -87,17 +87,13 @@ Clone this repository, then:
 
 ```bash
 cd cli
-python scripts/sync_init_scaffolds.py   # refreshes bundled scaffold snapshots
 uv build
 pipx install --force dist/*.whl
 ```
 
-`sync_init_scaffolds.py` regenerates the bundled scaffolds in
-`cli/src/ai_team/init/scaffolds/` from the package-owned sources in
-`cli/src/ai_team/init/sources/` so that `ai-team init` ships up-to-date
-scaffolds. It never reads the repository's `.claude/` folder, so edit the
-sources and re-run it rather than editing the generated output. Always run it
-before `uv build`.
+The wheel carries the package-owned sources in `cli/src/ai_team/init/sources/`,
+which `ai-team init` writes into a project. The build never reads the
+repository's `.claude/` folder.
 
 ### Verify the install
 
@@ -174,8 +170,8 @@ Warning: these skills or agents are not shipped by this version of ai-team; they
 ### What gets scaffolded
 
 `ai-team init` never copies `ai-process/`. The agents, skills and project skeleton
-come from package-owned snapshots bundled inside the `ai_team.init.scaffolds`
-package; the starter root `AGENTS.md` comes from `ai_team.init.sources.root`.
+come from the package-owned sources bundled under `ai_team.init.sources`
+(`project/`, `agents/`, `skills/`); the starter root `AGENTS.md` comes from its `root/` folder.
 
 `init` always writes `.claude/agents/` and `.claude/skills/`. Running
 `ai-team init .` writes:
@@ -630,8 +626,7 @@ The `ai_team` package lives in `cli/src/ai_team/` and is structured as:
 | `ai_team.core.validate` | Artifact metadata validation logic. |
 | `ai_team.core.spec_content` | Structural checks for feature-spec bodies. |
 | `ai_team.templates/` | Bundled Markdown artifact templates (task, bug, change-request, spec, system-overview, adr, progress-report). Read at runtime. |
-| `ai_team.init.sources/` | Authored sources: `agents/`, `skills/`, `project/` (synced into `scaffolds/`) and `root/` (the starter root `AGENTS.md`, read at runtime). |
-| `ai_team.init.scaffolds/` | Generated, committed snapshots: `scaffolds/{project,agents,skills}/`. |
+| `ai_team.init.sources/` | Authored sources that `init` reads at runtime: `agents/`, `skills/`, `project/` and `root/` (the starter root `AGENTS.md`). |
 | `ai_team.render` | Rich console and JSON output helpers. |
 
 ### How to add a new command
@@ -659,50 +654,32 @@ Run a specific test file:
 uv run pytest tests/test_task_new.py -v
 ```
 
-### How to maintain scaffold sources
+### How to maintain the init sources
 
-The scaffold files shipped inside the package are **package-owned copies**,
-generated from the sources and committed. Any change to a source must be
-reflected in the committed snapshots: `uv run pytest` fails when they differ
-from a fresh sync.
-
-The generator script `scripts/sync_init_scaffolds.py` keeps the snapshots
-in sync. It reads from:
+`ai-team init` writes a project's files straight from the package-owned sources.
+There is no generated copy: edit a source, and the next build ships it.
 
 - `cli/src/ai_team/init/sources/skills/<name>/SKILL.md` — one source file per
-  skill, plus its optional `assets/`, `references/` and `scripts/` folders
-- `cli/src/ai_team/init/sources/agents/*.md` — one source file per agent
-- `cli/src/ai_team/init/sources/project/` — the project skeleton's `AGENTS.md`,
-  and `.gitignore`
+  skill, plus its optional `assets/`, `references/` and `scripts/` folders. A skill
+  folder holds nothing else: `init` exports everything in it, except `__pycache__`
+  and `.DS_Store`. Written to `.claude/skills/`.
+- `cli/src/ai_team/init/sources/agents/*.md` — one source file per agent, written
+  to `.claude/agents/`.
+- `cli/src/ai_team/init/sources/project/` — the project skeleton: `AGENTS.md`,
+  `.gitignore`, and the empty `specs/`, `decisions/` and `docs/` folders.
+- `cli/src/ai_team/init/sources/root/AGENTS.md` — the starter root guidance.
 
-and writes the output into:
-
-- `cli/src/ai_team/init/scaffolds/agents/` — agent definitions for `.claude/agents/`
-- `cli/src/ai_team/init/scaffolds/skills/` — skill definitions for `.claude/skills/`
-- `cli/src/ai_team/init/scaffolds/project/` — project skeleton
-
-The three folders together are `scaffolds/{project,agents,skills}/`.
-
-Run `sync_init_scaffolds.py` whenever one of those sources changes, and commit
-the regenerated scaffolds with the change. The local-build installation steps
-(see `From a local build` above) also run it first; nothing runs it
-automatically.
-
-`sources/root/AGENTS.md` and the artifact templates in `cli/src/ai_team/templates/`
-are not synced: the CLI reads them from the installed package at runtime.
+The artifact templates in `cli/src/ai_team/templates/` are read from the installed
+package in the same way.
 
 `ai-team init` never copies `ai-process/`. The specification layer is
-intentionally excluded from the scaffold — only the implementation layer
-(agents, skills) and the project skeleton are bundled.
+intentionally excluded — only the implementation layer (agents, skills) and the
+project skeleton are bundled.
 
 ### How to build and release
 
-Before building, refresh the bundled scaffold snapshots so `ai-team init` ships
-the latest `.claude/agents/` and `.claude/skills/`:
-
 ```bash
 cd cli
-python scripts/sync_init_scaffolds.py
 uv build
 ```
 
@@ -731,7 +708,7 @@ placeholders if needed.
 the package builds, installs, and initializes correctly:
 
 ```bash
-cd cli && python scripts/sync_init_scaffolds.py && uv build \
+cd cli && uv build \
   && pipx install --force dist/*.whl \
   && d=$(mktemp -d) && ai-team init "$d" --no-interactive \
   && ai-team --version && (cd "$d" && ai-team status) \

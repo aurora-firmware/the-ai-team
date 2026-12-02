@@ -18,8 +18,8 @@ from ai_team.core.config import (
 from ai_team.core.layout import check_level_2, resolve_layout
 from ai_team.core.locator import find_project_root
 
-SCAFFOLDS = Path(__file__).resolve().parents[1] / "src/ai_team/init/scaffolds"
-ROOT_GUIDANCE_SOURCE = SCAFFOLDS.parent / "sources/root/AGENTS.md"
+SCAFFOLDS = Path(__file__).resolve().parents[1] / "src/ai_team/init/sources"
+ROOT_GUIDANCE_SOURCE = SCAFFOLDS / "root/AGENTS.md"
 
 
 def _init(target: Path, *extra: str):

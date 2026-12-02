@@ -82,7 +82,7 @@ For each unit, invoke `new-task` with every input it lists, filled from the plan
 - `status`: `planned`.
 
 The plan adds these rules to the inputs:
-- **Regeneration** — a task regenerates the generated files (scaffolds, docs) its own change affects and lists them in `files-to-touch`. A plan never ends with a separate "regenerate everything" task.
+- **Regeneration** — a task regenerates the generated files its own change affects and lists them in `files-to-touch`. A plan never ends with a separate "regenerate everything" task.
 - **Command reference** — a task that changes a command's arguments, options or help text lists the project's generated command reference, named in its guidance, in `files-to-touch`.
 - **Documentation and tests** — when the spec changes user-facing behavior, commands, templates, guides, or workflow expectations, the documentation and test updates are tasks or acceptance criteria of this plan, not prerequisites. When none are needed, add no placeholder task.
 

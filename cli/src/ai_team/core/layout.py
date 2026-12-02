@@ -14,7 +14,7 @@ from typing import Literal
 
 from ai_team.core.config import is_valid_project_dir
 from ai_team.core.locator import DEFAULT_PROJECT_DIR, ProjectRoot
-from ai_team.core.tool_paths import EXPORT_PATHS
+from ai_team.core.tool_paths import EXPORT_IGNORED_NAMES, EXPORT_PATHS
 from ai_team.core.tracker import is_inside, resolve_tracker_dir
 from ai_team.core.validate import Finding as ArtifactFinding
 from ai_team.core.validate import validate_project
@@ -170,7 +170,7 @@ def _resource_directories(root: Traversable) -> list[Path]:
 
     def walk(node: Traversable, relative: Path) -> None:
         for child in node.iterdir():
-            if child.is_dir():
+            if child.is_dir() and child.name not in EXPORT_IGNORED_NAMES:
                 child_relative = relative / child.name
                 directories.append(child_relative)
                 walk(child, child_relative)
@@ -180,7 +180,7 @@ def _resource_directories(root: Traversable) -> list[Path]:
 
 
 def _expected_directories(contract: LayoutContract) -> list[Path]:
-    scaffold_root = resources.files("ai_team.init").joinpath("scaffolds")
+    scaffold_root = resources.files("ai_team.init").joinpath("sources")
     expected = [contract.project_dir]
     expected.extend(
         contract.project_dir / relative

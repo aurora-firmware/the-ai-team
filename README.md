@@ -124,7 +124,7 @@ Every skill except `role-report`, `coding-standards` and `review-cycle`, which o
 
 The framework exports agent and skill definitions for Claude Code only. They are authored once as Markdown under `cli/src/ai_team/init/sources/` (`agents/*.md` and `skills/<name>/SKILL.md`) and exported by `ai-team init` into the target project's `.claude/agents/` and `.claude/skills/` directories. `init` has no tool option.
 
-The `.claude/` folder at this repository's root is local, git-ignored agent configuration (see [What This Is](#what-this-is)); the CLI and the bundled scaffolds never read from it.
+The `.claude/` folder at this repository's root is local, git-ignored agent configuration (see [What This Is](#what-this-is)); the CLI and the sources it ships never read from it.
 
 ## Using This Framework in Your Project
 
@@ -152,7 +152,6 @@ For a local build from this repository:
 
 ```bash
 cd cli
-python scripts/sync_init_scaffolds.py  # regenerates scaffolds from cli/src/ai_team/init/sources/
 uv build
 pipx install --force dist/*.whl
 ```
@@ -241,8 +240,8 @@ See `guides/setup_guide.md` for the complete file list, AGENTS.md starter templa
 ├── .ai-team/tracker/    Local, git-ignored work-item tracker: tasks, bugs, and change-requests
 │                        (state is each file's status field; see `ai-team tracker path`)
 ├── guides/              Adopter setup and customization guides, and the authoring contracts
-└── cli/                 `ai-team` CLI package and bundled init scaffolds (authoritative agent
-                         and skill sources live under cli/src/ai_team/init/sources/)
+└── cli/                 `ai-team` CLI package (the agent and skill sources that `init`
+                         writes live under cli/src/ai_team/init/sources/)
 ```
 
 
