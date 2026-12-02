@@ -43,7 +43,7 @@ When the product owner invokes it directly, use the argument as the title when i
    Commit every later revision — Architect findings, `[TODO]` answers, the Gate 1 status — on the same planning branch, never on `{{integration_branch}}`.
 
 7. Stop. Return the `id`, the `path`, the planning branch, and the spec's `status`.
-   A `review` spec next goes to the Architect's consistency review and then to the product owner's Gate 1; the caller arranges both.
+   A `review` spec next goes to the Architect's pass and then to the product owner's Gate 1. Return `Next Owner: Architect` with `Next Action`: "`architecture-consistency-review` of <spec path> on <planning branch>, then `feature-architecture` on PASS, in the same session; then resume the Planner with both reports". When resumed, revise the spec on the planning branch for every consistency finding and every Spec finding, commit, and hand back until none is left. Then present the spec for Gate 1.
 
 ### After Gate 1
 
@@ -55,7 +55,7 @@ When the product owner approves, set `status: approved` and commit it on the pla
 
 ## Content-boundary rule (strict)
 
-A specification describes **what the product does**: requirements, interface contracts, and measurable criteria in prose. It does NOT say how the product is built. The project's architecture documents and ADRs own the how, and the Architect decides it after Gate 1; the coding guidelines own how code is written. A spec does NOT contain:
+A specification describes **what the product does**: requirements, interface contracts, and measurable criteria in prose. It does NOT say how the product is built. The project's architecture documents and ADRs own the how, and the Architect decides it in its pass before Gate 1; the coding guidelines own how code is written. A spec does NOT contain:
 - Technology choices — languages, frameworks, libraries, storage engines, internal protocols and formats, hosting and services — even when an ADR has already decided them. State the requirement the technology must meet instead: "settings survive a restart", not "settings are stored in SQLite".
 - Implementation design — internal components and their responsibilities, system diagrams of internals, data models, rejected implementation approaches.
 - Implementation code (function signatures, class layouts, executable snippets that *are* the implementation).

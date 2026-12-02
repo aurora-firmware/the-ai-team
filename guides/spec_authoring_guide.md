@@ -18,7 +18,7 @@ Write so all three can do their job from the spec alone, without guessing what y
 
 > A specification describes what the product does: requirements, interface contracts, and measurable criteria in prose. It does not say how the product is built.
 
-The spec owns the *what*. The project's architecture documents and ADRs own the *how*: technology, protocol stacks, and implementation design. The coding guidelines own how code is written with that stack. The Architect decides the how for a spec after Gate 1, in Feature Architecture; the spec never decides it, even when an ADR has already done so.
+The spec owns the *what*. The project's architecture documents and ADRs own the *how*: technology, protocol stacks, and implementation design. The coding guidelines own how code is written with that stack. The Architect decides the how for a spec in Feature Architecture, in its pass before Gate 1; the spec never decides it, even when an ADR has already done so.
 
 **Belongs in the spec:** the problem, the outcome, the constraints, the interface contracts of the component or feature it covers (the decomposition into components lives in S-000), the settings users configure, the success criteria, the exclusions.
 

@@ -22,7 +22,7 @@ S-000 is accepted as input for the project bootstrap tasks only. Every other inp
 
 ## Procedure
 
-Twice this procedure hands back to its caller for the Architect: at Step 0a and at Step 6.
+This procedure hands back to its caller for the Architect at Step 6, and at Step 0a only when the work has no feature architecture yet.
 Each time, stop and return the `role-report` report with `Result: PASS`, `Next Owner: Architect`, and a `Next Action` that names the Architect's skill, its inputs, and "then resume the Planner at `spec-breakdown` Step <n> with the Architect's report".
 When you are resumed with that report, continue from the step that handed back.
 
@@ -44,16 +44,19 @@ In a brownfield project (one with existing code, specs or documents), plan only 
 If that branch exists, run the before-point Workspace Hygiene check from `git-conventions` and check it out.
 If it does not — the approved spec is already on `{{integration_branch}}`, as S-000 is after Gate 1 — open one as **Opening a Planning Branch** in `git-conventions` describes.
 
-**Change-request amendments.** For a change-request, apply each amendment its Possible Spec Amendments section proposes, on the planning branch: edit the spec, bump its minor `version`, add an Amendment Log row that names the change-request and the REQ/AC identifiers added, changed or retired, and commit (`docs(specs): amend <spec-id> for <cr-id>`). The product owner's approval covered the proposed amendments, not the wording you wrote. Then hand back for the Architect's `architecture-consistency-review` of each amended spec, with the approved change-request's path, and revise on its findings before Step 0a. This adds no product owner gate.
+**Change-request amendments.** For a change-request, apply each amendment its Possible Spec Amendments section proposes, on the planning branch: edit the spec, bump its minor `version`, add an Amendment Log row that names the change-request, quotes its approved statement of the change (the change-request file is in the tracker, outside version control, so the row is the versioned record of what the product owner approved), and lists the REQ/AC identifiers added, changed or retired, and commit (`docs(specs): amend <spec-id> for <cr-id>`). The product owner's approval covered the proposed amendments, not the wording you wrote: write nothing the change-request does not state. Gate 2 (Step 6) checks the written amendments against it, so no separate review follows.
 
-### Step 0a: Feature Architecture
+### Step 0a: Check the Feature Architecture
 
 Skip this step for S-000: its bootstrap tasks write the first architecture documents.
 
-Hand back for the Architect's `feature-architecture` with the approved spec or change-request ID and path and the planning branch `plan/<id>-<slug>`.
+The Architect decided the feature architecture in its pass before Gate 1, and the planning branch carries it: the architecture documents name how this spec or change-request is built.
+When they do, continue to Step 1.
+
+When they do not (work approved before that pass existed, or approved work whose planning branch was opened afresh), hand back for the Architect's `feature-architecture` with the spec or change-request ID and path and the planning branch `plan/<id>-<slug>`.
 When resumed, act on the Architect's `Result`:
-- `PASS` — if the report lists Spec findings, apply each one on the planning branch, restating a technology choice as the requirement the technology must meet: amend a spec and record the change in its Amendment Log, or update a change-request's body in the tracker. Ask the product owner first when the restated requirement would change approved behaviour or the approved change-request intent. Then hand back for the Architect's `architecture-consistency-review` of the amended spec or change-request, and revise on its findings before Step 1. With no Spec findings, continue to Step 1.
-- `BLOCKED` — when the work is S-000, skip this step. Otherwise supply the missing input it names and hand back again; if you cannot, return `Result: BLOCKED` with `Next Owner: Product Owner`, naming the input.
+- `PASS` — continue to Step 1. Spec findings on approved work change approved scope: return `Result: ESCALATE` with `Next Owner: Product Owner`, listing them.
+- `BLOCKED` — supply the missing input it names and hand back again; if you cannot, return `Result: BLOCKED` with `Next Owner: Product Owner`, naming the input.
 - `ESCALATE` — stop. Return `Result: ESCALATE` with `Next Owner: Product Owner`, appending the Architect's Escalation Request and Product Owner Escalation Report unchanged, as `role-report` Step 4 describes.
 
 ### Step 1: Identify Components

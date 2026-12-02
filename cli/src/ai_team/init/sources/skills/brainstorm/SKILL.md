@@ -102,7 +102,7 @@ Describe each approach in one short paragraph:
 - which interfaces and existing behaviour change;
 - key trade-offs: user value, scope, flexibility, fit with existing specs and decisions.
 
-Approaches differ in what the product does, not in how it is built. Do not compare technologies, frameworks, storage, or internal designs; the Architect decides those after Gate 1. When the product owner names a technology that users or external systems do not see, note it as a technology preference for Step 7.
+Approaches differ in what the product does, not in how it is built. Do not compare technologies, frameworks, storage, or internal designs; the Architect decides those in its pass before Gate 1. When the product owner names a technology that users or external systems do not see, note it as a technology preference for Step 7.
 
 Include approaches that seem impractical; they help the product owner say what they do *not* want. These are sketches, not a spec.
 
@@ -156,7 +156,7 @@ When it returns, check that Alternatives Considered records every approach rejec
 ## Output Format
 
 - **Final response:** `new-spec`'s result — the spec `id`, `path`, planning branch, and `status` — and the path of the brainstorm record, or the blocker it reported.
-  The spec then goes to the Architect's consistency review and to Gate 1, which the Planner arranges.
+  The spec then goes to the Architect's pass (consistency review, then feature architecture) and to Gate 1, which the Planner arranges.
 - **At Gate 1**, present the spec as its differences from the record's `## Confirmed summary`: the requirement wording and acceptance scenarios the spec adds, and anything the consistency review changed. The product owner checks the difference, not the whole spec a second time; the full spec stays one link away.
 
 ## Quality Criteria
