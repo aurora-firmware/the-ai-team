@@ -85,7 +85,7 @@ S-000 also decides the MVP scope: it marks each use case `MVP` or `Later` and ea
 
 S-000 describes the system as a whole and is a reference only: it never has a task plan. Solution work comes from feature specs, and the project bootstrap has its own spec; both are checked against S-000.
 
-S-000 has no task plan, so its planning branch does not wait for Gate 2. After Gate 1, the Planner sets S-000 to `approved` and merges its planning branch into `dev-agent` with `--no-ff`.
+S-000 has no task plan. After Gate 1, the Planner sets S-000 to `approved` and commits it.
 For a brownfield S-000, the Planner then lists the overlaps, gaps, and disagreements the draft reported as candidate change-request entries; the product owner decides which side of each disagreement changes and whether to start the change request that brings the existing specs in line with S-000's components.
 
 ### Project bootstrap
@@ -122,14 +122,14 @@ This phase is **interactive**. The Planner does not produce a finished document 
 4. Proposes, with the alternatives, the slice the coming increment builds and what it defers. Asks the product owner to pick a direction (or provide the deciding constraint) and to correct the slice. Stops and waits.
 5. Asks follow-up questions on scope or behaviour if the chosen direction still has gaps. One round maximum.
 6. Presents the chosen approach once, in five sections, and takes the product owner's corrections by section. Their confirmation is the go-ahead to write.
-7. Writes the specification with `new-spec`, which asks any remaining product-owner-answerable `[TODO]` markers as one batch, sets the spec to `review`, commits it on the planning branch, and stops.
-8. The Planner then arranges the Architect's pass: the Architecture Consistency Review and Feature Architecture, one after the other (it hands back to the main session, which spawns the Architect). It revises the spec on the planning branch until the pass has no spec finding left, and presents it to the product owner for Gate 1 as its differences from the summary they confirmed.
+7. Writes the specification with `new-spec`, which asks any remaining product-owner-answerable `[TODO]` markers as one batch, sets the spec to `review`, commits it on `dev-agent`, and stops. A spec binds nothing until it is `approved`.
+8. The Planner then arranges the Architect's pass: the Architecture Consistency Review and Feature Architecture, one after the other (it hands back to the main session, which spawns the Architect). It revises the spec until the pass has no spec finding left, and presents it to the product owner for Gate 1 as its differences from the summary they confirmed.
 
 The Planner asks before it writes: it never drafts a spec from its own assumptions to have it corrected afterwards.
 It stops for the product owner only to gather information or a decision, never to confirm again what was just decided.
 What was asked, answered and decided is kept in a brainstorm record in the local tracker. The spec is written from it, and a brainstorm restarted after a rejected direction starts from the record, not from the discarded discussion.
 
-**Ends when:** The product owner approves the specification at Gate 1; `new-spec` then sets it to `approved` and commits on the planning branch.
+**Ends when:** The product owner approves the specification at Gate 1; `new-spec` then sets it to `approved` and commits.
 Because the product owner shaped the spec throughout the dialogue, Gate 1 approval should be quick.
 
 **Lighter path — change-request:** For changes to an existing, already implemented part of the project that do not warrant a full new spec, the product owner starts a change-request (`CR-NNN-<slug>.md` in the local tracker) instead of the full brainstorm flow. Only the product owner starts one: another role that finds approved scope in need of change says so in its report, and the product owner decides. The Planner writes the change-request with the product owner. A change-request records desired changes and possible spec amendments, then produces tasks and amendments as needed. The Planner resolves product-owner-answerable `[TODO]` markers before the product owner approves the change-request. That approval is Gate 1 for the change ([one approval rule](quality_gates.md#gate-1-specification-approval)): the approved change-request states the intended scope, and its statement of change is copied into the Amendment Log of each spec it amends, so the approved scope is versioned. Larger features use the full brainstorm. The CLI command `ai-team change-request new` creates a change-request document from the bundled template.
@@ -144,7 +144,7 @@ A spec describes what the product does: its behaviour, requirements and interfac
 **Role:** Architect.
 **Procedure:** `feature-architecture`, run by the Architect in the same pass as the Architecture Consistency Review, before Gate 1. The Planner requests the pass once the spec or change-request is TODO-free, and the main session starts it.
 **Input:** The TODO-free spec or change-request, the project's architecture documents, accepted ADRs, and the coding guidelines.
-**Output:** The architecture documents updated on the spec's or change-request's planning branch, and any ADRs committed on the branch that is checked out, or a record that the existing architecture already covers the work.
+**Output:** The architecture documents updated and any ADRs, committed on `dev-agent`, or a record that the existing architecture already covers the work.
 
 The spec says what the product does. The architecture says how it is built: technology, protocol stacks, and implementation design. The coding guidelines say how code is written with that stack.
 This step decides the how for one spec or change-request. The Architect checks whether the existing architecture covers the work. Where it does not, the Architect decides the missing technology and design, records each durable decision as an ADR, and updates the architecture documents. What the Architect finds wrong with the spec (a requirement no design can meet, a technology choice written into it) goes back to the Planner as a spec finding and is fixed before Gate 1, so the product owner approves a spec that can be built as written.
@@ -158,7 +158,7 @@ The project bootstrap writes the first architecture documents (by default `docs/
 **Role:** Planner (structured mode), then Architect (Gate 2 evaluator).
 **Procedure:** Structured task decomposition.
 **Input:** Approved specification (or approved change-request), and the architecture from Feature Architecture.
-**Output:** Set of tasks in the local tracker, created as `planned`, validated by the Architect, and set to `pending` once the planning branch merges.
+**Output:** Set of tasks in the local tracker, created as `planned`, validated by the Architect, and set to `pending` after Gate 2.
 
 The Planner does not start the Architect itself. Once during breakdown it stops and hands back to the main session (the product owner's session) with the Architect as next owner: after it writes the task files, for Gate 2. Feature Architecture was decided before Gate 1; the Planner hands back for it at the start of the breakdown only when approved work has none. The main session starts the Architect with the Planner's inputs, then resumes the Planner with the Architect's result.
 
@@ -331,8 +331,8 @@ In the task and bug tables, a state in backticks is a `status` value in the trac
 
 | State | Owner | Entry condition | Exit condition |
 |---|---|---|---|
-| `planned` | Planner | Task is created during spec breakdown, on behalf of a planning branch | The planning branch merges after Gate 2 (`pending`) or its spec or change-request is abandoned (`cancelled`) |
-| `pending` | Planner, or whoever created the task | The planning branch merged after Gate 2; or the task was created outside a breakdown, or is a follow-up routed by spec-truth reconciliation (ADR-002); both are exempt from Gate 2 | Development loop selects it |
+| `planned` | Planner | Task is created during spec breakdown | Its plan passes Gate 2 (`pending`) or its spec or change-request is abandoned (`cancelled`) |
+| `pending` | Planner, or whoever created the task | Its plan passed Gate 2; or the task was created outside a breakdown, or is a follow-up routed by spec-truth reconciliation (ADR-002); both are exempt from Gate 2 | Development loop selects it |
 | `in-progress` | Development loop | Task is claimed and a task branch is created, or a `blocked` task is unblocked | Reviewer passes, task is blocked, or task is abandoned. A loop that starts with the task `in-progress` resumes it on its existing branch |
 | task branch | Developer | Developer receives assignment | Developer submits for review |
 | review pending | Reviewer | Developer reports completion | PASS, FAIL, or ESCALATE verdict |
@@ -367,19 +367,20 @@ The bug-fix loop records Developer Diagnosis Log and Work Log handoffs in that f
 | State | Owner | Entry condition | Exit condition |
 |---|---|---|---|
 | `pending` | Product Owner, with the Planner writing it | The product owner starts a change-request (`ai-team change-request new`) | The product owner approves the TODO-free request (`approved`) or rejects it (`rejected`) |
-| `approved` | Planner | The product owner approved it (`ai-team change-request set-status <id> approved`) | The product owner rejects it later (`rejected`). Otherwise it stays `approved`, and is done when every task its planning branch created is `completed` or `cancelled` |
+| `approved` | Planner | The product owner approved it (`ai-team change-request set-status <id> approved`) | The product owner rejects it later (`rejected`). Otherwise it stays `approved`, and is done when every task planned from it is `completed` or `cancelled` |
 | `rejected` | Product Owner | The product owner rejected it, before or after approval. Its `planned` tasks are `cancelled`; for tasks already `pending`, started or completed, the product owner decides (cancel, keep, or revert by a new task) | — |
 
 ### Spec Lifecycle
 
 | State | Owner | Entry condition | Exit condition |
 |---|---|---|---|
-| `draft` | Planner | The spec is created on its planning branch (`ai-team spec new`) | It is TODO-free and passes `ai-team validate` (`review`) |
-| `review` | Planner and Architect | The Planner set it to `review` | The Architect's consistency review passed and the product owner approved it at Gate 1 (`approved`) |
-| `approved` | Planner | Gate 1 passed | A later spec replaces it (`superseded`). Amendments, among them filling or retiring a deferred requirement, keep it `approved` and add an Amendment Log row |
+| `draft` | Planner | The spec is created (`ai-team spec new`) and committed on `dev-agent` | It is TODO-free and passes `ai-team validate` (`review`), or the product owner gives it up (`withdrawn`) |
+| `review` | Planner and Architect | The Planner set it to `review` | The Architect's pass has no finding left and the product owner approved it at Gate 1 (`approved`), or the product owner gives it up (`withdrawn`) |
+| `approved` | Planner | Gate 1 passed | A later spec replaces it (`superseded`). Amendments, among them filling or retiring a deferred requirement, keep it `approved` and add an Amendment Log row; an amendment that still waits for approval is marked `amendment: pending` and binds nothing until then |
 | `superseded` | Planner | A later approved spec replaces it; the Planner may move it to `specs/archive/` | — |
+| `withdrawn` | Planner | The product owner gave up a `draft` or `review` spec; the Planner may move it to `specs/archive/` | — |
 
-Abandoning a spec before Gate 1 means the product owner deletes its planning branch; its `planned` tasks are `cancelled`.
+Only an `approved` spec with no pending amendment binds: tasks are planned from it and work is reviewed against it. The spec's status is the gate, and no branch holds planning work back ([What Binds](../guidelines/git_conventions.md#what-binds)).
 
 ### Gate Lifecycle
 
@@ -395,8 +396,7 @@ Full rules and commit format: `ai-process/guidelines/git_conventions.md`.
 
 **Branches:**
 - `main` — product-owner-only, releases: one merge and tag per increment (Gate 5).
-- `dev-agent` — integration target. The integration procedure merges task and bug branches here during the loops. The Planner merges planning branches here after Gate 2 (S-000: after Gate 1, see the git conventions).
-- `plan/S-NNN-short-description` or `plan/CR-NNN-short-description` — planning branch for one spec or change-request. It carries the spec, spec amendments, and the architecture-document updates from its feature architecture, and is merged into `dev-agent` only after Gate 2 passes (S-000: after Gate 1, see the git conventions); its tasks stay `planned` in the tracker until then. A spec amended after its Gate 2 (a stale spec found by spec-truth reconciliation, the "Revise the spec" escalation decision, drift found during development, or filling or retiring a deferred requirement) gets a new amendment planning branch, which merges once the Architect's consistency review passes (and, for a deferred requirement, the product owner's Gate 1 approval), or after Gate 2 when the amendment creates tasks. A reconciliation record with no spec change gets an amendment planning branch that merges as soon as it is committed; reconciliation follow-up tasks need no planning branch.
+- `dev-agent` — integration target, and where planning is recorded. The integration procedure merges task and bug branches here during the loops. The Planner commits specs and spec amendments here, and the Architect commits ADRs and architecture-document updates; what binds is decided by status ([What Binds](../guidelines/git_conventions.md#what-binds)).
 - `task/T-NNN-short-description` — implementation branch for a single task, deleted after successful integration.
 - `bug/B-NNN-short-description` — implementation branch for a single bug, created by the bug-fix loop from `dev-agent`, deleted after successful integration.
 
@@ -406,7 +406,7 @@ Full rules and commit format: `ai-process/guidelines/git_conventions.md`.
 - The integration procedure is the only path for merging task and bug branches into `dev-agent`.
 - Tasks, bugs, and change-requests live in the local tracker, outside version control; no branch holds lifecycle state and no lifecycle change creates a commit.
 - Branches blocked at review stay open on their task branch until the blocker is resolved.
-- Spec and change-request work never lands on `dev-agent` before its task plan passes Gate 2. There are three exceptions: a follow-up task routed by spec-truth reconciliation, which the reconciliation re-run checks instead (ADR-002); S-000, whose own planning branch merges after Gate 1, while only its bootstrap task plan goes through Gate 2; and an amendment planning branch that creates no tasks, which merges after the Architect's consistency review passes (or, when it carries only a reconciliation record, once that record is committed).
+- No loop picks up a task before its plan passes Gate 2: tasks are `planned` until then. The one exception is a follow-up task routed by spec-truth reconciliation, which the reconciliation re-run checks instead (ADR-002).
 - Every orchestrating procedure applies the Workspace Hygiene check from the git conventions before it starts, before every branch switch, after every merge, and before it ends. No procedure leaves untracked files or uncommitted changes behind.
 
 ## Escalation

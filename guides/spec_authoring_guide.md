@@ -224,7 +224,7 @@ Product-owner-answerable `[TODO]` markers must be resolved before Architecture C
 ### Amendment Log
 
 **Recipe:** leave the table empty when the spec is first written. Add rows only after Gate 1 approval, when scope changes. Each row gives the date, what changed and why, and the affected REQ/AC identifiers and tasks; each scope amendment bumps the spec's minor `version` (for example `0.1` → `0.2`). The one exception is a spec-truth reconciliation row from `architecture-consistency-review`, which records a verdict, changes no scope, and does not bump `version`.
-An amendment made after the spec's planning branch merged goes on an [amendment planning branch](../ai-process/guidelines/git_conventions.md#amendment-planning-branch).
+An amendment to an approved spec follows [Amending an Approved Spec](../ai-process/guidelines/git_conventions.md#amending-an-approved-spec), which says when it is marked `Pending:`.
 
 ## The system overview spec (S-000)
 

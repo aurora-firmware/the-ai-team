@@ -21,7 +21,7 @@ FEATURE_SECTIONS = (
     "Open Questions",
     "Amendment Log",
 )
-SPEC_STATUSES = ("draft", "review", "approved", "superseded")
+SPEC_STATUSES = ("draft", "review", "approved", "superseded", "withdrawn")
 Issue = tuple[str, str]
 REQ_HEADING = re.compile(r"REQ-(\d{3}) — \S.*")
 AC_HEADING = re.compile(r"AC-(\d{3})\.([1-9]\d*) — \S.*")
