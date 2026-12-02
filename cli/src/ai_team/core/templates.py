@@ -4,7 +4,14 @@ from importlib.resources import files
 from typing import Literal
 
 TemplateKind = Literal[
-    "task", "bug", "spec", "adr", "report", "change-request", "system-overview"
+    "task",
+    "bug",
+    "spec",
+    "adr",
+    "report",
+    "change-request",
+    "system-overview",
+    "bootstrap",
 ]
 _SUPPORTED_KINDS: tuple[TemplateKind, ...] = (
     "task",
@@ -14,6 +21,7 @@ _SUPPORTED_KINDS: tuple[TemplateKind, ...] = (
     "report",
     "change-request",
     "system-overview",
+    "bootstrap",
 )
 _TEMPLATE_FILES: dict[TemplateKind, str] = {
     "task": "task.md",
@@ -23,6 +31,7 @@ _TEMPLATE_FILES: dict[TemplateKind, str] = {
     "report": "progress-report.md",
     "change-request": "change-request.md",
     "system-overview": "system-overview.md",
+    "bootstrap": "bootstrap.md",
 }
 
 

@@ -98,8 +98,8 @@ Where each S-000 rule lives:
 | S-000 content contract: sections, component definition and checks, groups, Decisions needed, Users scope, S-000 versus spec boundary | `ai-process/guidelines/system_overview_spec.md` |
 | Writing S-000 with the product owner, greenfield or brownfield; completion after Gate 1; brownfield change request; hand-over to the bootstrap | `new-system-overview` skill |
 | Feature spec Purpose names the S-000 component; system-wide structure stays in S-000 | `cli/src/ai_team/templates/spec.md` and the `new-spec` skill |
-| Creating S-000, protecting its ID, accepting bootstrap tasks from S-000, the missing-S-000 hint | `ai-team spec new`, `task new`, `validate` and the hint |
-| Project bootstrap tasks from S-000, including the default `docs/development/` location | `spec-breakdown` skill, Gate 2 in `ai-process/processes/quality_gates.md` |
+| Creating S-000, protecting its ID, creating the bootstrap spec, accepting tasks an earlier version created from S-000, the missing-S-000 hint | `ai-team spec new`, `task new`, `validate` and the hint |
+| The bootstrap spec (a fixed contract), its decision round, and its tasks, including the default `docs/development/` location | `templates/bootstrap.md` and `ai-team spec new --bootstrap`; the `feature-architecture` skill (decision round); the `spec-breakdown` skill |
 | Planner and Architect read S-000 first when it exists | Planner and Architect agent descriptions |
 | Suggesting the overview when S-000 does not exist | `using-ai-team` and `brainstorm` skills |
 | A new or changed spec stays within S-000's components | `architecture-consistency-review` skill |

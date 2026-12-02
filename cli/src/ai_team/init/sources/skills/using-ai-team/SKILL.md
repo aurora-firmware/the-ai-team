@@ -26,7 +26,7 @@ Before the first action of a request — including a clarifying question, a code
 |---|---|
 | A feature request or problem needs a design before anything is built | `brainstorm`, then `new-spec` |
 | `ai-team list specs` shows no `S-000`, or the project is being adopted into the ai-team process | Suggest the system overview (`new-system-overview`) before any feature spec. The product owner decides |
-| S-000 is approved and `ai-team list tasks` shows no task naming S-000 as its source spec | Suggest the project bootstrap: `spec-breakdown` on S-000, which plans only the bootstrap tasks. The product owner decides |
+| S-000 is approved and `ai-team list specs` shows no bootstrap spec (title "Project bootstrap") | Suggest the project bootstrap: `ai-team spec new --bootstrap`, the Architect's pass with its decision round, Gate 1, then `spec-breakdown` like any spec (`new-system-overview`, After Gate 1). The product owner decides |
 | The product owner asks for a change to approved, already implemented scope that does not warrant a full spec | `change-request` |
 | A spec or change-request is TODO-free and waits for approval | The Architect's pass: `architecture-consistency-review`, then `feature-architecture` in the same session. Gate 1 follows it |
 | An ADR was created or changed | `architecture-consistency-review` |

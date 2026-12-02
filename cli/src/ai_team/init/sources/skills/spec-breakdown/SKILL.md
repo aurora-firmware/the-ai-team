@@ -18,7 +18,7 @@ Gate 2 technical readiness is owned by the `spec-breakdown-review` skill.
 - **Existing tasks** — current tasks from `ai-team list tasks --json`, to avoid conflicts or duplication.
 - **Architecture documents** — the documents the project guidance names for architecture and technology, as updated by Step 0a.
 
-S-000 is accepted as input for the project bootstrap tasks only. Every other input is a feature spec or a change-request.
+Every input is a feature spec, the bootstrap spec or a change-request. S-000 is never an input.
 
 ## Procedure
 
@@ -28,27 +28,21 @@ When you are resumed with that report, continue from the step that handed back.
 
 ### Step 0: Check Out the Planning Branch
 
-**S-000.** If the request asks to plan solution work from S-000, refuse before any branch checkout: say that S-000 produces no solution work, create no task, and name the feature specs (listed by `ai-team list specs`) as the input.
-Otherwise plan only the project bootstrap tasks for its development-infrastructure components, created in Step 3 with `spec` and `plan` set to `S-000` and `status: planned`. They produce:
-- the answers to every Decisions needed question not marked `(Later)`, written by default to `docs/development/architecture.md` (high-level design of the solution components) and `docs/development/tech_stack.md` (the answers) at the repository root; when the project's rules say where such documents go, those rules win, and a task records the chosen location in the project guidance;
-- environment configuration (container or environment manager, environment variables and settings) and a remote access check;
-- coding guidelines (by default `docs/development/coding_guidelines.md`);
-- internal documentation placeholders for the remaining documents;
-- project guidance with the common rules and the build, test, lint and run commands;
-- the README project description, written from S-000.
+**S-000.** S-000 is a reference and has no task plan. If the request asks to plan from S-000, refuse before any branch checkout: name the feature specs and the bootstrap spec (listed by `ai-team list specs`) as the input, and for a project with no bootstrap spec point to `new-system-overview`, After Gate 1.
 
-A question marked `(Later)` gets no task: it is answered when a spec first needs it. In the MVP phase the bootstrap also leaves out the infrastructure components S-000 marks `In MVP: no`.
-In a brownfield project (one with existing code, specs or documents), plan only the missing items; the product owner may skip items that already exist.
+**The bootstrap spec.** It is decomposed like any spec, with these additions:
+- Check each requirement against the repository first, and plan no task for one that is already true; state the evidence in the hand-back for Gate 2. In a project with existing code this usually leaves only what is missing.
+- The technology answers are already recorded: the Architect wrote them to the technology and architecture documents in the decision round. No task decides a technology.
+- The tasks produce the environment record and the remote access check, the build and the baseline test command (recorded as `[test] baseline` in `.ai-team.toml`), the coding guidelines (by default `docs/development/coding_guidelines.md`), the documents still missing, the project guidance with the common rules and the build, test, lint and run commands, and the README description written from S-000. When the project's rules say where such documents go, those rules win, and a task records the location in the project guidance.
+- In the MVP phase, leave out the infrastructure components S-000 marks `In MVP: no`.
 
 **Branch.** The breakdown runs on the planning branch of the spec or change-request it decomposes (`plan/<id>-…`), never on `{{integration_branch}}`.
 If that branch exists, run the before-point Workspace Hygiene check from `git-conventions` and check it out.
-If it does not — the approved spec is already on `{{integration_branch}}`, as S-000 is after Gate 1 — open one as **Opening a Planning Branch** in `git-conventions` describes.
+If it does not — the approved spec is already on `{{integration_branch}}` — open one as **Opening a Planning Branch** in `git-conventions` describes.
 
 **Change-request amendments.** For a change-request, apply each amendment its Possible Spec Amendments section proposes, on the planning branch: edit the spec, bump its minor `version`, add an Amendment Log row that names the change-request, quotes its approved statement of the change (the change-request file is in the tracker, outside version control, so the row is the versioned record of what the product owner approved), and lists the REQ/AC identifiers added, changed or retired, and commit (`docs(specs): amend <spec-id> for <cr-id>`). The product owner's approval covered the proposed amendments, not the wording you wrote: write nothing the change-request does not state. Gate 2 (Step 6) checks the written amendments against it, so no separate review follows.
 
 ### Step 0a: Check the Feature Architecture
-
-Skip this step for S-000: its bootstrap tasks write the first architecture documents.
 
 The Architect decided the feature architecture in its pass before Gate 1, and the planning branch carries it: the architecture documents name how this spec or change-request is built.
 When they do, continue to Step 1.

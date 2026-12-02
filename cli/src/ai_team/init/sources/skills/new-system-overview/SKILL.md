@@ -64,7 +64,13 @@ When the product owner explicitly approves S-000 at Gate 1:
 1. Set S-000 to `approved` (the `status` field in its frontmatter) and commit it on the planning branch: `docs(specs): approve S-000`.
 2. Merge the planning branch into `{{integration_branch}}` as **Merging a Planning Branch** in `git-conventions` describes for S-000's own branch.
 3. Brownfield only: list the findings where S-000 won against approved specs, one finding per entry, each with the side the product owner chose, as candidate entries of a change request, and ask the product owner whether to start it with the `change-request` skill; it goes through its own approval. List the findings against accepted ADRs for the Architect (Next Owner: Architect), who amends or supersedes those ADRs.
-4. Suggest the project bootstrap, as the bootstrap row of the `using-ai-team` routing table says; the product owner decides. If they accept, run `spec-breakdown` on S-000, which plans only the bootstrap tasks.
+4. Suggest the project bootstrap, as the bootstrap row of the `using-ai-team` routing table says; the product owner decides. If they accept:
+   1. Open a planning branch (**Opening a Planning Branch** in `git-conventions`), running `ai-team spec new --bootstrap --json` at its step 3. The spec is the framework's fixed bootstrap contract: it has no `[TODO]` and names no technology.
+   2. Adjust it only where the project differs: a requirement that does not apply (for example a project with nothing to build) is settled with the product owner and recorded under Exclusions. Change nothing else.
+   3. Set `status: review`, run `ai-team validate --specs`, and commit: `docs(specs): add <id> project bootstrap`.
+   4. Return `Next Owner: Architect` with `Next Action`: "`architecture-consistency-review` of <spec path> on <planning branch>, then `feature-architecture` on PASS, which runs the bootstrap decision round; then resume the Planner with both reports".
+   5. When resumed with the Architect's `Decisions proposed`, present them to the product owner in one batch together with the bootstrap spec, for one Gate 1 stop: for each decision the product owner picks the proposed answer or the alternative, states a constraint, or leaves it to the Architect. Hand the answers back to the Architect, who records them, then continue with `new-spec`'s **After Gate 1** for the bootstrap spec.
+   S-000 itself never has a task plan.
 
 ## Section contract
 
@@ -89,7 +95,7 @@ S-000 contains no technology choices, interface definitions, configuration, impl
 - **Solution** — the software delivered to the end user that removes the pain points.
 - **Development infrastructure** — everything the project needs to build, check, document and deliver the solution; it is not delivered to the end user. Each infrastructure component also has a **Decisions needed** field: the questions that must be answered before development starts, such as the language and version, how the environment is reproduced, the test harness, the continuous-integration service, and where decisions are recorded. S-000 asks technology questions and never answers them; the answers belong in the project's architecture documents and ADRs, which the project bootstrap writes.
 
-**MVP scope (MVP phase only).** At least one use case is `MVP`; a component is `In MVP: yes`, naming the `MVP` use cases that need it, when any `MVP` use case needs it, otherwise `no`; a decisions-needed question the MVP does not need is marked `(Later)`, and the bootstrap leaves it open. An S-000 written in the Evolution phase has none of these marks.
+**MVP scope (MVP phase only).** At least one use case is `MVP`; a component is `In MVP: yes`, naming the `MVP` use cases that need it, when any `MVP` use case needs it, otherwise `no`; a decisions-needed question the MVP does not need is marked `(Later)`, and the bootstrap's decision round leaves it open. An S-000 written in the Evolution phase has none of these marks.
 
 ## Pre-submission checklist
 

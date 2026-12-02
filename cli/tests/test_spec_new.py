@@ -354,3 +354,43 @@ def test_spec_new_allocates_s_001_when_s_000_is_the_only_spec(monkeypatch, tmp_p
 
     assert result.exit_code == 0
     assert result.stdout.strip() == str(specs / "S-001-feature.md")
+
+
+def test_spec_new_bootstrap_creates_a_review_ready_bootstrap_spec(
+    monkeypatch, tmp_path
+):
+    """`spec new --bootstrap` writes the fixed bootstrap contract, which names no
+    technology and passes validation as a review-ready spec."""
+    from ai_team.cli import app
+
+    _mkdir(tmp_path / "ai-team" / "specs")
+    monkeypatch.chdir(tmp_path)
+
+    result = CliRunner().invoke(
+        app, ["spec", "new", "--bootstrap", "--status", "review"]
+    )
+
+    expected = tmp_path / "ai-team" / "specs" / "S-001-project-bootstrap.md"
+    assert result.exit_code == 0, result.output
+    assert result.stdout.strip() == str(expected)
+    spec = parse_spec(expected)
+    assert (spec.id, spec.title, spec.status) == (
+        "S-001",
+        "Project bootstrap",
+        "review",
+    )
+    assert "[TODO]" not in expected.read_text(encoding="utf-8")
+
+    validated = CliRunner().invoke(app, ["validate", "--specs", "--json"])
+    assert json.loads(validated.stdout) == []
+
+
+def test_spec_new_rejects_overview_with_bootstrap(monkeypatch, tmp_path):
+    from ai_team.cli import app
+
+    _mkdir(tmp_path / "ai-team" / "specs")
+    monkeypatch.chdir(tmp_path)
+
+    result = CliRunner().invoke(app, ["spec", "new", "--overview", "--bootstrap"])
+
+    assert result.exit_code == 2
