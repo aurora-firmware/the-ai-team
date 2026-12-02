@@ -122,7 +122,7 @@ Keep REQ and AC identifiers stable across amendments; never renumber or reuse re
 
 ### Deferred requirements
 
-A spec states in full only what the coming increment builds; the increments and phases are owned by `ai-process/processes/product_phases.md`.
+A spec states in full only what the coming increment builds.
 A requirement the product owner decided to specify later is written as deferred, in Behavioral Requirements or Quality Requirements:
 
 ```markdown

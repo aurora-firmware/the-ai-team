@@ -45,6 +45,11 @@ sources/root, templates/ ──(read at runtime)──┐                      �
   delivered files point to: the verification rules in
   `ai-process/guidelines/verification_methods.md` are carried by the `new-task`
   skill's Verification Methods. Review enforces this; no test checks it (CR-009).
+  Delivered files name a framework rule or a project document in plain words
+  ("the product phase", "the coding guidelines the project guidance names"), never
+  by a path. The default location of the project's documents is stated only where
+  they are created: the bootstrap in the `spec-breakdown` skill and the starter
+  `AGENTS.md`.
 - **One export target.** Claude is the only agent tool the CLI exports to (ADR-003).
 - **CLI layering.** `cli.py` wires the Typer app; `commands/` holds one module per
   command group; `core/` holds the shared logic; the module map is in

@@ -15,7 +15,7 @@ The goal is to arrive at a well-understood, agreed direction *before* writing th
 - **Feature request or problem description** — what needs to be solved and why.
 - **Existing specifications and decisions** — context from `{{project_dir}}/specs/` and `{{project_dir}}/decisions/` to avoid contradictions.
 - **Constraints** — any technical, time, or scope constraints stated by the product owner.
-- **The product phase and S-000** — the phase from the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`, in the tag format the project guidance names, default `vX.Y.Z`): no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase (`ai-process/processes/product_phases.md`). In the MVP phase, read which S-000 use cases are `MVP`.
+- **The product phase and S-000** — the phase from the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`, in the tag format the project guidance names, default `vX.Y.Z`): no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase. In the MVP phase, read which S-000 use cases are `MVP`.
 
 ## Procedure
 

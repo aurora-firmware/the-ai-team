@@ -48,7 +48,7 @@ When no baseline command is discoverable, record a **coverage gap**: report it w
 #### Discovery Order
 
 1. Read the root project guidance that exists, especially `AGENTS.md`, or equivalent instructions given in the session.
-2. Read the project-local docs it references for test, build or verification commands, such as the coding guidelines the guidance names (default `docs/development/coding_guidelines.md`).
+2. Read the project-local docs it references for test, build or verification commands, such as the coding guidelines the guidance names.
 3. Read README files and package or build manifests when the guidance points there or no root guidance exists.
 4. Take the smallest documented automated command that verifies the whole project. Prefer an explicitly documented command over one inferred from dependencies or filenames.
 
