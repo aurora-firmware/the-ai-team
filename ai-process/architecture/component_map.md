@@ -48,8 +48,8 @@ Project artifact paths start at the project directory, `[project] dir` in `.ai-t
 
 | Process | Purpose | Started By | Implementation |
 |---|---|---|---|
-| Development Loop | Autonomous task loop that resumes `in-progress` tasks, then works `pending` tasks: Developer → Reviewer → Integration (through Review Cycle) until the queue is empty, blocked, or escalated | Product Owner after Gate 2 passes | `skills/dev-loop/SKILL.md` |
-| Bug-Fix Loop | Diagnosis-first bug loop that resumes `in-progress` bugs, then works `open` bugs: Debug → implementation → Reviewer → Integrate (through Review Cycle) until the queue is empty or escalated | Product Owner when open bugs need resolution | `skills/bug-loop/SKILL.md` |
+| Development Loop | Autonomous task loop that resumes `in-progress` tasks, then works `pending` tasks: Developer → Reviewer → Integration (through Review Cycle) until no task can run; a blocked task waits for the product owner while the loop continues | Product Owner after Gate 2 passes | `skills/dev-loop/SKILL.md` |
+| Bug-Fix Loop | Diagnosis-first bug loop that resumes `in-progress` bugs, then works `open` bugs: Debug → implementation → Reviewer → Integrate (through Review Cycle) until no bug can run; a blocked bug waits for the product owner while the loop continues | Product Owner when open bugs need resolution | `skills/bug-loop/SKILL.md` |
 
 ## Gates
 

@@ -1,6 +1,6 @@
 ---
 name: bug-loop
-description: Fully autonomous bug-fix loop. Resumes in-progress bugs, then picks open bugs one at a time, creates a dedicated branch from the integration branch, and drives each through diagnosis-first Developer → Reviewer cycles to integration. Stops when the queue is empty or a bug needs the product owner. Use only when the product owner asks to run the bug-fix loop.
+description: Fully autonomous bug-fix loop. Resumes in-progress bugs, then picks open bugs one at a time, creates a dedicated branch from the integration branch, and drives each through diagnosis-first Developer → Reviewer cycles to integration. Goes on past a bug that is blocked for the product owner, and stops when no bug can run. Use only when the product owner asks to run the bug-fix loop.
 argument-hint: "[green] [bug-id ...] — optional `green` when the integration branch is known green, and optional space-separated bug IDs (e.g., green B-001 B-003). If no bug is given, processes the full queue."
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Agent, Skill(review-cycle), Skill(integrate), Skill(new-bug), Skill(git-conventions)
 ---
@@ -83,7 +83,7 @@ Read the result (`review-cycle`, Reading a Role's Result):
 | Outcome | Next |
 |---|---|
 | `DONE` | Step 2 |
-| `ESCALATED` | Step 7, with the report or escalation block `review-cycle` returned |
+| `ESCALATED` | The bug is `blocked` and its file holds the report. Note it for the run summary, then Step 2 |
 | `STOPPED` | Step 7, with the cause |
 
 ### Step 7: Loop Complete
@@ -91,7 +91,7 @@ Read the result (`review-cycle`, Reading a Role's Result):
 1. Run the after-point Workspace Hygiene check and restore any changes this run parked.
 2. Return a short run summary in the chat, a few lines and no report file:
    - bugs resolved this run, with their merge commits;
-   - bugs blocked or stopped, with the reason;
+   - every bug blocked this run, with its one-line reason and the question its escalation report asks the product owner, and the bug that stopped the run, with the cause;
    - changes parked or restored and `.gitignore` patterns added by the hygiene check;
    - the next action: for a blocked bug, the product owner's decision and `ai-team bug unblock`; when no bug is open, in-progress or blocked and no task is pending, in-progress or blocked, say that the queue is drained: the main session runs completion reconciliation with the Architect for the specs this work touched, then the product owner runs `/status-report` for Gate 5.
 
@@ -108,8 +108,10 @@ Bug state, Diagnosis Logs, Work Logs and Review Verdicts live in the tracker and
 
 Every stop goes through Step 7.
 
-- `review-cycle` returns `ESCALATED` or `STOPPED`.
+- `review-cycle` returns `STOPPED`.
 - The Developer returns no Diagnosis Log handoff entry.
+
+An `ESCALATED` outcome is not a stop: the bug waits `blocked` for the product owner and the loop selects the next bug.
 
 ## What This Skill Does NOT Do
 

@@ -207,7 +207,7 @@ The escalation block is the one the Developer or the Reviewer returned, or the o
    > If the item can continue, run `ai-team <task | bug> unblock <id>` and return Next Owner: <loop name>. Otherwise leave it blocked and return `Result: ESCALATE`, Next Owner: Product Owner, with the escalation block.
    > Populate every field of the Output Format block, including `Obstacles Encountered`."
 
-   When the Planner unblocked the item, return `DIAGNOSE` from a diagnosis escalation, otherwise go to Step 2. When it did not, return `ESCALATED` with the Planner's escalation block; the item stays `blocked`.
+   When the Planner unblocked the item, return `DIAGNOSE` from a diagnosis escalation, otherwise go to Step 2. When it did not, append the Planner's escalation block to the work item file under `### Product owner escalation — YYYY-MM-DD` in `## Work Log` and return `ESCALATED`; the item stays `blocked`.
 5. Continue:
    - from a diagnosis escalation: return `DIAGNOSE`;
    - when a finding is upheld or the directive asks for changes on the branch: Step 2;
@@ -221,7 +221,8 @@ The escalation block is the one the Developer or the Reviewer returned, or the o
 ### Step 8: Product Owner Escalation
 
 1. Block the item: `ai-team task block <id> --reason "<one-line reason>"`, or `ai-team bug block <id> --reason "<one-line reason>"`. The reason lands in the Work Log; there is nothing to commit.
-2. Return `ESCALATED` with the Phase 2 Product Owner Escalation Report the Architect wrote, passed on unchanged.
+2. Append the Phase 2 Product Owner Escalation Report the Architect wrote, unchanged, to the work item file under `### Product owner escalation — YYYY-MM-DD` in `## Work Log`.
+3. Return `ESCALATED`.
 
 The item stays `blocked` until the product owner has decided and runs `ai-team task unblock` or `ai-team bug unblock`; the next loop run then resumes it (Step 1).
 An item the product owner defers stays `blocked`.
@@ -234,7 +235,7 @@ Delete the review package unless the outcome is `DIAGNOSE`, and hand the loop on
 |---|---|---|
 | `DONE` | Merged; task `completed` or bug `resolved`; branch deleted | Picks the next item |
 | `DIAGNOSE` | Bug, `in-progress` | Runs its diagnosis step, then Step 2 |
-| `ESCALATED` | `blocked` | Stops with the Phase 2 report, or the Planner's escalation block |
+| `ESCALATED` | `blocked`; its file holds the Phase 2 report or the Planner's escalation block | Notes it for the run summary and picks the next item |
 | `STOPPED` | Unchanged | Stops and reports the cause |
 
 Return `STOPPED` also when a git operation fails, other than a checkout refused on a dirty tree (Workspace Hygiene): report the git error before attempting anything else.
