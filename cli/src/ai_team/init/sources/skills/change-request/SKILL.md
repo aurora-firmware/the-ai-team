@@ -45,9 +45,9 @@ Use the argument as the title when it is the only input. When invoked directly a
 Return the report `role-report` defines, with these values:
 
 - **Result:** `PASS` | `FAIL` | `BLOCKED` | `ESCALATE`.
-- **Next Owner:** `Architect` after approval, for the consistency review; `Product Owner` when a decision or an answer is needed, or after a rejection; `none` once the review has passed and the change-request waits for `spec-breakdown`.
+- **Next Owner:** `Architect` once the change-request is TODO-free, for its pass before the approval, and after a rejection when architecture written for the request must be removed; `Product Owner` when an answer, a decision or the approval is needed; `none` once the change-request is approved and waits for `spec-breakdown`.
 - **Artifacts:** the change-request `id` and `path`.
-- **Summary:** the corrections made to the approved change-request, when there are any.
+- **Summary:** what the Architect's pass changed in the change-request, when it changed anything.
 
 ## Quality Criteria
 

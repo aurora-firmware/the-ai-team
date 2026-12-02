@@ -18,7 +18,7 @@ The calling loop provides:
 - **Branch:** the work item branch (`task/T-NNN-<slug>` or `bug/B-NNN-<slug>`).
 - **BASE:** the `base-commit` field of the work item's frontmatter (`ai-team show <id> --json`).
 - **Entry point:** Step 1 (resume), Step 2 (after a claim or a diagnosis), or Step 7 (a diagnosis escalation).
-- **Loop name:** `Development Loop` or `Bug-Fix Loop`, the Next Owner value the roles return to.
+- **Loop name:** the Next Owner value the roles return to: `Development Loop` for a task, `Bug-Fix Loop` for a bug, whichever loop skill started the run.
 
 Work item files live in the local tracker, outside version control.
 The loop appends its entries with `ai-team log <id> <entry>`, passing the text on stdin or with `--file`:

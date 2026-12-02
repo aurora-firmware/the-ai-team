@@ -18,9 +18,9 @@ from ai_team.core.models import parse_task
 from ai_team.core.validate import Finding, spec_reference_aliases, to_relative_path
 from ai_team.core.workitems import load_items
 
+_PLACEHOLDER_WORDS = re.compile(r"\b(TBD|TODO)\b")
+_INLINE_CODE = re.compile(r"`[^`\n]*`")
 _PLACEHOLDERS = (
-    "TBD",
-    "TODO",
     "implement later",
     "add appropriate error handling",
     "[Task Title]",
@@ -46,6 +46,20 @@ def _section(body: str, heading: str) -> str | None:
         len(lines),
     )
     return "\n".join(lines[start + 1 : end])
+
+
+def _prose(text: str) -> str:
+    """Return *text* without its frontmatter, title, and inline code.
+
+    A task may be about a marker ("Remove the TODO comments", `docs/TODO.md`);
+    only a marker left in the task's own prose is a placeholder.
+    """
+    if text.startswith("---"):
+        close = text.find("\n---", 3)
+        if close != -1:
+            text = text[close + 4 :]
+    lines = [line for line in text.splitlines() if not line.startswith("# ")]
+    return _INLINE_CODE.sub("", "\n".join(lines))
 
 
 def _verification_methods(section: str) -> int:
@@ -89,7 +103,11 @@ def validate_plan(root: ProjectRoot, plan_id: str) -> list[Finding]:
     for entry in invalid:
         add(entry["path"], "frontmatter-invalid", entry["reason"])
     all_ids = {str(task.id) for _, task in items}
-    plan = [(path, task) for path, task in items if task.plan in aliases]
+    plan = [
+        (path, task)
+        for path, task in items
+        if task.plan in aliases and task.status != "cancelled"
+    ]
     if not plan:
         add(str(root.tasks), "plan-empty", f"No task names the plan '{plan_id}'.")
         return findings
@@ -127,6 +145,7 @@ def validate_plan(root: ProjectRoot, plan_id: str) -> list[Finding]:
             continue
 
         found = [text for text in _PLACEHOLDERS if text in body]
+        found += sorted(set(_PLACEHOLDER_WORDS.findall(_prose(body))))
         found += _SIMILAR_TO.findall(body)
         if found:
             add(

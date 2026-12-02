@@ -16,7 +16,7 @@ Four more checkpoints stop work in the same way and have no number:
 |---|---|---|---|
 | [Architecture Consistency Review](#architecture-consistency-review) | A spec, ADR or change-request is created or changed, before its approval takes effect | Architect | Corrections routed to the Planner or the Architect, or escalation |
 | Spec-truth reconciliation ([completion mode](#architecture-consistency-review) of the same review) | The task queue drains, before Gate 5 | Architect | A spec amendment or follow-up tasks; Gate 5 waits for them |
-| [Baseline guard](#development-loop-baseline-guard) | Before the development loop claims its first task | Development loop | The loop does not start |
+| [Baseline guard](#development-loop-baseline-guard) | Before the work loop claims its first item | Work loop | The loop does not start |
 | [MVP exit criteria](#mvp-exit-criteria) | The sign-off of the release tagged `1.0.0` | Product Owner | The release is not tagged `1.0.0` |
 
 ## Gate 1: Specification Approval
@@ -29,9 +29,9 @@ The product owner approves every change to approved scope, and that approval is 
 |---|---|---|
 | New feature spec, or S-000 | The TODO-free spec | Before the approval |
 | Amendment that fills or retires a deferred requirement | The amended requirements | Before the approval |
-| Cross-spec amendment | The list of amendments, with the spec whose branch carries them | With that spec |
+| Cross-spec amendment | The list of pending amendments, with the spec that needs them | With that spec |
 | Change-request | The TODO-free change-request: the requirements it adds, changes or retires, and its impact | Before the approval |
-| "Revise the spec" after an escalation | The revision the product owner decided | Before the amendment merges |
+| "Revise the spec" after an escalation | The revision the product owner decided | Before the amendment is relied on |
 
 Nothing else changes approved scope. A spec-truth reconciliation amendment records what was built against the approved intent and changes none of it; a task or a bug works inside approved scope.
 The approved text is always versioned: a spec is in the repository, and the statement of change of an approved change-request is copied into the Amendment Log of each spec it amends.
@@ -135,7 +135,7 @@ For bug fixes, the Reviewer also verifies:
 - A regression test exists when the defect can be tested automatically, or the Work Log explains why only manual verification is possible.
 - The Fix Verification steps from the bug report were run or a clear reason is recorded.
 
-**Review loop:** Gate 3 is an agreement between Reviewer and Developer, not a one-way verdict. The verdict is FAIL while any finding is open. The Developer answers every finding on the task or bug branch: it changes the code, docs, or claim when the Reviewer is right, or it shows with evidence that the finding does not hold (a misinterpretation, out of the work item's scope, or required by the task, spec, or an ADR). The next review checks each answer, and confirms a fix (status `Fixed (confirmed)`), accepts a justification (status `Accepted`), or keeps the finding open with what the answer does not address. The verdict is PASS only when every finding is confirmed fixed or accepted and the review raised no new one. No finding is carried past the work item: there are no non-blocking findings and no later roll-up.
+**Review loop:** Gate 3 is an agreement between Reviewer and Developer, not a one-way verdict. The verdict is FAIL while any finding is open. The Developer answers every finding on the task or bug branch: it changes the code, docs, or claim when the Reviewer is right, or it shows with evidence that the finding does not hold (a misinterpretation, out of the work item's scope, or required by the task, spec, or an ADR). The next review checks each answer, and confirms a fix (status `Fixed (confirmed)`), accepts a justification (status `Accepted`), or keeps the finding open with what the answer does not address. The verdict is PASS only when every finding is confirmed fixed or accepted and the review raised no new one. The Reviewer carries no finding past the work item: there are no non-blocking findings and no later roll-up. Only the Architect, after the third failed review, may park a finding the two cannot settle, as a filed bug or a recorded deviation ([escalation procedure](escalation_procedure.md)).
 
 **On failure:** The active loop returns the work item to the Developer, who answers the open findings. After the third failed review or any `ESCALATE` verdict, the active loop consults the Architect, who settles findings still in dispute. If the Architect cannot resolve it, the work item is blocked for the product owner and the loop goes on with the next one.
 
@@ -154,7 +154,7 @@ For bug fixes, the Reviewer also verifies:
 
 ## Development Loop Baseline Guard
 
-Before the development loop claims its first task it discovers the documented baseline test command from project-specific guidance. It starts with the root guidance file `AGENTS.md`, then follows clear references to project-local docs, README files, build configuration, or other documented test instructions. If no automated baseline command is documented, or the available guidance is ambiguous, the loop asks the product owner for the intended command or for explicit confirmation that no automated baseline test is available. If a command is present but fails, the loop stops and reports the output; it does not re-run a failing check, and a flaky test is the project's to fix as a bug. When whoever starts the loop states that the integration branch is green, the loop trusts that statement and skips the baseline run. This is an operational startup check, not a numbered quality gate — it is distinct from Gate 4 (integration test suite), which runs before each work item merge.
+Before the work loop claims its first item, a task or a bug, it discovers the documented baseline test command from project-specific guidance. It starts with the root guidance file `AGENTS.md`, then follows clear references to project-local docs, README files, build configuration, or other documented test instructions. If no automated baseline command is documented, or the available guidance is ambiguous, the loop asks the product owner for the intended command or for explicit confirmation that no automated baseline test is available. If a command is present but fails, the loop stops and reports the output; it does not re-run a failing check, and a flaky test is the project's to fix as a bug. When whoever starts the loop states that the integration branch is green, the loop trusts that statement and skips the baseline run. This is an operational startup check, not a numbered quality gate — it is distinct from Gate 4 (integration test suite), which runs before each work item merge.
 
 ## Gate 5: Release Sign-off
 

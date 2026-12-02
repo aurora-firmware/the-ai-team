@@ -377,7 +377,7 @@ ai-team stage T-007 integrate
 # Write the diff the Reviewer reads; prints the package path
 ai-team review-package T-007
 
-# Gate 2: mechanical checks of a plan, then activation after the merge
+# Gate 2: mechanical checks of a plan, then activation
 ai-team validate --plan S-012
 ai-team plan activate S-012
 ```
@@ -393,17 +393,20 @@ breaks a loop run:
 - **Every write is whole and atomic.** A command parses the file before it
   writes, so a failure leaves the file as it was.
 - **One unreadable file costs one item.** `next`, `list` and `status` skip a
-  file they cannot parse. `next --json` and `status --json` return it in an
-  `invalid` list with its path and the reason; `list` names it on stderr.
+  file they cannot parse. `next <kind> --json` and `status --json` return it in an
+  `invalid` list with its path and the reason; `list` and the text form of
+  `status` name it on stderr.
 - **Appending tolerates the body.** `log` creates a missing section, and moves
   headings inside the text below the entry's own heading. `validate --plan`
   reads task bodies and reports what it cannot parse as a finding.
 
-`ai-team next --json` returns one object:
+`ai-team next tasks --json`, `next bugs --json` and `next items --json` (tasks
+and bugs as one queue) return one object:
 
 | Field | Meaning |
 |---|---|
 | `action` | `resume`, `claim`, or `null` when nothing can run |
+| `kind` | With `next items` only: `task` or `bug`, the kind of the selected item |
 | `item` | The selected item: its frontmatter fields and `path`, or `null` |
 | `waiting` | Pending tasks held back, each with `id` and the `waits_for` IDs |
 | `blocked` | IDs of the blocked items |

@@ -18,7 +18,7 @@ Inputs are described in the agent description (frontmatter). If any required inp
 ## Skills
 
 - `brainstorm` — interactive design session with the product owner to explore solution space and produce a specification.
-- `spec-breakdown` — structured decomposition of an approved spec or change-request into task files, handing back for the Architect's feature architecture before and Gate 2 after.
+- `spec-breakdown` — structured decomposition of an approved spec or change-request into task files, handing back for the Architect's Gate 2 once the tasks are written (and for the feature architecture first, only when work approved earlier has none).
 - `new-system-overview` — to write S-000, the system overview, through its greenfield or brownfield path and its **After Gate 1**.
 - `new-spec` — to create specification documents through the CLI-backed spec creation flow, and its **After Gate 1** once the product owner approves.
 - `new-task` — to create task files during plan decomposition, and follow-up tasks routed by spec-truth reconciliation, through the CLI-backed task creation flow.

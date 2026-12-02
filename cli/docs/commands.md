@@ -714,7 +714,7 @@ $ ai-team task new [OPTIONS] TITLE
 * `--assigned-role TEXT`: [default: unassigned]
 * `--spec TEXT`: Source spec or change-request ID.
 * `--plan TEXT`: Spec or change-request ID of the plan that introduces the task.
-* `--status [planned|pending]`: &#x27;planned&#x27; keeps the task out of /dev-loop until its plan merges.  [default: pending]
+* `--status [planned|pending]`: &#x27;planned&#x27; keeps the task out of /dev-loop until its plan passes Gate 2.  [default: pending]
 * `--depends-on TEXT`: ID of a task that must be completed first; repeat for several.
 * `--json`: Emit JSON output.
 * `--help`: Show this message and exit.

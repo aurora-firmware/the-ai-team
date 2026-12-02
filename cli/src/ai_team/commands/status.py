@@ -318,4 +318,6 @@ def default(
     if as_json:
         print_json(payload)
         return
+    for entry in _INVALID:
+        typer.echo(f"Skipped {entry['path']}: {entry['reason']}", err=True)
     console.print(Markdown(_to_markdown(payload)))

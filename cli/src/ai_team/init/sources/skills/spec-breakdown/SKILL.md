@@ -86,9 +86,9 @@ Never invent product behavior during decomposition; unresolved behavior goes bac
 
 ### Step 4: Validate the Plan
 
-- **Coverage:** map every feature-spec REQ and AC that is not deferred to at least one task and its verification; use section-based coverage for change-requests, and the bootstrap scope (Step 0) for S-000.
+- **Coverage:** map every feature-spec REQ and AC that is not deferred to at least one task and its verification; use section-based coverage for change-requests. For the bootstrap spec, a requirement that is already true needs no task (Step 0).
 - **Running product:** when every task is complete, the journeys the specified requirements serve can be demonstrated.
-- **Isolation:** if two tasks modify the same file, add a dependency between them.
+- **Isolation:** if two tasks modify the same file, add a dependency between them, in the `depends-on` frontmatter field (`ai-team task new --depends-on`): the loop reads only that field.
 - **Atomicity:** split any task that cannot be completed in a single agent pass.
 
 ### Step 5: Place Tasks
@@ -124,5 +124,5 @@ This skill raises no escalation of its own. It returns `ESCALATE` only to pass o
 
 - Every task passes `new-task`'s Task Quality Rules.
 - No two tasks modify the same file without an explicit dependency between them.
-- The full set of tasks covers every requirement of the specification that is not deferred (for S-000, its bootstrap scope).
+- The full set of tasks covers every requirement of the specification that is not deferred (for the bootstrap spec, every requirement that is not yet true).
 - The plan is built from vertical slices, and the product runs when it completes.

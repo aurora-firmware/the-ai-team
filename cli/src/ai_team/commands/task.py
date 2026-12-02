@@ -111,7 +111,7 @@ def new_task(
     status: NewTaskStatus = typer.Option(
         "pending",
         "--status",
-        help="'planned' keeps the task out of /dev-loop until its plan merges.",
+        help="'planned' keeps the task out of /dev-loop until its plan passes Gate 2.",
     ),
     depends_on: list[str] | None = typer.Option(
         None,

@@ -131,8 +131,11 @@ def append_entry(
         start = len(lines) - 2
 
     end = len(lines)
+    fenced = False
     for idx in range(start + 1, len(lines)):
-        if lines[idx].startswith("## "):
+        if lines[idx].lstrip().startswith("```"):
+            fenced = not fenced
+        elif not fenced and lines[idx].startswith("## "):
             end = idx
             break
     while end > start + 1 and not lines[end - 1].strip():
