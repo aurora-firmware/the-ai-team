@@ -33,8 +33,8 @@ Use the argument as the title when it is the only input. When invoked directly a
 
 3. Resolve the product-owner-answerable `[TODO]` markers in one batch: one numbered question per marker, citing its change-request section, with your recommended answer first. Update the file from the answers and re-scan; ask again only for what the answers left open. Do the same whenever the body is updated later.
 
-4. When the change-request is TODO-free, stop and return `Next Owner: Architect`, with `Next Action`: "`architecture-consistency-review` of <change-request path>, then `feature-architecture` on PASS, in the same session; then resume the Planner with both reports".
-   When resumed, revise the change-request for every consistency finding and every Spec finding, and hand back until none is left. An `ESCALATE` from the Architect goes to the product owner: return `Result: ESCALATE` with `Next Owner: Product Owner`, appending the Architect's blocks as `role-report` describes.
+4. When the change-request is TODO-free, stop and return `Next Owner: Architect`.
+   When you are called with the Architect's reports, revise the change-request for every consistency finding and every Spec finding, and return it again, until a pass leaves none. An `ESCALATE` from the Architect goes to the product owner: return `Result: ESCALATE` with `Next Owner: Product Owner`, appending the Architect's blocks as `role-report` describes.
 
 5. Ask the product owner to approve the change-request as it now reads. This approval is Gate 1 for the change, and it covers what the Architect's pass changed: list those changes with the request.
    - On approval, run `ai-team change-request set-status <id> approved`. The change-request is ready for `spec-breakdown`, which applies its spec amendments.

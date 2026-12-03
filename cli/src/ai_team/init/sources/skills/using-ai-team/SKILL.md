@@ -22,17 +22,20 @@ If you were dispatched as a subagent with an explicit task and a named skill, sk
 
 Before the first action of a request — including a clarifying question, a code search, or a file edit — find the row below that matches the situation.
 
+This table owns the order of the steps. A role's skill ends with that role's own result and its `Next Owner`; it never tells its caller which skill comes next, and no role starts another role.
+
 | Situation | Skill to invoke first |
 |---|---|
 | A feature request or problem needs a design before anything is built | `brainstorm`, then `new-spec` |
 | `ai-team list specs` shows no `S-000`, or the project is being adopted into the ai-team process | Suggest the system overview (`new-system-overview`) before any feature spec. The product owner decides |
 | S-000 is approved and `ai-team list specs` shows no bootstrap spec (title "Project bootstrap") | Suggest the project bootstrap: `ai-team spec new --bootstrap`, the Architect's pass with its decision round, Gate 1, then `spec-breakdown` like any spec (`new-system-overview`, After Gate 1). The product owner decides |
 | The product owner asks for a change to approved, already implemented scope that does not warrant a full spec | `change-request` |
-| A spec or change-request is TODO-free and waits for approval | The Architect's pass: `architecture-consistency-review`, then `feature-architecture` in the same session. Gate 1 follows it |
+| The Planner returns a TODO-free spec, change-request or amendment (`Next Owner: Architect`) | Spawn the Architect for its pass: `architecture-consistency-review`, then `feature-architecture` in the same session. Give both reports to the Planner, who revises for every finding, and repeat the pass until none is left. Gate 1 follows it |
 | An ADR was created or changed | `architecture-consistency-review` |
 | An approved spec or change-request needs a task breakdown | `spec-breakdown` (run by the Planner) |
 | The product owner wants to fill or retire a deferred requirement of an approved spec | An amendment marked pending (**Amending an Approved Spec** in `git-conventions`), written by the Planner with the `new-spec` recipes, then the Architect's pass and Gate 1, then `spec-breakdown` when it adds requirements |
-| The Planner returns `Next Owner: Architect` | Spawn the Architect with the skill and inputs the Planner's `Next Action` names: the Architect's pass for a TODO-free spec, change-request or amendment; in `spec-breakdown`, `spec-breakdown-review` (Gate 2) once the tasks are written. Then resume the Planner with the Architect's report |
+| The Planner returns the planned tasks of a breakdown (`Next Owner: Architect`) | Spawn the Architect with `spec-breakdown-review` (Gate 2), giving it the ID and path of the approved work and each task as `<task-id>: <absolute path>`. On `FAIL`, give the report to the Planner, who corrects the tasks, and run Gate 2 again; for an architecture gap the Architect runs `feature-architecture` first. On `PASS`, run `ai-team plan activate <id>`: the tasks become `pending`. `ESCALATE` goes to the product owner |
+| `spec-breakdown` returns `BLOCKED` because the work has no feature architecture | Spawn the Architect with `feature-architecture`, then start `spec-breakdown` again. A Spec finding on approved work changes approved scope: it goes to the product owner |
 | The product owner wants approved work carried through to the release sign-off without starting each step | `orchestrate`, which follows this table step after step and stops where the product owner must decide. Suggest `/orchestrate` when approved work or a ready queue waits; the product owner decides |
 | Pending tasks are ready to implement, or open bugs need fixing | Suggest `/work-loop` (tasks and bugs in one run), or `/dev-loop` or `/bug-loop` for one kind; the product owner decides. A Developer the loop dispatched uses `tdd`, and `debug` before a bug fix |
 | A test fails or code misbehaves outside a loop | `debug` |

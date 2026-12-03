@@ -133,7 +133,7 @@ In the MVP phase the Architect also [designs for change](product_phases.md#the-a
 
 ### Task breakdown and Gate 2
 
-- The Planner never starts the Architect itself: it hands back to the main session, which does.
+- The Planner never starts the Architect and never names the next step: its work ends with the planned tasks, and the main session, which owns the order of the steps, starts Gate 2 and activates the plan when it passes.
 - Every requirement that is not deferred has a task, and deferred requirements have none.
 - The plan is ordered as vertical slices, so that when its tasks are completed the product runs and the spec's journeys can be demonstrated ([increments](product_phases.md#increments)).
 - Each task has a verification method ([verification methods](../guidelines/verification_methods.md)) and regenerates the generated files its own change affects.
@@ -196,7 +196,7 @@ In the task and bug tables, a state in backticks is a `status` value in the trac
 | State | Owner | Entry condition | Exit condition |
 |---|---|---|---|
 | `planned` | Planner | Task is created during spec breakdown | Its plan passes Gate 2 (`pending`) or its spec or change-request is abandoned (`cancelled`) |
-| `pending` | Planner, or whoever created the task | Its plan passed Gate 2; or the task was created outside a breakdown, or is a follow-up routed by spec-truth reconciliation (ADR-002); both are exempt from Gate 2 | The work loop selects it |
+| `pending` | Main session, which activates the plan after Gate 2, or whoever created the task | Its plan passed Gate 2; or the task was created outside a breakdown, or is a follow-up routed by spec-truth reconciliation (ADR-002); both are exempt from Gate 2 | The work loop selects it |
 | `in-progress` | Work loop | Task is claimed and a task branch is created, or a `blocked` task is unblocked | Reviewer passes, task is blocked, or task is abandoned. A loop that starts with the task `in-progress` resumes it on its existing branch |
 | task branch | Developer | Developer receives assignment | Developer submits for review |
 | review pending | Reviewer | Developer reports completion | PASS, FAIL, or ESCALATE verdict |
