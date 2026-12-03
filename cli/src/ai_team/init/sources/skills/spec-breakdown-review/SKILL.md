@@ -1,6 +1,6 @@
 ---
 name: spec-breakdown-review
-description: Validate a planned task plan before development starts (Gate 2). Use when the Planner has decomposed an approved spec or change-request into planned tasks and hands back with Next Owner Architect, and the plan's coverage, dependencies, file conflicts, architecture consistency, atomicity and readiness must be confirmed.
+description: Validate a planned task plan before development starts (Gate 2). Use when the Planner has decomposed an approved spec or change-request into planned tasks, and the plan's coverage, dependencies, file conflicts, architecture consistency, atomicity and readiness must be confirmed.
 allowed-tools: Read, Grep, Glob, Write, Edit
 effort: high
 ---
@@ -9,7 +9,7 @@ effort: high
 
 **Ownership boundary:** this skill owns Gate 2, the technical readiness of a task plan: coverage, dependencies, file conflicts, consistency with the architecture, atomicity and verifiability. It does not reopen product or spec questions settled at Gate 1 or by the product owner's approval of a change-request. Plan content is `spec-breakdown`'s and `new-task`'s.
 
-The main session runs this skill when the Planner stops after writing the task files with Next Owner: Architect, and resumes the Planner with the result.
+The main session runs this skill when the Planner returns the planned tasks of a breakdown, and acts on the result: it activates the plan on `PASS` and gives a `FAIL` to the Planner.
 
 ## Input Requirements
 
@@ -51,7 +51,7 @@ Every pair of tasks that creates or modifies the same file is ordered by a depen
 
 - A task that contradicts an accepted ADR, the architecture documents, the approved spec or the change-request intent is a plan defect.
 - A task that relies on what sits behind a seam the architecture documents record, other than the tasks that build that side of the seam, is a plan defect. So is a task that relies on a decision the architecture documents record as deferred.
-- A task that relies on a technology or design that no architecture document or ADR decides is an architecture gap: the Planner hands back for Feature Architecture (`spec-breakdown` Step 0a) and revises the task to follow its decision.
+- A task that relies on a technology or design that no architecture document or ADR decides is an architecture gap: the Architect decides it with `feature-architecture`, and the Planner revises the task to follow the decision.
 - For a change-request, each spec amendment the Planner wrote states only what the approved change-request states. An amendment that adds, drops or alters behaviour beyond it is a plan defect the Planner corrects.
 
 ### Step 6: Check Interfaces
@@ -82,8 +82,8 @@ A product-scope concern, or a time-bound criterion whose verification departs fr
 
 | Result | When | Next Owner |
 |---|---|---|
-| `PASS` | No finding is left, including when every finding was fixed under `Corrections made` | `Planner`, who sets the tasks `pending` |
-| `FAIL` | Any correction request remains, including an architecture gap | `Planner`, who revises and hands back for Gate 2 again |
+| `PASS` | No finding is left, including when every finding was fixed under `Corrections made` | `Development Loop`: the main session activates the plan (`ai-team plan activate <id>`) |
+| `FAIL` | Any correction request remains, including an architecture gap | `Planner`, who revises; Gate 2 then runs again |
 | `BLOCKED` | An input is missing | `Planner` |
 | `ESCALATE` | The plan can be made ready only by changing the approved spec or the approved change-request intent | `Product Owner` |
 

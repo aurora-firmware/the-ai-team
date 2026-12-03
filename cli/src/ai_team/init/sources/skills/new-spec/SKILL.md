@@ -42,7 +42,7 @@ When the product owner invokes it directly, use the argument as the title when i
    Commit every later revision — Architect findings, `[TODO]` answers, the Gate 1 status — the same way.
 
 7. Stop. Return the `id`, the `path`, and the spec's `status`.
-   A `review` spec next goes to the Architect's pass and then to the product owner's Gate 1. Return `Next Owner: Architect` with `Next Action`: "`architecture-consistency-review` of <spec path>, then `feature-architecture` on PASS, in the same session; then resume the Planner with both reports". When resumed, revise the spec for every consistency finding and every Spec finding, commit, and hand back until none is left. Then present the spec for Gate 1.
+   A `review` spec next goes to the Architect's pass and then to the product owner's Gate 1. Return `Next Owner: Architect`. When you are called with the Architect's reports, revise the spec for every consistency finding and every Spec finding, commit, and return it again, until a pass leaves none. Then present the spec for Gate 1.
 
 ### After Gate 1
 

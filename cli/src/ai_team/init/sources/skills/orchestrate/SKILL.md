@@ -32,7 +32,7 @@ It is not an approval: Gate 1, a change-request approval, a blocked item's decis
 
 ### Step 2: Plan the Named Work
 
-For each ID, in the order given, follow the routing-table rows for a task breakdown: the Planner runs `spec-breakdown`, the Architect runs the skill each hand-back names, and the Planner is resumed with the Architect's report, until the Planner's final response says the tasks are `pending`.
+For each ID, in the order given, follow the routing-table rows for a task breakdown: the Planner runs `spec-breakdown`, the Architect runs Gate 2 on the planned tasks, the Planner corrects what a `FAIL` lists, and on `PASS` you run `ai-team plan activate <id>`.
 A `Result: ESCALATE` or `BLOCKED` with `Next Owner: Product Owner` ends the planning of that ID: note it for the summary and go on with the next ID.
 
 ### Step 3: Run the Work Loop

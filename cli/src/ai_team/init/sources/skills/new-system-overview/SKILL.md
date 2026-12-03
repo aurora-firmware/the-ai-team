@@ -67,8 +67,8 @@ When the product owner explicitly approves S-000 at Gate 1:
    1. Create the spec (**Planning Commits** in `git-conventions`), running `ai-team spec new --bootstrap --json` at its step 2. The spec is the framework's fixed bootstrap contract: it has no `[TODO]` and names no technology.
    2. Adjust it only where the project differs: a requirement that does not apply (for example a project with nothing to build) is settled with the product owner and recorded under Exclusions. Change nothing else.
    3. Set `status: review`, run `ai-team validate --specs`, and commit: `docs(specs): add <id> project bootstrap`.
-   4. Return `Next Owner: Architect` with `Next Action`: "`architecture-consistency-review` of <spec path>, then `feature-architecture` on PASS, which runs the bootstrap decision round; then resume the Planner with both reports".
-   5. When resumed with the Architect's `Decisions proposed`, present them to the product owner in one batch together with the bootstrap spec, for one Gate 1 stop: for each decision the product owner picks the proposed answer or the alternative, states a constraint, or leaves it to the Architect. Hand the answers back to the Architect, who records them, then continue with `new-spec`'s **After Gate 1** for the bootstrap spec.
+   4. Return `Next Owner: Architect`. Its pass on the bootstrap spec includes the bootstrap decision round.
+   5. When you are called with the Architect's `Decisions proposed`, present them to the product owner in one batch together with the bootstrap spec, for one Gate 1 stop: for each decision the product owner picks the proposed answer or the alternative, states a constraint, or leaves it to the Architect. Hand the answers back to the Architect, who records them, then continue with `new-spec`'s **After Gate 1** for the bootstrap spec.
    S-000 itself never has a task plan.
 
 ## Section contract

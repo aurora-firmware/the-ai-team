@@ -80,7 +80,7 @@ A result that goes back to a running loop names that loop, which routes it on (t
 | Developer | `Development Loop`, `Bug-Fix Loop`, `Architect`, `Product Owner`, `none` |
 | Reviewer | `Development Loop`, `Bug-Fix Loop`, `Architect`, `Product Owner`, `none` |
 
-A role that stops mid-procedure to hand back for another role's step (the Planner in `spec-breakdown`) returns `Result: PASS` with that role as `Next Owner` and a `Next Action` naming the step to resume at.
+A role never names the skill another role runs next: `Next Owner` says who has the next step, and the caller's routing table (`using-ai-team`) says what that step is.
 
 Use these exact names.
 Do not write `Loop`, `active loop`, `Requesting agent` or a role the table does not list.
