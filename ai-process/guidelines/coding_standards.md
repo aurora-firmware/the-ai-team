@@ -47,9 +47,17 @@ Developers follow both the standards and the project's guidelines, and Reviewers
 ## Testing
 
 - Work that adds or changes product behavior has tests, written test-first: the test fails before the implementation and passes after. The task's Verification section names its method (test, inspection or demonstration).
-- What a test may and may not check: `ai-process/guidelines/verification_methods.md`.
+- What a test may and may not check, and at which scope: `ai-process/guidelines/verification_methods.md`.
 - Test behavior, not implementation details.
-- Tests are independent (no shared mutable state) and named for the behavior: `test_returns_empty_list_when_no_users_match_filter`.
+- Tests are independent: no shared mutable state. Several assertions that read one finished run are independent; a test does not repeat a run a sibling already made.
+- A test is named for the behavior, and names the criterion it proves, the spec's AC identifier where one exists: `test_returns_empty_list_when_no_users_match_filter_ac_003_2`.
+- No fixed sleep, and no assertion on measured time or load.
+- A test waits on a state or an event, through the project's shared wait helper.
+- A time limit guards against a hang. It is never the expected duration.
+- A test that something does not happen is shown to fail once, by breaking the product on purpose, and the Work Log records it.
+- A test does not depend on the host: its ports, its other processes, or the person's own settings.
+- One proof per criterion: a criterion already proven by a test is not proven again at another scope.
+- Setup, waiting and cleanup come from the project's shared test support, not from a helper per file.
 
 ## Security
 

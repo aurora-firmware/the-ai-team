@@ -72,7 +72,8 @@ The aim is that the parts most likely to change after the MVP can be reworked wi
 3. **Defer what the MVP does not need.** A technology or design decision no MVP requirement needs is deferred to the point where a requirement first needs it. The architecture documents record each deferred decision, the seam that keeps it open, and what will force it. A deferred decision is never left to the Developer: a task that relies on it fails Gate 2.
 4. **Mark durable decisions provisional.** An ADR accepted in the MVP phase records that it is provisional, so the MVP exit confirms or supersedes it.
 
-A seam needs a recorded volatility reason.
+A seam needs a recorded reason: volatility, or what a criterion's check needs the product to expose (a clock the test moves, a start value for a period, a state to wait on, a named checkpoint).
+The testability reason applies in both phases ([choosing the check](../guidelines/verification_methods.md#choosing-the-check)).
 A stable need gets the simplest design that meets its requirements: an interface added only in case something changes is speculative design, and the Architect does not add it.
 
 ### Changing What Was Built
@@ -86,5 +87,5 @@ The process runs as the [workflow overview](workflow_overview.md) describes, wit
 
 - **Compatibility.** A change-request or spec that changes an interface users or external systems rely on records how existing users are kept working: a deprecation period, a migration, or a new major version. The product owner approves that choice with the change-request or at Gate 1.
 - **Scope.** Specs may cover any use case. The `MVP` and `Later` marks in S-000 remain as the record of what the MVP contained; an S-000 written in this phase has none.
-- **Architecture.** The volatility analysis is optional. When a seam proves wrong or a deferred decision is forced, the Architect records the new decision as usual, and the rework is planned as tasks.
+- **Architecture.** The volatility analysis is optional; a seam for what a check needs the product to expose is still recorded. When a seam proves wrong or a deferred decision is forced, the Architect records the new decision as usual, and the rework is planned as tasks.
 - **Rework.** Reworking an existing implementation without changing its behaviour is planned as tasks, either from a spec or change-request or as tasks created outside a breakdown.
