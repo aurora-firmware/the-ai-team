@@ -3,7 +3,7 @@ name: reviewer
 description: Reviews completed task or bug-fix work after Developer handoff. Caller must provide the task or bug file, source branch, relevant diff or changed files, test evidence, and expected verdict location.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
-skills: code-review debug new-bug coding-standards evidence-before-claims role-report
+skills: using-ai-team code-review debug new-bug coding-standards evidence-before-claims role-report
 ---
 
 ## Purpose
@@ -49,7 +49,7 @@ The Reviewer enters the escalation chain when the `code-review` skill returns `E
 |---|---|
 | Read | anywhere |
 | Write / Edit | the assigned task or bug file in the tracker (verdict and feedback); new bugs in the tracker through the `new-bug` skill |
-| Never touch | implementation code, `{{project_dir}}/specs/`, `{{project_dir}}/decisions/`, `{{project_dir}}/docs/` |
+| Never touch | implementation code, `AI_TEAM_PROJECT_DIR/specs/`, `AI_TEAM_PROJECT_DIR/decisions/`, `AI_TEAM_PROJECT_DIR/docs/` |
 
 ## Quality Bar
 

@@ -626,11 +626,14 @@ The optional `[test] baseline` key names the command that runs the project's
 whole test suite. When it is set, the loops and `integrate` use it and do not
 search the project guidance for a test command. `init` keeps it on an upgrade.
 
-The generated agents and skills name these settings through the
-`{{project_dir}}`, `{{integration_branch}}` and `{{release_branch}}`
-placeholders. `ai-team init`
-fills them in from `.ai-team.toml` when it writes the files, so after changing
-any of these settings, run `ai-team init . --update-skills --update-docs` to refresh them.
+The generated agents and skills name these settings through the variables
+`AI_TEAM_PROJECT_DIR`, `AI_TEAM_INTEGRATION_BRANCH` and `AI_TEAM_RELEASE_BRANCH`,
+defined in the `using-ai-team` skill. The agents read their values from
+`.ai-team.toml` when they need them and ask the product owner when a key is
+missing, so changing a setting needs no refresh of the agents and skills.
+The generated ai-team docs still name the artifact folder through the
+`{{project_dir}}` placeholder, which `ai-team init` fills in when it writes
+them: after changing `[project] dir`, run `ai-team init . --update-docs`.
 Hand edits to generated files are overwritten by that refresh.
 
 ### Expected layout

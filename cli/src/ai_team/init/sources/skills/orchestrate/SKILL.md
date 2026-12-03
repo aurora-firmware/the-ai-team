@@ -61,7 +61,7 @@ Return one summary in the chat, with no report file:
 
 - what was planned, completed and resolved this run;
 - **decisions waiting**, each as one question with its options: every `blocked` task and bug with the question its escalation report asks, every planning escalation, and the cause of a loop stop;
-- when Step 5 ran: the status report (it is given in the chat; a file is written only when the product owner asks), and that the increment is ready for the Gate 5 sign-off, which the product owner gives by seeing it work and merging `{{integration_branch}}` into `{{release_branch}}`;
+- when Step 5 ran: the status report (it is given in the chat; a file is written only when the product owner asks), and that the increment is ready for the Gate 5 sign-off, which the product owner gives by seeing it work and merging `AI_TEAM_INTEGRATION_BRANCH` into `AI_TEAM_RELEASE_BRANCH`;
 - the command that continues the run once the decisions are made (`ai-team task unblock`, then `/orchestrate`).
 
 ## Commit Conventions
@@ -80,7 +80,7 @@ Every stop goes through Step 6.
 
 ## What This Skill Does NOT Do
 
-- Does not approve anything, sign off Gate 5, merge into `{{release_branch}}` or tag a release.
+- Does not approve anything, sign off Gate 5, merge into `AI_TEAM_RELEASE_BRANCH` or tag a release.
 - Does not start `brainstorm`, a spec, a change-request, the system overview or the bootstrap on its own: those start with the product owner.
 - Does not answer an escalation or unblock a work item.
 - Does not skip a gate precondition, or do a role's work in the main session.

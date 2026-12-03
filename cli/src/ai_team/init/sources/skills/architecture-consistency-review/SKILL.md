@@ -20,9 +20,9 @@ effort: high
 ## Input Requirements
 
 - **Changed artifact** — the path of the ADR, spec or change-request and which kind it is; for an amendment or change-request, the decision, section or requirement that changed.
-- **Decision records** — all ADRs in `{{project_dir}}/decisions/`.
-- **Specifications** — all specs in `{{project_dir}}/specs/`.
-- **Branch** — the branch the change is on when it is not `{{integration_branch}}`: a work item branch for an ADR decided in an escalation.
+- **Decision records** — all ADRs in `AI_TEAM_PROJECT_DIR/decisions/`.
+- **Specifications** — all specs in `AI_TEAM_PROJECT_DIR/specs/`.
+- **Branch** — the branch the change is on when it is not `AI_TEAM_INTEGRATION_BRANCH`: a work item branch for an ADR decided in an escalation.
 - **Completion mode only** — the paths of the approved specs the work touched (never S-000), or every approved spec except S-000 before the `1.0.0` release, and the tracker paths of the completed tasks and resolved bugs that implemented each. When the paths are not given, list them with `ai-team list tasks` and `ai-team list bugs`.
 
 Return `BLOCKED` when the changed artifact is missing, or a changed spec or change-request still has a product-owner-answerable `[TODO]`.

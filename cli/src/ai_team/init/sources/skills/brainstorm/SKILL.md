@@ -13,7 +13,7 @@ The goal is to arrive at a well-understood, agreed direction *before* writing th
 ## Input Requirements
 
 - **Feature request or problem description** — what needs to be solved and why.
-- **Existing specifications and decisions** — context from `{{project_dir}}/specs/` and `{{project_dir}}/decisions/` to avoid contradictions.
+- **Existing specifications and decisions** — context from `AI_TEAM_PROJECT_DIR/specs/` and `AI_TEAM_PROJECT_DIR/decisions/` to avoid contradictions.
 - **Constraints** — any technical, time, or scope constraints stated by the product owner.
 - **The product phase and S-000** — the phase from `phase` in `ai-team status --json` (`mvp` or `evolution`; `product_version` is the release tag it comes from). In the MVP phase, read which S-000 use cases are `MVP`.
 
@@ -67,7 +67,7 @@ In the MVP phase, a request that serves only `Later` use cases waits for the Evo
 ### Step 1: Understand the Request
 
 Separate what is known (stated requirements, explicit constraints, referenced systems) from what is unknown or ambiguous (priorities, scope boundaries, user-facing behaviour, performance expectations, unmentioned integration points).
-Read `{{project_dir}}/specs/` and `{{project_dir}}/decisions/` for existing decisions that bear on this feature.
+Read `AI_TEAM_PROJECT_DIR/specs/` and `AI_TEAM_PROJECT_DIR/decisions/` for existing decisions that bear on this feature.
 Create the brainstorm record with the request.
 
 ### Step 2: Clarification Round

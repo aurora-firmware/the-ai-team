@@ -12,24 +12,24 @@ Project-specific commit scopes and any overrides are in the project's root `AGEN
 
 | Branch | Holds | Created / merged / deleted | Who commits |
 |---|---|---|---|
-| `{{release_branch}}` | Releases: one merge from `{{integration_branch}}` and one release tag per Gate 5 sign-off | — | Product owner only. No automated role ever commits, merges or tags here |
-| `{{integration_branch}}` | Integrated work, and the planning record | — | Merge commits of reviewed task and bug branches; planning commits from the Planner and the Architect (specs, spec amendments, ADRs, architecture documents); hygiene `.gitignore` commits. Never direct source code |
-| `task/T-NNN-<slug>` | One task | Created when the development loop picks the task, from `{{integration_branch}}`. Deleted with `git branch -d` after it integrates | Developer only: source, tests, and project artifacts; the Architect also commits ADRs here |
-| `bug/B-NNN-<slug>` | One bug's diagnosis and fix | Created when the bug-fix loop picks the bug, from `{{integration_branch}}`. Deleted with `git branch -d` after it integrates | Developer only: source, tests, and project artifacts; the Architect also commits ADRs here |
+| `AI_TEAM_RELEASE_BRANCH` | Releases: one merge from `AI_TEAM_INTEGRATION_BRANCH` and one release tag per Gate 5 sign-off | — | Product owner only. No automated role ever commits, merges or tags here |
+| `AI_TEAM_INTEGRATION_BRANCH` | Integrated work, and the planning record | — | Merge commits of reviewed task and bug branches; planning commits from the Planner and the Architect (specs, spec amendments, ADRs, architecture documents); hygiene `.gitignore` commits. Never direct source code |
+| `task/T-NNN-<slug>` | One task | Created when the development loop picks the task, from `AI_TEAM_INTEGRATION_BRANCH`. Deleted with `git branch -d` after it integrates | Developer only: source, tests, and project artifacts; the Architect also commits ADRs here |
+| `bug/B-NNN-<slug>` | One bug's diagnosis and fix | Created when the bug-fix loop picks the bug, from `AI_TEAM_INTEGRATION_BRANCH`. Deleted with `git branch -d` after it integrates | Developer only: source, tests, and project artifacts; the Architect also commits ADRs here |
 
 Tasks, bugs and change-requests live in the local tracker (`ai-team tracker path`), outside version control and outside every branch.
 Their state is the frontmatter `status` field.
 Recording state, Work Logs, Diagnosis Logs or Review Verdicts never creates a commit and never needs a branch switch.
 
-The Architect commits an ADR that belongs to planning on `{{integration_branch}}`, and one decided during an escalation on the work item branch that is checked out. It never commits on `{{release_branch}}`: when `{{release_branch}}` is checked out it commits nothing and returns `BLOCKED`.
+The Architect commits an ADR that belongs to planning on `AI_TEAM_INTEGRATION_BRANCH`, and one decided during an escalation on the work item branch that is checked out. It never commits on `AI_TEAM_RELEASE_BRANCH`: when `AI_TEAM_RELEASE_BRANCH` is checked out it commits nothing and returns `BLOCKED`.
 
 ## Planning
 
-No branch holds lifecycle state. Planning has no branch of its own: specs, spec amendments, ADRs and architecture-document updates are committed on `{{integration_branch}}` as they are written. What binds is decided by status, never by the branch a file is on.
+No branch holds lifecycle state. Planning has no branch of its own: specs, spec amendments, ADRs and architecture-document updates are committed on `AI_TEAM_INTEGRATION_BRANCH` as they are written. What binds is decided by status, never by the branch a file is on.
 
 ### What Binds
 
-`{{integration_branch}}` may hold planning work the product owner has not approved yet. Nothing reads it as scope:
+`AI_TEAM_INTEGRATION_BRANCH` may hold planning work the product owner has not approved yet. Nothing reads it as scope:
 
 | Artifact | Does not bind | Binds |
 |---|---|---|
@@ -43,9 +43,9 @@ While an amendment is pending, the requirements its `Pending:` row names bind as
 
 ### Planning Commits
 
-The skill that creates or changes a planning artifact commits it on `{{integration_branch}}`:
+The skill that creates or changes a planning artifact commits it on `AI_TEAM_INTEGRATION_BRANCH`:
 
-1. Run the before-point Hygiene Check, then `git checkout {{integration_branch}}`.
+1. Run the before-point Hygiene Check, then `git checkout AI_TEAM_INTEGRATION_BRANCH`.
 2. Run the CLI command that allocates the artifact ID, when one is created.
 3. Write the artifact and commit it. A change-request is created in the tracker and never committed.
 
@@ -55,12 +55,12 @@ Planning commits hold no source code. Do not make one while a loop run has a tas
 
 For a spec that spec-truth reconciliation found stale, the product owner's "Revise the spec" escalation decision, drift found during development, filling or retiring a deferred requirement, the amendments of an approved change-request, and an amendment to another approved spec that a new spec needs (a cross-spec amendment). Follow-up tasks routed by reconciliation go straight into the tracker as `pending`, exempt from Gate 2.
 
-1. The Planner amends the spec on `{{integration_branch}}`, bumps its `version` and records the change in its Amendment Log, adding the `Reconciliation record:` row when reconciliation drives the amendment (that row bumps no `version`).
+1. The Planner amends the spec on `AI_TEAM_INTEGRATION_BRANCH`, bumps its `version` and records the change in its Amendment Log, adding the `Reconciliation record:` row when reconciliation drives the amendment (that row bumps no `version`).
 2. Mark the amendment pending when it changes approved scope and the product owner has not approved it yet: add `amendment: pending` to the spec's frontmatter and start its Amendment Log row with `Pending:`. This applies to filling or retiring a deferred requirement, and to a cross-spec amendment until the Gate 1 of the spec that needs it. An amendment the product owner already approved (an approved change-request, an escalation decision) and one that changes no scope (a stale spec brought in line with what was built) carry no marker.
 3. The Architect's pass runs on the amended spec. A pending amendment then goes to the product owner at Gate 1. On approval the Planner removes the field and the word and commits `docs(specs): approve <id> amendment`; on rejection the Planner reverts the amendment with a new commit (`git revert`, never a history rewrite).
 4. Tasks the amendment needs are created `planned` and become `pending` after Gate 2.
 
-A `Reconciliation record:` with no spec change is one commit on `{{integration_branch}}`.
+A `Reconciliation record:` with no spec change is one commit on `AI_TEAM_INTEGRATION_BRANCH`.
 
 ### Abandoning Planned Work
 
@@ -68,7 +68,7 @@ Abandoning is a status change, never a branch deletion. On the product owner's d
 
 ### Planning Branches from an Earlier Version
 
-Earlier versions kept planning artifacts on `plan/…` branches until Gate 2. If `git branch --list 'plan/*'` shows one, finish it as it was started: merge it into `{{integration_branch}}` with `git merge --no-ff` once its plan passes Gate 2, then `git branch -d` it; or the product owner abandons it by deleting it. Open no new planning branch.
+Earlier versions kept planning artifacts on `plan/…` branches until Gate 2. If `git branch --list 'plan/*'` shows one, finish it as it was started: merge it into `AI_TEAM_INTEGRATION_BRANCH` with `git merge --no-ff` once its plan passes Gate 2, then `git branch -d` it; or the product owner abandons it by deleting it. Open no new planning branch.
 
 ## Commit Message Format
 
@@ -92,10 +92,10 @@ docs(specs): approve S-004
 
 ## Syncing a Work Branch
 
-Before handing a task or bug branch off for review, the Developer brings `{{integration_branch}}` into it, so the Reviewer reviews the merged result and the integration merge reproduces that tree:
+Before handing a task or bug branch off for review, the Developer brings `AI_TEAM_INTEGRATION_BRANCH` into it, so the Reviewer reviews the merged result and the integration merge reproduces that tree:
 
-1. When `git merge-base --is-ancestor {{integration_branch}} HEAD` exits 0, the branch is already in sync: do nothing.
-2. Otherwise run `git merge --no-ff {{integration_branch}} -m "chore(<kind>): merge {{integration_branch}} into <work-item-id>"`, with `<kind>` `tasks` or `bugs`. Never rebase a work branch.
+1. When `git merge-base --is-ancestor AI_TEAM_INTEGRATION_BRANCH HEAD` exits 0, the branch is already in sync: do nothing.
+2. Otherwise run `git merge --no-ff AI_TEAM_INTEGRATION_BRANCH -m "chore(<kind>): merge AI_TEAM_INTEGRATION_BRANCH into <work-item-id>"`, with `<kind>` `tasks` or `bugs`. Never rebase a work branch.
 3. On a conflict, invoke the `merge-conflicts` skill. It concludes the merge or aborts it and returns `ESCALATE`, which the Developer returns as its own escalation.
 4. Run the tests of the code the merge touched together with the work item's own Verification commands; the full suite runs at integration.
 
@@ -103,11 +103,11 @@ Before handing a task or bug branch off for review, the Developer brings `{{inte
 
 | Role | Commits when | Branch |
 |---|---|---|
-| **Planner** | Each spec or spec amendment is written, revised or approved | `{{integration_branch}}` |
+| **Planner** | Each spec or spec amendment is written, revised or approved | `AI_TEAM_INTEGRATION_BRANCH` |
 | **Developer** | After each implementation cycle, for the failing test alone in a `tdd` Step 7 recovery, and one merge commit when it syncs its branch (Syncing a Work Branch) | `task/T-NNN-…` or `bug/B-NNN-…` |
-| **Architect** | After producing or amending an ADR | `{{integration_branch}}` in planning; the work item branch that is checked out in an escalation; never `{{release_branch}}` |
-| **Architect** | After updating the architecture documents in feature architecture | `{{integration_branch}}` |
-| **The loop running `integrate`** | One merge commit per task or bug branch | `{{integration_branch}}` |
+| **Architect** | After producing or amending an ADR | `AI_TEAM_INTEGRATION_BRANCH` in planning; the work item branch that is checked out in an escalation; never `AI_TEAM_RELEASE_BRANCH` |
+| **Architect** | After updating the architecture documents in feature architecture | `AI_TEAM_INTEGRATION_BRANCH` |
+| **The loop running `integrate`** | One merge commit per task or bug branch | `AI_TEAM_INTEGRATION_BRANCH` |
 
 ## Workspace Hygiene
 
@@ -146,13 +146,13 @@ When the procedure that parked changes ends, on success or on a stop, check out 
 
 ## Release Tags
 
-Only the product owner tags a release, on `{{release_branch}}`, after the Gate 5 release sign-off. The tag format is `X.Y.Z` or `vX.Y.Z`. The latest release tag reachable from `{{release_branch}}` gives the product version, and the version gives the phase: no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase. `ai-team status --json` reports both, as `product_version` and `phase`.
+Only the product owner tags a release, on `AI_TEAM_RELEASE_BRANCH`, after the Gate 5 release sign-off. The tag format is `X.Y.Z` or `vX.Y.Z`. The latest release tag reachable from `AI_TEAM_RELEASE_BRANCH` gives the product version, and the version gives the phase: no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase. `ai-team status --json` reports both, as `product_version` and `phase`.
 No automated role creates, moves or deletes a release tag.
 
 ## Hard Rules
 
 - No `--no-verify`. Fix the hook failure instead.
-- No `--force` or `--force-with-lease` on shared branches (`{{integration_branch}}`, `{{release_branch}}`).
+- No `--force` or `--force-with-lease` on shared branches (`AI_TEAM_INTEGRATION_BRANCH`, `AI_TEAM_RELEASE_BRANCH`).
 - No amending commits that have already been pushed.
 - Never commit secrets, `.env` files, or credentials.
 - Never commit or merge lifecycle files — tasks, bugs and change-requests — from any branch: they live in the local tracker, outside version control.

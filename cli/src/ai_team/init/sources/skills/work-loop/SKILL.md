@@ -16,7 +16,7 @@ Argument: `$ARGUMENTS`
 
 - **Optional:** `tasks` or `bugs`. The loop then works only that kind. Without it, the loop works both, and a bug it files during the run is picked up in the same run.
 - **Optional:** one or more task or bug IDs, or a work branch (`T-012`, `B-003`, `task/T-012-my-feature`). The loop then processes only those items and stops after them.
-- **Optional:** the word `green`, or a statement in the request that `{{integration_branch}}` is green. The caller vouches that the suite passes on it, and the loop skips the baseline run (Step 1). Use it when nothing has changed `{{integration_branch}}` since a run that verified it, such as the previous loop run.
+- **Optional:** the word `green`, or a statement in the request that `AI_TEAM_INTEGRATION_BRANCH` is green. The caller vouches that the suite passes on it, and the loop skips the baseline run (Step 1). Use it when nothing has changed `AI_TEAM_INTEGRATION_BRANCH` since a run that verified it, such as the previous loop run.
 
 Work items live in the local tracker, outside version control; their state is the frontmatter `status`.
 The loop reads and changes it only through the `ai-team` CLI:
@@ -30,7 +30,7 @@ The loop reads and changes it only through the `ai-team` CLI:
 ### Step 1: Start
 
 1. Invoke the `review-cycle` skill. Its Workspace Hygiene, Green Base, Dispatch Discipline and Reading a Role's Result rules apply to the whole run. Run the startup hygiene check.
-2. **Baseline test guard**, once per run. When the caller stated that `{{integration_branch}}` is green, skip the guard, note in the run summary that the caller vouched for it, and continue: the base is known green (`review-cycle`, Green Base). Otherwise find the project's baseline test command with the Discovery Order of the `integrate` skill, and run it from the repository root:
+2. **Baseline test guard**, once per run. When the caller stated that `AI_TEAM_INTEGRATION_BRANCH` is green, skip the guard, note in the run summary that the caller vouched for it, and continue: the base is known green (`review-cycle`, Green Base). Otherwise find the project's baseline test command with the Discovery Order of the `integrate` skill, and run it from the repository root:
    - **None documented**, or the documentation says no automated tests exist: stop with `BLOCKED: no automated baseline test command is documented. Provide the command to run, or confirm that this project has no automated baseline test.` If the product owner confirms there is none, record that in the run summary and continue without a baseline run.
    - **Several plausible commands**, none named the baseline: stop with `BLOCKED: multiple plausible baseline test commands are documented. Confirm which command the loop should run before claiming work.`
    - **Fails:** stop with `BLOCKED: baseline test command failed before any work item was claimed. Failing command: <command>. Output summary: <last 20 lines of combined stdout/stderr>.`
@@ -62,7 +62,7 @@ A `DIAGNOSE` outcome goes to Step 5; every other outcome goes to Step 6.
 ### Step 4: Claim the Item
 
 Run the Workspace Hygiene check, then `ai-team task start <id> --branch` or `ai-team bug start <id> --branch`.
-The command sets the item `in-progress`, creates and checks out `task/<id>-<slug>` or `bug/<id>-<slug>` from `{{integration_branch}}`, and records `branch` and `base-commit` in the item's frontmatter. When git refuses, nothing is changed: stop and report the git error (Step 7).
+The command sets the item `in-progress`, creates and checks out `task/<id>-<slug>` or `bug/<id>-<slug>` from `AI_TEAM_INTEGRATION_BRANCH`, and records `branch` and `base-commit` in the item's frontmatter. When git refuses, nothing is changed: stop and report the git error (Step 7).
 
 For a task, run `review-cycle` from its Step 2, then go to Step 6.
 For a bug, read the bug file and go to Step 5.
@@ -132,7 +132,7 @@ An `ESCALATED` outcome is not a stop: the item waits `blocked` for the product o
 
 ## What This Skill Does NOT Do
 
-- Does not touch `{{release_branch}}`, which is product-owner-only.
+- Does not touch `AI_TEAM_RELEASE_BRANCH`, which is product-owner-only.
 - Does not modify specifications, decisions or task files, or touch implementation and test files itself.
 - Does not mix work items on one branch.
 - Does not patch a bug it cannot reproduce or explain: that bug is escalated.
