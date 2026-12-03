@@ -15,7 +15,7 @@ It is the owner of the review criteria; the `code-review` skill carries it out.
 
 ### Design
 - [ ] Code outside a seam the architecture documents record depends only on the seam's interface, never on what sits behind it.
-- [ ] No interface or abstraction was added without a requirement or a seam that calls for it.
+- [ ] No interface or abstraction was added without a requirement or a seam that calls for it. A seam the architecture documents record for what a check needs the product to expose counts.
 
 ### Correctness
 - [ ] Logic is correct for all expected inputs (including edge cases).
@@ -27,7 +27,12 @@ It is the owner of the review criteria; the `code-review` skill carries it out.
 - [ ] Every test is one the Verification methods (`ai-process/guidelines/verification_methods.md`) allow.
 - [ ] Tests cover both success and failure paths.
 - [ ] Tests are independent (no shared mutable state).
-- [ ] New tests do not depend on an environment CI does not provide (local git history beyond the checkout depth, network access, locally installed tool versions).
+- [ ] Each test is at the smallest scope that proves its criterion, and no criterion already proven is proven again.
+- [ ] Each test names the criterion it proves.
+- [ ] No test has a fixed sleep or asserts on measured time or load; a test waits on a state or an event through the project's shared wait helper, and a time limit only guards against a hang.
+- [ ] For a test that something does not happen, the Work Log records that it was shown to fail by breaking the product.
+- [ ] Setup, waiting and cleanup come from the project's shared test support.
+- [ ] New tests do not depend on an environment CI does not provide (local git history beyond the checkout depth, network access, locally installed tool versions) or on the host (its ports, its other processes, the person's own settings).
 - [ ] The Work Log records local test evidence or explains why a local test run was not possible. Gate 4 owns the authoritative full test run.
 - [ ] For an inspection or demonstration task, the Work Log record is present and covers every listed criterion and reference, or the listed steps and observed outcome.
 

@@ -31,7 +31,7 @@ Inputs are described in the agent description (frontmatter). If any required inp
 
 ### Can Decide Alone
 - Implementation details within the task's scope (data structures, algorithms, internal naming).
-- How to structure tests for the task's acceptance criteria.
+- How to structure tests for the task's acceptance criteria, including proving a criterion at a smaller scope than planned, recorded in the Work Log.
 - How to gather diagnostic evidence and isolate a bug within the bug report's scope.
 - Minor refactoring within files the task owns (only if needed to implement the feature).
 - Whether each review finding holds: fix it, or show with evidence why it does not. The Reviewer settles the answer in the next review cycle.

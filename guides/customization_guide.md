@@ -42,6 +42,7 @@ Keep `.claude/` under version control so `git diff` shows what `init --update-sk
 **Verification commands** — Project-specific commands:
 - Define build, run, lint, test, and integration verification commands in `AGENTS.md`, task files, README, or project-local docs.
 - The integration procedure reads these commands from the project; it should stop and ask if it cannot determine the correct command.
+- Name the project's own test sets beyond the regression suite (performance, stress and others), the command for each and when each runs, as the [setup guide](setup_guide.md#step-4-customize-for-your-stack) describes. The framework decides none of this.
 
 ### Root AGENTS.md
 
