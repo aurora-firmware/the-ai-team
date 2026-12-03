@@ -44,10 +44,10 @@ under `/tmp`.
 Two `ai-team` CLIs are used in this repository:
 
 - **The released CLI** manages this repository's own artifacts (specs, ADRs and the
-  tracker). `mise run setup:ai-team` installs the version pinned by `AI_TEAM_REF` in
-  `mise.toml` into `.tmp/tools/`, which mise puts on `PATH`. It matches
-  `[init].framework_version` in `.ai-team.toml`. To try another ref, set
-  `AI_TEAM_REF` in the git-ignored `mise.local.toml`.
+  tracker). It is the `ai-team` command of the Claude Code plugin (`plugin/`), which
+  runs the release wheel of the plugin's version. When the plugin's version differs
+  from `[init].framework_version` in `.ai-team.toml`, the plugin's session check says
+  so; `ai-team init --update-skills` brings the project to the plugin's version.
 - **The CLI built from source** tries out changes: `uv run ai-team <command>` from
   `cli/`. It prints the version mismatch warning in this repository; that is
   expected.

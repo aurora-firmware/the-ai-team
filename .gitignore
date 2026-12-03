@@ -13,6 +13,6 @@ __pycache__/
 # ai-team local work-item tracker (tasks, bugs, change-requests)
 /.ai-team/
 
-# mise: released ai-team install (setup:ai-team) and local overrides
+# Local scratch files and mise overrides
 /.tmp/
 /mise.local.toml
