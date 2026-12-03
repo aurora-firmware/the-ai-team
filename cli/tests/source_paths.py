@@ -10,8 +10,6 @@ import re
 from pathlib import Path
 
 _INIT_ROOT = Path(__file__).resolve().parents[1] / "src" / "ai_team" / "init"
-_SCAFFOLDS = _INIT_ROOT / "scaffolds"
-
 SKILL_SOURCES = _INIT_ROOT / "sources" / "skills"
 
 
@@ -27,5 +25,5 @@ def skill_frontmatter(name: str) -> str:
     return match.group(0)
 
 
-def skill_export_path(name: str) -> Path:
-    return _SCAFFOLDS / "skills" / name / "SKILL.md"
+def skill_source_path(name: str) -> Path:
+    return SKILL_SOURCES / name / "SKILL.md"

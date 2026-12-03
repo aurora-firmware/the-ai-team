@@ -1,6 +1,6 @@
 ---
 name: spec-breakdown-review
-description: Validate a planned task plan before development starts (Gate 2). Use when the Planner has decomposed an approved spec or change-request into planned tasks and hands back with Next Owner Architect, and the plan's coverage, dependencies, file conflicts, architecture consistency, atomicity and readiness must be confirmed.
+description: Validate a planned task plan before development starts (Gate 2). Use when the Planner has decomposed an approved spec or change-request into planned tasks, and the plan's coverage, dependencies, file conflicts, architecture consistency, atomicity and readiness must be confirmed.
 allowed-tools: Read, Grep, Glob, Write, Edit
 effort: high
 ---
@@ -9,14 +9,14 @@ effort: high
 
 **Ownership boundary:** this skill owns Gate 2, the technical readiness of a task plan: coverage, dependencies, file conflicts, consistency with the architecture, atomicity and verifiability. It does not reopen product or spec questions settled at Gate 1 or by the product owner's approval of a change-request. Plan content is `spec-breakdown`'s and `new-task`'s.
 
-The main session runs this skill when the Planner stops after writing the task files with Next Owner: Architect, and resumes the Planner with the result.
+The main session runs this skill when the Planner returns the planned tasks of a breakdown, and acts on the result: it activates the plan on `PASS` and gives a `FAIL` to the Planner.
 
 ## Input Requirements
 
 - **Approved work** — the path of the approved spec or approved change-request the plan implements.
 - **Planned task files** — the absolute path of every planned task file. The tracker is outside the repository, so do not search for task files under `{{project_dir}}/`.
 - **Decision records** — the ADRs in `{{project_dir}}/decisions/`; `accepted` ones are binding.
-- **Architecture documents** — the documents the project guidance names for architecture and technology (by default `docs/development/architecture.md` and `docs/development/tech_stack.md`).
+- **Architecture documents** — the documents the project guidance names for architecture and technology.
 - **Project structure** — the current files, to verify paths and conflict risk.
 
 Return `BLOCKED` when the approved work or the task paths are missing.
@@ -32,13 +32,15 @@ Note each task's dependencies, files to touch, acceptance criteria and verificat
 
 - **Feature spec** — every REQ and AC that is not deferred is covered by some task's Source Requirements and Verification; flag missing coverage and behaviour no requirement asks for. A deferred requirement (heading ending in ` (deferred)`) has no task; a task that implements one is a finding.
 - **Change-request** — every requested change is covered, and no task contradicts the approved change-request's intent.
-- **S-000** — the bootstrap scope only: every development-infrastructure component the MVP needs and every Decisions needed question not marked `(Later)` has a task, or the product owner recorded it as skipped (brownfield). Solution components never need tasks.
+- **The bootstrap spec** — like a feature spec, with one difference: a requirement that is already true in the repository needs no task. The Planner states for each such requirement the evidence that it holds; check that evidence. A plan for S-000 is a defect: S-000 has no task plan.
 
-- **Running product** — when every task is complete, the product runs and each journey the specified requirements serve can be demonstrated on `{{integration_branch}}`, by its acceptance tests or a demonstration task. A plan built as one component layer after another, with nothing that runs until the last task, is a finding (`ai-process/processes/product_phases.md`, Increments).
+- **Running product** — when every task is complete, the product runs and each journey the specified requirements serve can be demonstrated on `{{integration_branch}}`, by its acceptance tests or a demonstration task. A plan built as one component layer after another, with nothing that runs until the last task, is a finding.
 
 ### Step 3: Check Dependencies
 
-Every declared dependency names a real task.
+Run `ai-team validate --plan <spec-or-cr-id> --json` first. It reports the mechanical faults of the plan: a `depends-on` field that is missing, names no real task or forms a cycle; two tasks that touch the same file with no dependency between them; placeholder text; and a task with no verification. Every `error` it returns is a finding of this review; a `warning` names a task whose file list it could not read, which Step 4 then checks by reading.
+Steps 3, 4 and 7 do not repeat those checks: they judge what a command cannot.
+
 Flag a missing dependency wherever a task reads, modifies or relies on files or behaviour another task creates, and every circular dependency.
 
 ### Step 4: Check File Conflicts
@@ -49,7 +51,8 @@ Every pair of tasks that creates or modifies the same file is ordered by a depen
 
 - A task that contradicts an accepted ADR, the architecture documents, the approved spec or the change-request intent is a plan defect.
 - A task that relies on what sits behind a seam the architecture documents record, other than the tasks that build that side of the seam, is a plan defect. So is a task that relies on a decision the architecture documents record as deferred.
-- A task that relies on a technology or design that no architecture document or ADR decides is an architecture gap: the Planner runs Feature Architecture again (`spec-breakdown` Step 0a) and revises the task to follow its decision.
+- A task that relies on a technology or design that no architecture document or ADR decides is an architecture gap: the Architect decides it with `feature-architecture`, and the Planner revises the task to follow the decision.
+- For a change-request, each spec amendment the Planner wrote states only what the approved change-request states. An amendment that adds, drops or alters behaviour beyond it is a plan defect the Planner corrects.
 
 ### Step 6: Check Interfaces
 
@@ -66,21 +69,21 @@ Flag a task that:
 
 - exceeds the one-shottable limits in `new-task`'s Task Quality Rules;
 - has no Verification in a form `new-task`'s Verification Methods define (a test command, an `Inspection:` list, or a `Demonstration:` with steps and expected observation), or omits the project's full-suite command when the project documents one;
-- records more than one method, or a method other than the one its source acceptance criteria name (for a change-request or S-000, the one `new-task`'s rule for choosing the method gives);
+- records more than one method, or a method other than the one its source acceptance criteria name (for a change-request, the one `new-task`'s rule for choosing the method gives);
 - plans a test `new-task`'s Verification Methods rule out: that needs an inspection;
 - is an inspection of prose whose reference list is empty or omits the source spec;
 - contains placeholder text: `TBD`, `TODO`, "implement later", "add appropriate error handling", "similar to Task N", or an undefined reference.
 
 ### Step 8: Correct and Decide
 
-Fix these directly in the planned task files and list each under `Corrections made`: an obvious missing dependency, a file-ordering dependency, an obvious naming mismatch. Every other finding is a correction request to the Planner, naming the task IDs and what must change; never rewrite a task's intent.
+Fix these directly in the planned task files and list each under `Corrections made`: an obvious missing dependency, a file-ordering dependency, an obvious naming mismatch. Write a dependency in the task's `depends-on` frontmatter field (for example `depends-on: [T-012]`), and in its Dependencies section too: the loop orders tasks by the field alone. Run `ai-team validate --plan <id>` again afterwards. Every other finding is a correction request to the Planner, naming the task IDs and what must change; never rewrite a task's intent.
 
 A product-scope concern, or a time-bound criterion whose verification departs from `new-spec`'s Measurable requirements recipe, is noted as non-blocking feedback, not a finding.
 
 | Result | When | Next Owner |
 |---|---|---|
-| `PASS` | No finding is left, including when every finding was fixed under `Corrections made` | `Planner`, who merges the planning branch and sets the tasks `pending` |
-| `FAIL` | Any correction request remains, including an architecture gap | `Planner`, who revises and hands back for Gate 2 again |
+| `PASS` | No finding is left, including when every finding was fixed under `Corrections made` | `Development Loop`: the main session activates the plan (`ai-team plan activate <id>`) |
+| `FAIL` | Any correction request remains, including an architecture gap | `Planner`, who revises; Gate 2 then runs again |
 | `BLOCKED` | An input is missing | `Planner` |
 | `ESCALATE` | The plan can be made ready only by changing the approved spec or the approved change-request intent | `Product Owner` |
 

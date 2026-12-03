@@ -1,6 +1,6 @@
 ---
 title: System overview (S-000) support
-version: '0.8'
+version: '0.9'
 status: approved  # draft | review | approved | superseded
 created: '2026-10-19'
 author: planner
@@ -30,7 +30,8 @@ procedure are text the framework ships, maintained by direct pull requests
 |---|---|---|---|---|
 | Product owner starting a project, with the Planner | Write down what the project is for and how it divides before any feature spec | P1 | `ai-team spec new --overview` creates S-000 from its template | REQ-001, REQ-002 |
 | Product owner or agent in a project with no S-000 | Learn that the overview is missing and how to create it | P2 | CLI commands print a one-line hint on stderr | REQ-004 |
-| Planner creating the project bootstrap tasks | Create tasks whose source is S-000 | P1 | `task new` and `validate` accept S-000 as a task's spec | REQ-003 |
+| Planner starting the project bootstrap | Create the bootstrap spec from the framework's fixed contract | P1 | `spec new --bootstrap` writes a review-ready spec that names no technology | REQ-009 |
+| Project with bootstrap tasks created from S-000 by an earlier version | Keep those tasks valid | P2 | `task new` and `validate` accept S-000 as a task's spec | REQ-003 |
 
 ## Exclusions
 
@@ -50,8 +51,9 @@ procedure are text the framework ships, maintained by direct pull requests
   without new machinery.
 - **A `component` field in spec frontmatter.** Rejected in favour of the Purpose
   naming the component in prose, so no mapping has to be kept in step.
-- **A bootstrap spec.** Rejected: the bootstrap tasks come straight from S-000, since
-  they only answer the questions S-000 asks.
+- **Bootstrap tasks straight from S-000.** This was the design until 2026-12-02. It was
+  replaced by a bootstrap spec (REQ-009): S-000 asks technology questions and answers
+  none, so tasks planned from it left those choices to a Developer.
 
 ## Interfaces
 
@@ -84,9 +86,11 @@ Planner sets S-000 to approved and merges its planning branch
   ↓
 Brownfield only: Planner proposes a change request aligning existing specs with S-000
   ↓
-Planner creates the project bootstrap tasks from S-000                     (REQ-003)
+Planner creates the bootstrap spec with `spec new --bootstrap`             (REQ-009)
   ↓
-★ Architect checks the bootstrap task plan (Gate 2) → development loop
+★ Product owner settles the Architect's proposed decisions and approves it (Gate 1)
+  ↓
+Task breakdown → Architect checks the task plan (Gate 2) → work loop
   ↓
 Planner writes one spec per component or slice, naming its component
   ↓
@@ -160,6 +164,33 @@ SHALL NOT report a task whose spec is S-000, under any form of the reference.
 in `cli/tests/test_task_new.py`, and `test_validate_reports_no_finding_for_task_whose_spec_is_s000`
 and `test_validate_reports_no_finding_for_task_whose_spec_reaches_s000_by_alias` in
 `cli/tests/test_validate.py`.
+
+### REQ-009 — Creating the bootstrap spec
+
+`ai-team spec new --bootstrap` SHALL create a spec from the bundled bootstrap
+template, with the next spec ID and the title "Project bootstrap" unless a title is
+given. The created spec SHALL hold no `[TODO]` marker and SHALL pass `ai-team validate`
+as a `review` spec. `--bootstrap` together with `--overview` SHALL be rejected.
+
+#### AC-009.1 — Bootstrap spec created review-ready
+
+- **Given:** a project with a specs folder
+- **When:** `ai-team spec new --bootstrap --status review` runs and then
+  `validate --specs` runs
+- **Then:** `S-NNN-project-bootstrap.md` exists with no `[TODO]`, and `validate`
+  reports nothing
+
+**Verification:** Test: `test_spec_new_bootstrap_creates_a_review_ready_bootstrap_spec`
+in `cli/tests/test_spec_new.py`.
+
+#### AC-009.2 — Both flags rejected
+
+- **Given:** a project with a specs folder
+- **When:** `ai-team spec new --overview --bootstrap` runs
+- **Then:** it exits with a usage error and creates nothing
+
+**Verification:** Test: `test_spec_new_rejects_overview_with_bootstrap` in
+`cli/tests/test_spec_new.py`.
 
 ### REQ-004 — Missing-S-000 hint
 
@@ -256,3 +287,4 @@ None.
 | 2026-11-27 | Retitled from "System Overview Spec (S-000)" to "System overview (S-000) support". The S-000 content contract moved from `guides/spec_authoring_guide.md` to `ai-process/guidelines/system_overview_spec.md`; REQ-006 and AC-006.1 now name that file. | The old title read as S-000 itself; the contract belongs in ai-process, the single source of truth. | None in flight |
 | 2026-11-29 | Retired REQ-005 (S-000 template), REQ-006 (content contract in ai-process), REQ-007 (feature specs name their component) and REQ-008 (writing procedure); REQ-001–REQ-004 are unchanged. The spec now covers only the S-000 **CLI** component. Purpose, Users and Journeys, Exclusions, Interfaces, Workflow, Assumptions and Success Criteria follow; Implementation Order is removed because all of it was delivered. Version bumped to 0.8. | This repository's specs now cover only behaviour the CLI's code produces; templates, ai-process and skills are text that changes through direct pull requests (`AGENTS.md`, Change Paths). | None |
 | 2026-11-29 | spec-truth reconciliation — PASS | MVP exit: every named Verification test exists and the full suite passes on dev-agent 88a20c06; interface contracts and inspections hold | none |
+| 2026-12-02 | Added REQ-009 with AC-009.1 and AC-009.2: `spec new --bootstrap` creates the project bootstrap spec from a bundled template. Alternatives Considered, Users and Journeys and the Workflow follow: the bootstrap now has its own spec, and S-000 never has a task plan. REQ-003 stays, so tasks created from S-000 by an earlier version remain valid. Version bumped to 0.9. Decided by the product owner on 2026-12-02 from the process review (finding B3), as a direct change with no change-request. | S-000 asks technology questions and answers none, so bootstrap tasks planned from it left those choices to a Developer, with neither the product owner nor the Architect asked. | REQ-009 added; none in flight |

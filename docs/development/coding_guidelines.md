@@ -17,4 +17,3 @@ This document extends the framework coding standards in `ai-process/guidelines/c
 
 - Tests use pytest and live in `cli/tests/`.
 - Run them with `uv run pytest` from `cli/`.
-- After changing a source scaffold, run `python scripts/sync_init_scaffolds.py` from `cli/` before testing.

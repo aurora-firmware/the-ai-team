@@ -9,11 +9,13 @@ import typer
 from rich.markdown import Markdown
 
 from ai_team.commands._shared import hint_missing_overview, project_root
+from ai_team.core.config import baseline_test_command, release_branch
 from ai_team.core.fs import ArtifactKind, read_artifact
 from ai_team.core.ids import is_overview_reference
 from ai_team.core.locator import ProjectRoot
 from ai_team.core.models import parse_bug, parse_spec, parse_task
 from ai_team.core.tracker import iter_items
+from ai_team.core.workitems import product_phase
 from ai_team.render import console, print_json
 
 NAME = "status"
@@ -60,13 +62,15 @@ def _count(folder: Path) -> int:
 
 
 def _count_active_specs(folder: Path) -> int:
-    """Count specs that are not superseded, leaving out the S-000 overview."""
+    """Count specs that are neither superseded nor withdrawn, leaving out S-000."""
     count = 0
     for path in _iter_markdown_files(folder):
         if is_overview_reference(path.name):
             continue
         spec = parse_spec(path)
-        if spec.status != "superseded" and not is_overview_reference(spec.id or ""):
+        if spec.status not in ("superseded", "withdrawn") and not is_overview_reference(
+            spec.id or ""
+        ):
             count += 1
     return count
 
@@ -119,16 +123,25 @@ def _blocking_reason(path: Path, item: object, kind: ArtifactKind) -> str:
     return _latest_work_log_line(path, kind)
 
 
+_INVALID: list[dict[str, str]] = []
+
+
 def _by_status(paths: list[Path], parser) -> dict[str, list[tuple[Path, object]]]:
     """Group parsed work items by their frontmatter ``status``."""
     grouped: dict[str, list[tuple[Path, object]]] = {}
     for path in paths:
-        model = parser(path)
+        try:
+            model = parser(path)
+        except (OSError, ValueError) as exc:
+            # One unreadable file costs one item, never the report.
+            _INVALID.append({"path": str(path.resolve()), "reason": str(exc)})
+            continue
         grouped.setdefault(model.status, []).append((path, model))
     return grouped
 
 
 def _payload(root: ProjectRoot) -> dict[str, object]:
+    _INVALID.clear()
     tasks_by_status = _by_status(iter_items(root.tasks), parse_task)
     bugs_by_status = _by_status(iter_items(root.bugs), parse_bug)
 
@@ -170,6 +183,7 @@ def _payload(root: ProjectRoot) -> dict[str, object]:
         if bug.severity in {"critical", "high"}
     ]
 
+    phase, version = product_phase(root.repo, release_branch(root.repo))
     payload: dict[str, object] = {
         "counts": {
             "specs_active": _count_active_specs(root.specs),
@@ -217,6 +231,10 @@ def _payload(root: ProjectRoot) -> dict[str, object]:
             {"id": bug.id, "title": bug.title, "severity": bug.severity}
             for bug in critical_high_bugs
         ],
+        "invalid": list(_INVALID),
+        "phase": phase,
+        "product_version": version,
+        "baseline_test_command": baseline_test_command(root.repo),
     }
     return payload
 
@@ -300,4 +318,6 @@ def default(
     if as_json:
         print_json(payload)
         return
+    for entry in _INVALID:
+        typer.echo(f"Skipped {entry['path']}: {entry['reason']}", err=True)
     console.print(Markdown(_to_markdown(payload)))

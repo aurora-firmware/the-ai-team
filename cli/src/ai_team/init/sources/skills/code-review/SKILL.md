@@ -16,7 +16,7 @@ effort: high
 The review checks the work against two things:
 
 1. **The Developer's claims** — the acceptance criteria or the fix contract the work says it meets, and every statement in the Work Log.
-2. **The project's rules** — the project `AGENTS.md`, the coding guidelines the project guidance names (default `docs/development/coding_guidelines.md`), the `coding-standards` skill (the project's guidelines override it), the approved spec, the architecture documents the project guidance names, accepted ADRs, and the work item's scope.
+2. **The project's rules** — the project `AGENTS.md`, the coding guidelines the project guidance names, the `coding-standards` skill (the project's guidelines override it), the approved spec, the architecture documents the project guidance names, accepted ADRs, and the work item's scope.
 
 Every place where the work differs from a claim or a rule is a **finding**: what is not as claimed or required, and why, citing the claim or rule. **A finding never proposes a fix**; how to resolve it is the Developer's decision, and the Developer may show that it does not hold.
 The Developer answers every finding with `receive-code-review`. The review ends when both agree on every finding: none is non-blocking, and none is carried past the work item.

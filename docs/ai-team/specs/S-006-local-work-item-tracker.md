@@ -1,6 +1,6 @@
 ---
 title: Local Work-Item Tracker
-version: '0.13'
+version: '0.14'
 status: approved  # draft | review | approved | superseded
 created: '2026-10-15'
 author: planner
@@ -558,6 +558,64 @@ B-040).
 **Verification:** Test: `test_show_json_returns_flat_fields_path_and_body` in
 `cli/tests/test_show.py`.
 
+### REQ-018 — Loop bookkeeping commands
+
+The CLI SHALL provide the bookkeeping the loops need as commands: `next tasks|bugs`,
+`task new --depends-on`, `task start --branch` and `bug start --branch`, `log`, `stage`,
+`review-package`, `plan activate` and `validate --plan`. `status --json` SHALL report
+`phase`, `product_version`, `baseline_test_command` (the optional `[test] baseline`
+setting) and `invalid`. These commands SHALL decide only on frontmatter fields the CLI
+writes (`depends-on`, `branch`, `base-commit`, `stage`, `reviewed-through`, beside
+`status`), never on the body of a work item. `next`, `list` and `status` SHALL skip a
+work item file they cannot parse and report it, instead of failing. `log` SHALL create
+a missing section and keep headings inside the appended text below the entry's own.
+[`cli/docs/usage.md`](../../../cli/docs/usage.md#commands-the-loops-use) describes each
+command.
+
+#### AC-018.1 — Selection reads frontmatter only
+
+- **Given:** pending tasks with `depends-on` fields, and one with a dependency written
+  only in its body
+- **When:** `next tasks --json` runs
+- **Then:** an in-progress task is resumed first; otherwise the task with the highest
+  priority, then the oldest, whose `depends-on` tasks are completed is claimed; held
+  back tasks are listed under `waiting`; the body is not read
+
+**Verification:** Tests: the `test_next_*` tests in `cli/tests/test_bookkeeping.py`.
+
+#### AC-018.2 — An unreadable file costs one item
+
+- **Given:** a tracker with one task file that has no valid frontmatter
+- **When:** `next tasks --json`, `list tasks --json` and `status --json` run
+- **Then:** each exits 0 and returns the readable items; `next` and `status` name the
+  file under `invalid`
+
+**Verification:** Tests: `test_next_skips_an_unreadable_file_and_reports_it` and
+`test_list_and_status_survive_an_unreadable_file` in `cli/tests/test_bookkeeping.py`.
+
+#### AC-018.3 — Claiming, logging and packaging
+
+- **Given:** a pending task on a repository with the integration branch
+- **When:** `task start --branch`, `log`, `stage` and `review-package` run for it
+- **Then:** the branch is created and recorded with its base commit, or nothing changes
+  when git refuses; entries land in their section with no heading that ends it; the
+  stage is recorded; the package holds the diff and records `reviewed-through`
+
+**Verification:** Tests: the `test_task_start_branch_*`, `test_log_*`, `test_stage_*` and
+`test_review_package_*` tests in `cli/tests/test_bookkeeping.py`.
+
+#### AC-018.4 — Plan checks and activation
+
+- **Given:** planned tasks of one plan
+- **When:** `validate --plan` and `plan activate` run
+- **Then:** `validate --plan` reports missing, unrecorded and circular dependencies,
+  shared files with no dependency, placeholder text and a missing verification, and a
+  warning for a file list it cannot read; `plan activate` sets only that plan's planned
+  tasks to pending
+
+**Verification:** Tests: the `test_validate_plan_*` and `test_plan_activate_*` tests in
+`cli/tests/test_bookkeeping.py`.
+
 ## Quality Requirements
 
 None. The tracker is a local, single-user folder of Markdown files: no security,
@@ -636,3 +694,4 @@ None.
 - **2026-11-29 (spec-truth reconciliation, MVP exit):** REQ-013 names `review-cycle` among the skills that own the process rules. AC-013.1 now reads the `review-cycle` handoff, which both loops run, and the loops' Commit Conventions: the loop appends the Work Log or Diagnosis Log to the tracker file with no commit and no branch switch, and no `chore(tasks)` or `chore(bugs)` record commit remains; its Verification inspects the `review-cycle` Input Requirements (the loop writes Work Log and Diagnosis Log entries with no commit and no branch switch) and Step 2 (which appends the Work Log handoff entry), `bug-loop` Step 5 (which appends the Diagnosis Log entry), and the `dev-loop` and `bug-loop` Commit Conventions (Architecture Consistency Review finding). Version bumped to 0.12. Driven by spec-truth reconciliation: since 254a2988 the handoff is `review-cycle`'s, with the same no-commit, no-switch rule. Affected work: none (the skills already behave this way).
 - **2026-11-29 (spec-truth reconciliation — FAIL):** MVP exit: REQ-013/AC-013.1 name the dev-loop and bug-loop handoff steps and quote "no switch and no commit"; since 254a2988 review-cycle owns the handoff with the same no-commit, no-switch rule (amend).
 - **2026-11-29 (cross-spec amendment from the S-000 0.5 amendment, approved by the product owner):** retired REQ-013 with AC-013.1–AC-013.3 (identifiers not reused): they set requirements on skill and agent text, which is the S-000 Team definition component's own contract and changes through direct pull requests (`AGENTS.md`, Change Paths). The Purpose no longer names the Team definition skills; the Users and Journeys row, the Workflow steps 5–7, the lifecycle-skills assumption and the Success Criteria follow (old criterion 6 removed). The Purpose's phase-2 sentence now names only the CLI seam, and the GitHub-backend exclusion says the spec provides the commands the skills use instead of ensuring how the skills behave. Version bumped to 0.13. Affected work: none; the skills keep their current behaviour.
+- **2026-12-02 (product owner decision from the process review, finding C4; a direct change with no change-request):** added REQ-018 with AC-018.1–AC-018.4, the loop bookkeeping commands and the rule that they decide on frontmatter only and skip an unreadable file. All of it is additive: no existing command, flag or JSON field changes, except that a `--json` value that is a list (`depends-on`) is emitted as a list. Version bumped to 0.14. Affected work: none in flight.

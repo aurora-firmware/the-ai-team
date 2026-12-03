@@ -43,7 +43,7 @@ def _write_marker(
 
 
 def _create_current_scaffold(repo: Path) -> None:
-    scaffold_root = resources.files("ai_team.init").joinpath("scaffolds")
+    scaffold_root = resources.files("ai_team.init").joinpath("sources")
     exports = [("project", "ai-team")]
     exports.extend((subfolder, destination) for subfolder, destination in EXPORT_PATHS)
     for source_name, destination_name in exports:

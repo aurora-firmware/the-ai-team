@@ -89,7 +89,7 @@ The caller passes it to the product owner unchanged.
 ## Product Owner Escalation Report
 
 Subject: <task or bug ID and tracker path | spec or change-request ID and path | task plan of <spec or change-request ID>>
-Raised by: <dev-loop | bug-loop | feature-architecture | spec-breakdown-review (Gate 2) | architecture-consistency-review>
+Raised by: <work-loop | feature-architecture | spec-breakdown-review (Gate 2) | architecture-consistency-review>
 Date: <YYYY-MM-DD>
 
 ### Original request
@@ -106,7 +106,7 @@ Date: <YYYY-MM-DD>
 
 ### Decision needed
 <The options that apply to the subject, each with its effect:
-- Revise the spec — the Planner amends the spec on its open planning branch, or on an amendment planning branch once that branch has merged (git-conventions), and logs it in the Amendment Log; the Architect runs architecture-consistency-review on it; on PASS the Planner merges. The loop notes the amendment on each affected in-progress task, and the stopped item resumes.
+- Revise the spec — the Planner amends the spec on `{{integration_branch}}` (**Amending an Approved Spec** in git-conventions; the product owner's decision is its approval, so it carries no `Pending:` marker) and logs it in the Amendment Log; the Architect runs architecture-consistency-review on it. The loop notes the amendment on each affected in-progress task, and the stopped item resumes.
 - Modify the task or bug — the product owner updates the work item file, or starts a change-request; the stopped item resumes and the Developer re-reads it.
 - Provide guidance — the guidance is recorded in the work item file; the stopped item resumes and the blocked role applies it.
 - Defer — the task or bug stays blocked with the reason noted; no loop resumes it until it is unblocked.>

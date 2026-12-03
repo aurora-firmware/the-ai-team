@@ -18,7 +18,7 @@ Write so all three can do their job from the spec alone, without guessing what y
 
 > A specification describes what the product does: requirements, interface contracts, and measurable criteria in prose. It does not say how the product is built.
 
-The spec owns the *what*. The project's architecture documents and ADRs own the *how*: technology, protocol stacks, and implementation design. The coding guidelines own how code is written with that stack. The Architect decides the how for a spec after Gate 1, in Feature Architecture; the spec never decides it, even when an ADR has already done so.
+The spec owns the *what*. The project's architecture documents and ADRs own the *how*: technology, protocol stacks, and implementation design. The coding guidelines own how code is written with that stack. The Architect decides the how for a spec in Feature Architecture, in its pass before Gate 1; the spec never decides it, even when an ADR has already done so.
 
 **Belongs in the spec:** the problem, the outcome, the constraints, the interface contracts of the component or feature it covers (the decomposition into components lives in S-000), the settings users configure, the success criteria, the exclusions.
 
@@ -224,7 +224,7 @@ Product-owner-answerable `[TODO]` markers must be resolved before Architecture C
 ### Amendment Log
 
 **Recipe:** leave the table empty when the spec is first written. Add rows only after Gate 1 approval, when scope changes. Each row gives the date, what changed and why, and the affected REQ/AC identifiers and tasks; each scope amendment bumps the spec's minor `version` (for example `0.1` → `0.2`). The one exception is a spec-truth reconciliation row from `architecture-consistency-review`, which records a verdict, changes no scope, and does not bump `version`.
-An amendment made after the spec's planning branch merged goes on an [amendment planning branch](../ai-process/guidelines/git_conventions.md#amendment-planning-branch).
+An amendment to an approved spec follows [Amending an Approved Spec](../ai-process/guidelines/git_conventions.md#amending-an-approved-spec), which says when it is marked `Pending:`.
 
 ## The system overview spec (S-000)
 
@@ -312,4 +312,4 @@ The recipes above are embedded into the CLI sources that fire when `/new-spec` i
 | Structural validation of review-ready feature specs | `cli/src/ai_team/core/spec_content.py` |
 
 The S-000 contract and the verification methods are owned by `ai-process/guidelines/` and implemented by the system-overview template, the `new-system-overview` skill and the `new-task` skill.
-After changing this guide, mirror the relevant content into the files above and regenerate scaffolds with `cli/scripts/sync_init_scaffolds.py`.
+After changing this guide, mirror the relevant content into the files above.

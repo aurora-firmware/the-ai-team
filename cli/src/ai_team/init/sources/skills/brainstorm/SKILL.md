@@ -15,9 +15,40 @@ The goal is to arrive at a well-understood, agreed direction *before* writing th
 - **Feature request or problem description** — what needs to be solved and why.
 - **Existing specifications and decisions** — context from `{{project_dir}}/specs/` and `{{project_dir}}/decisions/` to avoid contradictions.
 - **Constraints** — any technical, time, or scope constraints stated by the product owner.
-- **The product phase and S-000** — the phase from the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`, in the tag format the project guidance names, default `vX.Y.Z`): no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase (`ai-process/processes/product_phases.md`). In the MVP phase, read which S-000 use cases are `MVP`.
+- **The product phase and S-000** — the phase from `phase` in `ai-team status --json` (`mvp` or `evolution`; `product_version` is the release tag it comes from). In the MVP phase, read which S-000 use cases are `MVP`.
+
+## Brainstorm Record
+
+Keep one record of the session in `<tracker path>/brainstorms/<slug>.md` (`ai-team tracker path` prints the tracker path), outside version control.
+Create it in Step 1 and update it after every answer from the product owner, before the next step:
+
+```markdown
+# Brainstorm — <working title>
+
+## Request
+<the request as the product owner stated it, and the constraints they gave>
+
+## Questions and answers
+<each question asked, with the product owner's answer>
+
+## Direction
+<the chosen approach and its modifications; each rejected approach with the product owner's reason>
+
+## Slice and deferred requirements
+<the slice the increment builds; each deferred requirement with its one-line intent>
+
+## Confirmed summary
+<the five sections of Step 6, as the product owner confirmed them>
+```
+
+The record holds what was decided, never the discussion that led there.
+The spec is written from it (Step 7), and Gate 1 is presented against it.
+When the product owner rejects the direction and wants to start again, the new attempt starts from the record: a fresh Planner reads `## Request` and `## Questions and answers`, adds the rejected direction with its reason, and continues at Step 3 without the discarded discussion.
 
 ## Procedure
+
+The session stops for the product owner four times at most before Gate 1: the questions (Step 2), the direction and the slice (Step 4), a follow-up round only when Step 5 needs one, and the summary (Step 6). The `[TODO]` batch of `new-spec` and Gate 1 itself come after these and are not brainstorm stops.
+Never add a stop that only confirms what was just decided.
 
 ### Step 0: Triage the Scope
 
@@ -37,6 +68,7 @@ In the MVP phase, a request that serves only `Later` use cases waits for the Evo
 
 Separate what is known (stated requirements, explicit constraints, referenced systems) from what is unknown or ambiguous (priorities, scope boundaries, user-facing behaviour, performance expectations, unmentioned integration points).
 Read `{{project_dir}}/specs/` and `{{project_dir}}/decisions/` for existing decisions that bear on this feature.
+Create the brainstorm record with the request.
 
 ### Step 2: Clarification Round
 
@@ -70,64 +102,66 @@ Describe each approach in one short paragraph:
 - which interfaces and existing behaviour change;
 - key trade-offs: user value, scope, flexibility, fit with existing specs and decisions.
 
-Approaches differ in what the product does, not in how it is built. Do not compare technologies, frameworks, storage, or internal designs; the Architect decides those after Gate 1. When the product owner names a technology that users or external systems do not see, note it as a technology preference for Step 7.
+Approaches differ in what the product does, not in how it is built. Do not compare technologies, frameworks, storage, or internal designs; the Architect decides those in its pass before Gate 1. When the product owner names a technology that users or external systems do not see, note it as a technology preference for Step 7.
 
 Include approaches that seem impractical; they help the product owner say what they do *not* want. These are sketches, not a spec.
 
-### Step 4: Present Alternatives and Get Direction
+### Step 4: Present Alternatives, the Slice, and Get Direction
 
 Present the alternatives briefly, **leading with your recommended option and why**, tied to the product owner's stated priorities.
-Ask for the preferred direction, or for the constraint that should decide it.
+
+In the same message, propose the slice of your recommended option that the coming increment builds: the smallest part a user can run end to end and that the product owner can see working. In the MVP phase, when nothing runs yet, propose the walking skeleton: the thinnest path through the MVP components that completes one MVP use case.
+List what stays out of the slice as deferred requirements, each with a one-line intent. A deferred requirement is a decision to specify it later, not an open question.
+
+Ask for the preferred direction, or for the constraint that should decide it, and for corrections to the slice and the deferrals.
 
 **Stop and wait for the product owner's response.**
 
 If the product owner picks an approach with modifications, note them.
+If they pick another approach than the recommended one, re-cut the slice for it and state it in Step 6; do not stop again for it.
 If they are undecided, ask one focused question to find the deciding factor (e.g. "Is extensibility or simplicity the higher priority here?").
 
 ### Step 5: Refine (if needed)
 
 If the chosen direction still has open questions about scope or behaviour — not implementation — ask them now, in one follow-up round at most.
+Otherwise go straight to Step 6.
 
-### Step 5b: Slice the Increment
+### Step 6: Confirm the Approach Once
 
-Propose the slice the coming increment builds: the smallest part of the chosen approach that a user can run end to end and that the product owner can see working. In the MVP phase, when nothing runs yet, propose the walking skeleton: the thinnest path through the MVP components that completes one MVP use case.
-List what stays out of the slice as deferred requirements, each with a one-line intent, and ask the product owner to confirm the slice and each deferral. A deferred requirement is a decision to specify it later, not an open question.
-
-### Step 6: Confirm the Approach Section by Section
-
-Present the chosen approach in these sections, one at a time, each sized to its complexity:
+Present the chosen approach in one message, in these five sections, each sized to its complexity:
 
 1. **What it does** — the outcome, the users and journeys the slice serves, the main behavior, and the deferred requirements with their intents.
-2. **Scope and exclusions** — one or more concrete exclusions, or the exact statement "no exclusions apply" when the product owner confirms there are none.
+2. **Scope and exclusions** — one or more concrete exclusions, or the exact statement "no exclusions apply" when the product owner confirmed there are none.
 3. **Interfaces** — what users and external systems see change: commands, screens, files they edit, APIs, messages.
 4. **Constraints and assumptions** — the constraints it must satisfy, the assumptions it relies on, configuration users set, and any quality thresholds the product owner agrees.
 5. **Behavior examples and verification** — key success, failure, and boundary examples, how failures are handled, and how success will be observed.
 
-After each section ask: "Does this section match your intent?" **Stop and wait for the answer before presenting the next section.**
-If the product owner corrects a section, revise it and confirm it again; if the correction changes an earlier section, return to that section.
+Ask once: "Correct any section by its number; if all five match your intent, I will write the spec."
+**Stop and wait for the answer.**
 
-When all sections are approved, state the full approach in two or three sentences and ask: "I'll write the spec based on this — ready?"
-**Stop and wait for confirmation.**
+Apply each correction to its section, and to any other section it changes. Show only the revised sections and ask again only when a correction changed what the product does; a wording correction needs no second confirmation.
+Save the confirmed sections in the record as `## Confirmed summary`. Their confirmation is the go-ahead to write the spec: do not ask "ready?" as well.
 
 ### Step 7: Produce the Specification
 
 Invoke `new-spec` with:
 - `title`: the confirmed spec title;
-- `description`: everything approved in Step 6 — the problem, users and journeys, behavior and its examples, interfaces, constraints, assumptions, configuration, quality thresholds, exclusions and the deferred requirements with their intents — plus the alternatives rejected in Step 4 with their reasons (or `None` with the reason from Step 3), and any technology preferences from Step 3 for the spec's Open Questions. Preserve each decision rather than compressing it into an outcome summary;
+- `description`: the brainstorm record — the problem, users and journeys, behavior and its examples, interfaces, constraints, assumptions, configuration, quality thresholds, exclusions and the deferred requirements with their intents — plus the alternatives rejected in Step 4 with their reasons (or `None` with the reason from Step 3), and any technology preferences from Step 3 for the spec's Open Questions. Preserve each decision rather than compressing it into an outcome summary;
 - `author`: `planner` unless the product owner named another author;
 - `status`: `draft`.
 
 `new-spec` writes, checks, resolves the remaining `[TODO]` markers with the product owner, sets the spec to `review`, commits it, and stops.
-When it returns, check that Alternatives Considered records every approach rejected in Step 4 with its reason, and that every Step 6 decision appears in the spec; fix any gap on the planning branch and commit it.
+When it returns, check that Alternatives Considered records every approach rejected in Step 4 with its reason, and that every Step 6 decision appears in the spec; fix any gap and commit it.
 
 ## Output Format
 
-- **Final response:** `new-spec`'s result — the spec `id`, `path`, planning branch, and `status` — or the blocker it reported.
-  The spec then goes to the Architect's consistency review and to Gate 1, which the Planner arranges.
+- **Final response:** `new-spec`'s result — the spec `id`, `path` and `status` — and the path of the brainstorm record, or the blocker it reported.
+  The spec then goes to the Architect's pass (consistency review, then feature architecture) and to Gate 1, which the Planner arranges.
+- **At Gate 1**, present the spec as its differences from the record's `## Confirmed summary`: the requirement wording and acceptance scenarios the spec adds, and anything the consistency review changed. The product owner checks the difference, not the whole spec a second time; the full spec stays one link away.
 
 ## Quality Criteria
 
-- Every clarifying question was material.
+- Every clarifying question was material, and no stop only confirmed an earlier answer.
 - Alternatives were genuine (not strawmen), and the recommendation was stated first with reasons tied to the product owner's priorities.
 - Approved discovery decisions survive into identifiable requirements and acceptance scenarios, not only later task criteria.
 - Rejected approaches are recorded in Alternatives Considered, distinct from out-of-scope behavior.

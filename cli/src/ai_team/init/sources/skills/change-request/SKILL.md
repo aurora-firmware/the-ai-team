@@ -21,37 +21,33 @@ Use the argument as the title when it is the only input. When invoked directly a
 
 ## Procedure
 
-1. Open the planning branch and create the artifact.
-   Follow **Opening a Planning Branch** in the `git-conventions` skill, running `ai-team change-request new "<title>" --json` at its step 3, and capture `id` and `path`.
+1. Create the artifact: run `ai-team change-request new "<title>" --json` and capture `id` and `path`.
    The change-request file is created in the local tracker, outside version control: never commit it.
 
 2. Fill the created file from `description`, keeping the CLI frontmatter and the template structure unless the product owner asked for a different format.
    - Name the specific section, requirement, or acceptance criterion that must change, and why the current wording is wrong or incomplete.
    - Under Possible Spec Amendments, name for each feature spec the REQ and AC identifiers the amendment adds, changes, or retires.
    - Under Potential Impact, name every affected spec, task, or other artifact, and each risk: a dependency it could break, work in progress it could invalidate, a gate it could reopen.
-   - Under Potential Impact, in the Evolution phase (latest release tag reachable from `{{release_branch}}` is `1.0.0` or later), state for every changed interface that users or external systems rely on how they keep working: a deprecation period, a migration, or a new major version, as the product owner chooses. In the MVP phase an interface may change freely, with no migration or deprecation (`ai-process/processes/product_phases.md`).
+   - Under Potential Impact, in the Evolution phase (`phase` in `ai-team status --json` is `evolution`), state for every changed interface that users or external systems rely on how they keep working: a deprecation period, a migration, or a new major version, as the product owner chooses. In the MVP phase an interface may change freely, with no migration or deprecation.
    - Mark every detail you do not know `[TODO]`; never fill it with plausible content.
 
-3. Resolve the product-owner-answerable `[TODO]` markers one at a time: cite the change-request section, ask, update the file, and re-scan for the next. Do the same whenever the body is updated later.
+3. Resolve the product-owner-answerable `[TODO]` markers in one batch: one numbered question per marker, citing its change-request section, with your recommended answer first. Update the file from the answers and re-scan; ask again only for what the answers left open. Do the same whenever the body is updated later.
 
-4. When the change-request is TODO-free, ask the product owner to approve it as written.
-   - On approval, run `ai-team change-request set-status <id> approved`.
-   - On rejection, at this step or later, run `ai-team change-request set-status <id> rejected`, set each `planned` task whose `plan` names it to `cancelled` (`ai-team list tasks --state planned --plan <id>`, then `ai-team task set-status <task-id> cancelled`), ask the product owner whether to delete its planning branch, and stop.
+4. When the change-request is TODO-free, stop and return `Next Owner: Architect`.
+   When you are called with the Architect's reports, revise the change-request for every consistency finding and every Spec finding, and return it again, until a pass leaves none. An `ESCALATE` from the Architect goes to the product owner: return `Result: ESCALATE` with `Next Owner: Product Owner`, appending the Architect's blocks as `role-report` describes.
 
-5. After approval, stop and return `Next Owner: Architect`, with the Architect's `architecture-consistency-review` of the approved change-request (its path and the change it makes) as `Next Action`.
-   When resumed with the review's findings, treat the approved change-request as the authoritative intent:
-   - a finding that leaves that intent unchanged is a correction to make — update the change-request body, and list each correction in the report for the product owner's information, not as a gate;
-   - a finding that would change the intent comes back as the review's `ESCALATE`: return `Result: ESCALATE` with `Next Owner: Product Owner`, appending the Architect's blocks as `role-report` describes.
-   Once the review passes, the change-request is ready for `spec-breakdown`, which applies its spec amendments.
+5. Ask the product owner to approve the change-request as it now reads. This approval is Gate 1 for the change, and it covers what the Architect's pass changed: list those changes with the request.
+   - On approval, run `ai-team change-request set-status <id> approved`. The change-request is ready for `spec-breakdown`, which applies its spec amendments.
+   - On rejection, at this step or later, run `ai-team change-request set-status <id> rejected`, set each `planned` task whose `plan` names it to `cancelled` (`ai-team list tasks --state planned --plan <id>`, then `ai-team task set-status <task-id> cancelled`), and stop. When the Architect's pass wrote architecture-document sections or ADRs for it, return `Next Owner: Architect` to remove or supersede them (**Abandoning Planned Work** in `git-conventions`).
 
 ## Output Format
 
 Return the report `role-report` defines, with these values:
 
 - **Result:** `PASS` | `FAIL` | `BLOCKED` | `ESCALATE`.
-- **Next Owner:** `Architect` after approval, for the consistency review; `Product Owner` when a decision or an answer is needed, or after a rejection; `none` once the review has passed and the change-request waits for `spec-breakdown`.
-- **Artifacts:** the change-request `id` and `path`, and the planning branch.
-- **Summary:** the corrections made to the approved change-request, when there are any.
+- **Next Owner:** `Architect` once the change-request is TODO-free, for its pass before the approval, and after a rejection when architecture written for the request must be removed; `Product Owner` when an answer, a decision or the approval is needed; `none` once the change-request is approved and waits for `spec-breakdown`.
+- **Artifacts:** the change-request `id` and `path`.
+- **Summary:** what the Architect's pass changed in the change-request, when it changed anything.
 
 ## Quality Criteria
 

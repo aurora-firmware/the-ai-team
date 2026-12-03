@@ -184,6 +184,7 @@ def test_task_new_allocates_distinct_ids_for_two_concurrent_callers(
                 spec=None,
                 plan=None,
                 status="pending",
+                depends_on=None,
                 as_json=False,
             )
         except BaseException as exc:  # noqa: BLE001 - surfaced via `errors`

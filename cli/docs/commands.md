@@ -24,9 +24,14 @@ $ ai-team [OPTIONS] COMMAND [ARGS]...
 * `check-layout`: Check the repository layout and report...
 * `init`: Scaffold an AI-team repository.
 * `list`: List tasks, bugs, specs, ADRs, and change...
+* `log`: Append a dated entry to a task or bug file.
+* `next`: Pick the next work item a loop works on.
+* `plan`: Work on the task plan of a spec or...
 * `report`: Write a Gate 5 progress report.
+* `review-package`: Write the review package of a task or bug...
 * `show`: Show an artifact by identifier.
 * `spec`: Create and manage specification artifacts.
+* `stage`: Read or record the review-cycle stage of a...
 * `status`: Show a Gate 5 status summary.
 * `task`: Create and manage task artifacts.
 * `tracker`: Inspect the local work-item tracker.
@@ -131,6 +136,7 @@ $ ai-team bug start [OPTIONS] BUG_ID
 
 **Options**:
 
+* `--branch`: Also create and check out the bug branch from the integration branch, and record it with its base commit.
 * `--help`: Show this message and exit.
 
 ### `ai-team bug resolve`
@@ -410,6 +416,134 @@ $ ai-team list change-requests [OPTIONS]
 * `--json`: Emit JSON output.
 * `--help`: Show this message and exit.
 
+## `ai-team log`
+
+Append a dated entry to a task or bug file.
+
+**Usage**:
+
+```console
+$ ai-team log [OPTIONS] ITEM_ID ENTRY COMMAND [ARGS]...
+```
+
+**Arguments**:
+
+* `ITEM_ID`: Task or bug ID.  [required]
+* `ENTRY`: One of: session, diagnosis, guidance, amendment, spec-amendment, deviation, escalation, note  [required]
+
+**Options**:
+
+* `--file PATH`: Read the entry text from this file instead of stdin.
+* `--text TEXT`: The entry text.
+* `--re-review`: Mark a guidance entry as needing a new review.
+* `--stage TEXT`: Stage to record instead of the entry&#x27;s own.
+* `--help`: Show this message and exit.
+
+## `ai-team next`
+
+Pick the next work item a loop works on.
+
+**Usage**:
+
+```console
+$ ai-team next [OPTIONS] COMMAND [ARGS]...
+```
+
+**Options**:
+
+* `--help`: Show this message and exit.
+
+**Commands**:
+
+* `items`: Pick the next work item across tasks and...
+* `tasks`: Pick the next task: an in-progress one to...
+* `bugs`: Pick the next bug: an in-progress one to...
+
+### `ai-team next items`
+
+Pick the next work item across tasks and bugs: an in-progress one to
+resume, else the one with the highest priority or severity, a bug before a
+task of the same rank, then the oldest.
+
+**Usage**:
+
+```console
+$ ai-team next items [OPTIONS]
+```
+
+**Options**:
+
+* `--json`: Emit JSON output.
+* `--help`: Show this message and exit.
+
+### `ai-team next tasks`
+
+Pick the next task: an in-progress one to resume, else the pending task
+with the highest priority, then the oldest, whose depends-on tasks are completed.
+
+**Usage**:
+
+```console
+$ ai-team next tasks [OPTIONS]
+```
+
+**Options**:
+
+* `--json`: Emit JSON output.
+* `--help`: Show this message and exit.
+
+### `ai-team next bugs`
+
+Pick the next bug: an in-progress one to resume, else the open bug with
+the highest severity, then the oldest.
+
+**Usage**:
+
+```console
+$ ai-team next bugs [OPTIONS]
+```
+
+**Options**:
+
+* `--json`: Emit JSON output.
+* `--help`: Show this message and exit.
+
+## `ai-team plan`
+
+Work on the task plan of a spec or change-request.
+
+**Usage**:
+
+```console
+$ ai-team plan [OPTIONS] COMMAND [ARGS]...
+```
+
+**Options**:
+
+* `--help`: Show this message and exit.
+
+**Commands**:
+
+* `activate`: Set every planned task of a plan to...
+
+### `ai-team plan activate`
+
+Set every planned task of a plan to pending, and print their IDs.
+
+**Usage**:
+
+```console
+$ ai-team plan activate [OPTIONS] PLAN_ID
+```
+
+**Arguments**:
+
+* `PLAN_ID`: Spec or change-request ID of the plan.  [required]
+
+**Options**:
+
+* `--help`: Show this message and exit.
+
 ## `ai-team report`
 
 Write a Gate 5 progress report.
@@ -423,6 +557,24 @@ $ ai-team report [OPTIONS] COMMAND [ARGS]...
 **Options**:
 
 * `--out PATH`: Override destination path.
+* `--help`: Show this message and exit.
+
+## `ai-team review-package`
+
+Write the review package of a task or bug branch.
+
+**Usage**:
+
+```console
+$ ai-team review-package [OPTIONS] ITEM_ID COMMAND [ARGS]...
+```
+
+**Arguments**:
+
+* `ITEM_ID`: Task or bug ID.  [required]
+
+**Options**:
+
 * `--help`: Show this message and exit.
 
 ## `ai-team show`
@@ -474,14 +626,34 @@ $ ai-team spec new [OPTIONS] [TITLE]
 
 **Arguments**:
 
-* `[TITLE]`: Spec title. Optional with --overview.
+* `[TITLE]`: Spec title. Optional with --overview or --bootstrap.
 
 **Options**:
 
 * `--author TEXT`: [default: planner]
-* `--status [draft|review|approved|superseded]`: [default: draft]
+* `--status [draft|review|approved|superseded|withdrawn]`: [default: draft]
 * `--overview`: Create the S-000 system overview from the system-overview template.
+* `--bootstrap`: Create the project bootstrap spec from the bootstrap template.
 * `--json`: Emit JSON output.
+* `--help`: Show this message and exit.
+
+## `ai-team stage`
+
+Read or record the review-cycle stage of a task or bug.
+
+**Usage**:
+
+```console
+$ ai-team stage [OPTIONS] ITEM_ID [STAGE] COMMAND [ARGS]...
+```
+
+**Arguments**:
+
+* `ITEM_ID`: Task or bug ID.  [required]
+* `[STAGE]`: Stage to record, one of: diagnose, implement, review, verdict, integrate
+
+**Options**:
+
 * `--help`: Show this message and exit.
 
 ## `ai-team status`
@@ -542,7 +714,8 @@ $ ai-team task new [OPTIONS] TITLE
 * `--assigned-role TEXT`: [default: unassigned]
 * `--spec TEXT`: Source spec or change-request ID.
 * `--plan TEXT`: Spec or change-request ID of the plan that introduces the task.
-* `--status [planned|pending]`: &#x27;planned&#x27; keeps the task out of /dev-loop until its plan merges.  [default: pending]
+* `--status [planned|pending]`: &#x27;planned&#x27; keeps the task out of /dev-loop until its plan passes Gate 2.  [default: pending]
+* `--depends-on TEXT`: ID of a task that must be completed first; repeat for several.
 * `--json`: Emit JSON output.
 * `--help`: Show this message and exit.
 
@@ -562,6 +735,7 @@ $ ai-team task start [OPTIONS] TASK_ID
 
 **Options**:
 
+* `--branch`: Also create and check out the task branch from the integration branch, and record it with its base commit.
 * `--help`: Show this message and exit.
 
 ### `ai-team task complete`
@@ -690,6 +864,7 @@ $ ai-team validate [OPTIONS] COMMAND [ARGS]...
 * `--specs`: Validate specs only.
 * `--adrs`: Validate ADRs only.
 * `--change-requests`: Validate change requests only.
+* `--plan TEXT`: Check the task plan of this spec or change-request instead: dependencies, shared files, placeholder text and verification methods.
 * `--json`: Emit JSON output.
 * `--help`: Show this message and exit.
 

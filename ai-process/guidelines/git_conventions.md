@@ -10,59 +10,62 @@ Project-specific commit scopes and any overrides belong in the project's own `AG
 | Branch | Purpose | Who touches it |
 |---|---|---|
 | `main` | Releases: the product owner merges `dev-agent` here and tags the release at each Gate 5 ([product phases](../processes/product_phases.md#how-the-phase-is-known)) | Product owner only — never automated roles |
-| `dev-agent` | Integration target | The integration procedure merges task and bug branches here; the Planner merges planning branches here after Gate 2, or at the exceptions listed below; the Architect commits ADRs here |
-| `plan/S-NNN-short-description` or `plan/CR-NNN-short-description` | Planning branch for one spec or change-request: the spec, spec amendments, and the architecture-document updates from its feature architecture. Also the [amendment planning branch](#amendment-planning-branch) for an approved spec amended after Gate 2 | Planner and Architect only — no source code |
+| `dev-agent` | Integration target, and where planning is recorded | The integration procedure merges task and bug branches here; the Planner commits specs and spec amendments here; the Architect commits ADRs and architecture-document updates here |
 | `task/T-NNN-short-description` | Single task implementation branch | Developer only for source, tests, and project artifacts; the Architect also commits ADRs here |
 | `bug/B-NNN-short-description` | Single bug diagnosis and fix branch | Developer only for source, tests, and project artifacts; the Architect also commits ADRs here |
 
 **Rules:**
 - No automated role ever commits to `main`.
-- `dev-agent` receives merge commits from the integration procedure and planning-branch merges, ADR commits from the Architect, and `chore(gitignore)` commits from the workspace hygiene check (no direct source code).
-- The Architect commits an ADR on the branch that is checked out, never on `main`: when `main` is checked out it commits nothing and returns `BLOCKED`. ADR IDs are allocated from the files on the current branch, so ADRs created on two open branches can share an ID. No procedure checks for this; the review of the merge catches it, and the Architect renumbers the later ADR.
+- `dev-agent` receives merge commits from the integration procedure, planning commits from the Planner and the Architect (specs, spec amendments, ADRs, architecture documents), and `chore(gitignore)` commits from the workspace hygiene check. No source code is committed on it directly.
+- The Architect commits an ADR on the branch that is checked out, never on `main`: when `main` is checked out it commits nothing and returns `BLOCKED`. An ADR that belongs to planning is committed on `dev-agent`; one decided during an escalation is committed on the work item branch that is checked out.
 - Developer always works on a task or bug branch, never on `dev-agent`.
 - Before handing a branch off for review, the Developer merges `dev-agent` into it when `dev-agent` is not already an ancestor (`git merge --no-ff dev-agent`, never a rebase) and resolves any conflict on the branch. The Reviewer then reviews the merged result, and the integration merge reproduces that tree.
 - Task branches are created when the development loop picks up a task and deleted after successful integration into `dev-agent`.
 - Bug branches are created from `dev-agent` when the bug-fix loop picks up a bug, and deleted after successful integration.
-- Planning branches are created from `dev-agent` when a spec or change-request is created. Every planning artifact for that work is committed there, never directly on `dev-agent`.
-  The Planner merges the planning branch into `dev-agent` with `--no-ff` only after Gate 2 passes, then deletes it with `git branch -d`. There are two exceptions:
-  - S-000, whose own planning branch does not wait for Gate 2 (only its bootstrap task plan does): its planning branch merges into dev-agent with `--no-ff` after Gate 1, once S-000 is `approved`.
-  - An [amendment planning branch](#amendment-planning-branch) that creates no tasks merges once the Architect's consistency review passes (and the product owner's Gate 1 approval, when it retires a deferred requirement), or once its row is committed when it carries only a reconciliation record.
-  `dev-agent` therefore never carries a spec amendment without the task plan that implements it (cross-spec amendments follow the [Gate 1 rule](../processes/quality_gates.md#cross-spec-amendments)), except for those two exceptions. Abandoning a spec or change-request means the product owner deletes its planning branch.
+- **No branch holds lifecycle state.** Planning has no branch of its own: specs, spec amendments, ADRs and architecture-document updates are committed on `dev-agent` as they are written. What binds is decided by status, never by the branch a file is on ([What Binds](#what-binds)).
 - Tasks, bugs, and change-requests live in the local tracker (`ai-team tracker path`), outside version control and outside every branch.
   Their lifecycle state is the frontmatter `status` field. Recording state, Work Logs, Diagnosis Logs, or Review Verdicts never creates a commit and never requires a branch switch.
 
-### Opening a Planning Branch
+### What Binds
 
-The skill that creates a spec or change-request opens its planning branch:
+`dev-agent` may hold planning work the product owner has not approved yet. Nothing reads it as scope:
+
+| Artifact | Does not bind | Binds |
+|---|---|---|
+| Spec | `draft`, `review`, `withdrawn` | `approved` |
+| Amendment to an approved spec | While the spec's frontmatter says `amendment: pending` and its Amendment Log row starts with `Pending:` | Once approved: the field and the word are removed |
+| Task | `planned` | `pending`, after Gate 2 |
+
+No task is planned from, and no review holds work to, anything in the left column.
+An ADR or architecture-document section the Architect writes for work that is not approved yet names that work's ID and decides only how that work is built; it changes nothing for other work.
+While an amendment is pending, the requirements its `Pending:` row names bind as they read at the spec's previous `version`.
+
+Abandoning work is a status, not a branch deletion: the Planner sets a spec to `withdrawn` or a change-request to `rejected`, cancels its `planned` tasks, and hands the ADRs and architecture-document sections written for it to the Architect, who removes or supersedes them.
+
+### Planning Commits
+
+The skill that creates or changes a planning artifact commits it on `dev-agent`:
 
 1. Run the before-point Workspace Hygiene check, then `git checkout dev-agent`.
-2. Run `git branch --list 'plan/*'`. Spec IDs are allocated from the files on the current branch, so two open planning branches can allocate the same spec ID.
-   Task and change-request IDs come from the shared tracker and never collide.
-   If another planning branch is open and this one will create a spec, stop and ask the product owner whether to merge or abandon the other branch first, or to continue and renumber at merge time.
-3. Run the CLI command that allocates the artifact ID.
-4. Run `git checkout -b plan/<id>-<slug>`. A new spec file is untracked and carries over; commit it there. A change-request is created in the tracker and is never committed.
+2. Run the CLI command that allocates the artifact ID, when one is created. All IDs are allocated in one place, so they never collide.
+3. Write the artifact and commit it (`docs(specs): add <id> draft`, `docs(architecture): …`). A change-request is created in the tracker and is never committed.
 
-When an approved spec already on `dev-agent` needs a breakdown and has no planning branch, open one the same way and skip step 3.
+Planning commits hold no source code. They do not run while a loop run is active in the repository.
 
-### Amendment Planning Branch
+### Amending an Approved Spec
 
-An approved spec amended after its planning branch merged gets a new planning branch. This covers a spec that completion-mode spec-truth reconciliation finds stale, the product owner's "Revise the spec" escalation decision, spec drift found during development, and filling or retiring a [deferred requirement](../processes/product_phases.md#deferred-requirements). Follow-up tasks routed by reconciliation never need one: they go straight into the tracker as `pending`, exempt from Gate 2.
+This covers a spec that completion-mode spec-truth reconciliation finds stale, the product owner's "Revise the spec" escalation decision, spec drift found during development, filling or retiring a [deferred requirement](../processes/product_phases.md#deferred-requirements), the amendments of an approved change-request, and an amendment to another approved spec that a new spec needs (a cross-spec amendment). Follow-up tasks routed by reconciliation go straight into the tracker as `pending`, exempt from Gate 2.
 
-1. The Planner opens `plan/S-NNN-<slug>` for the amended spec, or `plan/CR-NNN-<slug>` when an approved change-request drives the amendment, as in [Opening a Planning Branch](#opening-a-planning-branch), skipping step 3.
-2. The Planner amends the spec, bumps its `version`, records the change in its Amendment Log, adds the `Reconciliation record:` row when reconciliation drives the amendment (that row bumps no `version`), and commits on the branch.
-3. The Architect runs the architecture consistency review on the amended spec.
-   An amendment that fills or retires a deferred requirement then goes to the product owner for Gate 1 approval, as any spec does.
-4. On PASS (and Gate 1 approval when step 3 requires it), the Planner merges the branch into `dev-agent` with `--no-ff` and deletes it with `git branch -d`, never waiting for follow-up tasks or a reconciliation re-run. If the amendment creates tasks, they are created `planned` and the merge waits for Gate 2, as for any planning branch.
+1. The Planner amends the spec on `dev-agent`, bumps its `version` and records the change in its Amendment Log, adding the `Reconciliation record:` row when reconciliation drives the amendment (that row bumps no `version`).
+2. An amendment that changes approved scope and does not have the product owner's approval yet is marked pending: `amendment: pending` in the spec's frontmatter, and `Pending:` at the start of its Amendment Log row. This is the case for filling or retiring a deferred requirement, and for a cross-spec amendment until the Gate 1 of the spec that needs it. An amendment the product owner already approved (an approved change-request, an escalation decision) and one that changes no scope (a stale spec brought in line with what was built) carry no marker.
+3. The Architect's pass runs on the amended spec. A pending amendment then goes to the product owner at Gate 1; on approval the Planner removes the field and the word and commits `docs(specs): approve <id> amendment`.
+4. Tasks the amendment needs are created `planned` and become `pending` after Gate 2, as for any plan.
 
-A `Reconciliation record:` with no spec change goes in the spec's Amendment Log on its own amendment planning branch, which the Planner merges as soon as the row is committed.
+A `Reconciliation record:` with no spec change is one commit on `dev-agent`.
 
-### Cross-Spec Amendments on a Planning Branch
+### Planning Branches from an Earlier Version
 
-When a planning branch amends an approved spec other than its own, the Planner bumps that spec's `version`, adds its Amendment Log entry on the branch, and lists the amendment (spec, changed requirements, new `version`) for the product owner to approve with the branch's own spec at Gate 1 ([Cross-spec amendments](../processes/quality_gates.md#cross-spec-amendments)). The amendment reaches `dev-agent` only with the branch's merge.
-
-### Merging a Planning Branch
-
-The Planner merges with `git checkout dev-agent`, `git merge --no-ff plan/<id>-<slug>` (message `chore(plan): merge <id> <short description>`), then `git branch -d plan/<id>-<slug>`, at the points the [Branch Model](#branch-model) rules name.
+Before this rule, planning artifacts sat on `plan/…` branches until Gate 2. A project that still has one finishes it as it was started: the Planner merges it into `dev-agent` with `--no-ff` once its plan passes Gate 2, or the product owner abandons it by deleting it. No new planning branch is opened.
 
 ## Commit Message Format
 
@@ -82,24 +85,23 @@ feat(db): add conversations table migration
 fix(ui): correct sidebar active state color
 test(api): cover SSE disconnection edge case
 docs(specs): add phase2 boardroom role selection
-chore(plan): merge S-004 billing export
+docs(specs): approve S-004
 ```
 
 ## When Each Role Commits
 
 | Role | Commits when | Branch |
 |---|---|---|
-| **Planner** | Each spec or spec amendment is finalized | `plan/…` |
-| **Planner** | One merge commit per planning branch after Gate 2 passes (or at the exceptions in [Branch Model](#branch-model): S-000 and amendment planning branches that create no tasks) | `dev-agent` |
+| **Planner** | Each spec or spec amendment is written, revised or approved | `dev-agent` |
 | **Developer** | After each implementation cycle for source, tests, and project artifacts, for the failing test alone in a `tdd` Step 7 recovery, and one merge commit when it merges `dev-agent` into its branch | `task/T-NNN-…` or `bug/B-NNN-…` |
-| **Architect** | After producing or amending an ADR | The branch that is checked out, never `main` |
-| **Architect** | After updating the architecture documents in feature architecture | `plan/…` |
+| **Architect** | After producing or amending an ADR | `dev-agent` in planning; the work item branch that is checked out in an escalation; never `main` |
+| **Architect** | After updating the architecture documents in feature architecture | `dev-agent` |
 | **The loop running `integrate`** | One merge commit per task or bug branch merged into `dev-agent` | `dev-agent` |
 
 ## Workspace Hygiene
 
 A dirty working tree must never block a procedure, and no procedure may leave one behind.
-Every procedure that switches branches or merges (among them `dev-loop`, `bug-loop`, `integrate`, `spec-breakdown`, and every skill that opens a planning branch) runs the hygiene check:
+Every procedure that switches branches or merges (among them `work-loop`, `integrate`, `spec-breakdown`, and every skill that makes a planning commit) runs the hygiene check:
 
 - **Before** — at startup and before every branch switch.
 - **After** — after every merge, and before reporting the procedure complete or stopped.
@@ -135,7 +137,7 @@ If the procedure deleted that branch — `integrate` deletes a merged source bra
 ## Release Tags
 
 Only the product owner tags a release, on `main`, after Gate 5 sign-off.
-The tag format is `vX.Y.Z` unless the project guidance names another; the latest release tag gives the product version, and the version gives the project's phase ([product phases](../processes/product_phases.md#how-the-phase-is-known)).
+The tag format is `X.Y.Z` or `vX.Y.Z`; the latest release tag gives the product version, and the version gives the project's phase ([product phases](../processes/product_phases.md#how-the-phase-is-known)).
 No automated role creates, moves, or deletes a release tag.
 
 ## Hard Rules

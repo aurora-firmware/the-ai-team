@@ -16,6 +16,7 @@ from slugify import slugify
 from ai_team.commands._shared import (
     append_work_log_entry,
     artifact_object_from_file,
+    create_work_branch,
     hint_missing_overview,
     project_root,
     template_body,
@@ -26,6 +27,7 @@ from ai_team.core.lock import LockTimeout, create_artifact_with_lock
 from ai_team.core.models import Bug
 from ai_team.core.templates import load_template
 from ai_team.core.tracker import BUG_STATUSES, find_item
+from ai_team.core.workitems import set_fields
 from ai_team.render import print_json
 
 NAME = "bug"
@@ -42,6 +44,7 @@ def _transition_bug(
     allowed_from: tuple[str, ...] | None,
     new_status: str | None,
     work_log_text: str | None = None,
+    branch: bool = False,
 ) -> None:
     """Set *bug_id* to *new_status* in place, enforcing *allowed_from* when given.
 
@@ -72,6 +75,9 @@ def _transition_bug(
         )
         raise typer.Exit(code=1)
 
+    if branch:
+        fields = create_work_branch(root, path, "bug")
+        set_fields(path, "bug", {**fields, "stage": "diagnose"})
     if work_log_text is not None:
         append_work_log_entry(path, "bug", work_log_text)
     update_status(path, new_status, kind="bug")
@@ -125,10 +131,22 @@ def new_bug(
 
 
 @app.command("start")
-def start_bug(bug_id: str) -> None:
+def start_bug(
+    bug_id: str,
+    branch: bool = typer.Option(
+        False,
+        "--branch",
+        help="Also create and check out the bug branch from the integration "
+        "branch, and record it with its base commit.",
+    ),
+) -> None:
     """Set an open bug to in-progress."""
     _transition_bug(
-        bug_id, command="start", allowed_from=("open",), new_status="in-progress"
+        bug_id,
+        command="start",
+        allowed_from=("open",),
+        new_status="in-progress",
+        branch=branch,
     )
 
 

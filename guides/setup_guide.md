@@ -65,7 +65,7 @@ Tasks, bugs, and change-requests do not live in the project directory. They live
 
 The `ai-process/` specification documents are not exported. They live in the AI team definition meta-repository and serve as the authoritative spec for the rules the agents and skills implement. You do not need them in your project.
 
-The exported files are package-owned: the generator `cli/scripts/sync_init_scaffolds.py` produces them from the sources in the CLI package (`cli/src/ai_team/init/sources/`). The framework's agents, skills and project skeleton are changed in those sources and regenerated, never in the exported copies (see [`cli/docs/usage.md`, How to maintain scaffold sources](../cli/docs/usage.md#how-to-maintain-scaffold-sources)).
+The exported files are package-owned: `init` writes them from the sources in the CLI package (`cli/src/ai_team/init/sources/`). The framework's agents, skills and project skeleton are changed in those sources, never in the exported copies (see [`cli/docs/usage.md`, How to maintain the init sources](../cli/docs/usage.md#how-to-maintain-the-init-sources)).
 
 ### Step 3: Fill In Your Project's AGENTS.md
 
@@ -120,21 +120,25 @@ Run these checks to confirm everything is in place:
 
 ### Step 6: Start Working
 
-Your project is ready. Start with S-000, the system overview (`/new-system-overview`). Before the `1.0.0` release the project is in the MVP phase, and S-000 marks which use cases the minimum viable product needs ([product phases](../ai-process/processes/product_phases.md)). After S-000 is approved, run the project bootstrap: ask the planner to run `spec-breakdown` on S-000, which plans only the bootstrap tasks (the decisions the MVP needs and architecture documents, environment configuration, coding guidelines, project guidance, and the README description). Run `/dev-loop` on those tasks before feature work. The bootstrap writes the coding guidelines the project guidance names (default `docs/development/coding_guidelines.md`).
+Your project is ready. Start with S-000, the system overview (`/new-system-overview`). Before the `1.0.0` release the project is in the MVP phase, and S-000 marks which use cases the minimum viable product needs ([product phases](../ai-process/processes/product_phases.md)). After S-000 is approved, run the project bootstrap: the planner creates the bootstrap spec (`ai-team spec new --bootstrap`), a fixed contract that names no technology. The architect then proposes an answer and an alternative for each technology decision S-000 asks for, and you settle them in one round together with the spec's approval. The bootstrap tasks (environment configuration, build and test commands, coding guidelines, project guidance, and the README description) then run through `/dev-loop` before feature work. The bootstrap writes the coding guidelines the project guidance names (default `docs/development/coding_guidelines.md`).
 
 Work then runs in increments. Each increment takes a few small specs to a running product that the product owner sees and releases, and what the product owner learns shapes the next one. A spec states in full only what the coming increment builds and records the rest as deferred requirements, to be filled later. The typical feature workflow is:
 
 1. **Describe a feature** — write what you want built.
 2. **Brainstorm** — the planner agent explores approaches and produces a specification (`/new-spec`) for the coming increment, recording what is not needed yet as deferred requirements.
 3. **Check consistency** — the architect checks the spec against the approved specs and accepted ADRs.
-4. **Approve the spec** — the product owner reviews and approves (Gate 1).
-5. **Decide the architecture** — the architect decides how the spec is built (technology and design) and records it in ADRs and the architecture documents. In the MVP phase it also puts what is likely to change behind seams.
+4. **Decide the architecture** — in the same pass, the architect decides how the spec is built (technology and design) and records it in ADRs and the architecture documents. In the MVP phase it also puts what is likely to change behind seams.
+5. **Approve the spec** — the product owner reviews and approves (Gate 1).
 6. **Break into tasks** — the planner decomposes the spec into atomic tasks, as vertical slices that leave the product running.
 7. **Run Gate 2 preflight** — the architect validates the task plan before development starts.
-8. **Run `/dev-loop`** — autonomously implements, reviews, and integrates each task. Gate 3 code review and Gate 4 integration verification happen inside the loop. When nothing has changed the integration branch since a run that verified it, start the loop with `/dev-loop green` to skip its baseline test run; the Developers then trust that the base is green instead of running the suite before they start. `/bug-loop green` has no baseline run to skip: it tells each bug diagnosis that its base is green, so the diagnosis does not run the full suite to establish it.
-9. **Fix bugs with `/bug-loop`** — when open bugs exist, the loop diagnoses first, then fixes, reviews, and integrates.
+8. **Run `/dev-loop`** — autonomously implements, reviews, and integrates each task. Gate 3 code review and Gate 4 integration verification happen inside the loop. When nothing has changed the integration branch since a run that verified it, start the loop with `/dev-loop green` to skip its baseline test run; the Developers then trust that the base is green instead of running the suite before they start. `/bug-loop green` and `/work-loop green` do the same.
+9. **Fix bugs with `/bug-loop`** — when open bugs exist, the loop diagnoses first, then fixes, reviews, and integrates. `/work-loop` does steps 8 and 9 in one run, taking tasks and bugs from one queue.
 10. **Reconcile the specs** — when the queue is drained, the architect checks that each approved spec the work touched is still true of what was built.
 11. **Release sign-off** — the product owner runs `/status-report`, sees the increment work, merges `dev-agent` into `main` and tags the release (Gate 5). Then the next increment starts.
+
+Set `[test] baseline` in `.ai-team.toml` to the command that runs your whole test suite, so the loops never have to search for it.
+
+After step 5, `/orchestrate S-NNN` runs steps 6 to 10 and the status report in one go. It stops with a summary of the decisions waiting when something needs the product owner.
 
 Tasks you create by hand with `ai-team task new` skip steps 1 to 7: they are `pending` straight away and the loop picks them up.
 For the full workflow, see the process diagrams in the [README](https://github.com/aurora-firmware/the-ai-team#readme).

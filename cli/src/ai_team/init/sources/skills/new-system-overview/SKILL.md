@@ -15,15 +15,15 @@ Argument: `$ARGUMENTS`
 
 - `project name` — optional; use the argument when it is the only input, otherwise ask the product owner.
 - Whether the project already has specs, ADRs, docs, or code. If it does, also follow **Brownfield adoption** (below).
-- **The product phase.** Read the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`), in the tag format the project guidance names (default `vX.Y.Z`). No tag, or a `0.x.y` tag, means the MVP phase; `1.0.0` or later means the Evolution phase (`ai-process/processes/product_phases.md`). Only the MVP phase records the MVP scope.
+- **The product phase.** Read `phase` in `ai-team status --json` (`mvp` or `evolution`; `product_version` is the release tag it comes from). Only the MVP phase records the MVP scope.
 
 ## Procedure
 
 1. Check whether an S-000 already exists: run `ai-team list specs`.
    If S-000 is listed, stop. Tell the product owner it exists and offer to amend it instead; do not create a second overview.
 
-2. Open the planning branch and create the spec.
-   Follow **Opening a Planning Branch** in the `git-conventions` skill, running `ai-team spec new --overview --json` at its step 3, and parse the response for `id` (S-000) and `path`.
+2. Create the spec.
+   Follow **Planning Commits** in the `git-conventions` skill, running `ai-team spec new --overview --json` at its step 2, and parse the response for `id` (S-000) and `path`.
 
 3. Interview the product owner before you draft any section. S-000 records the product owner's decisions, so its content comes from their answers, not from existing material or your own defaults.
    - Ask in rounds of about five multiple-choice questions. Give each option a one-line description, and leave an open option for the product owner's own answer.
@@ -40,11 +40,11 @@ Argument: `$ARGUMENTS`
 
 6. Run the **Pre-submission checklist**. Fix every unchecked item.
 
-7. Resolve every `[TODO]` marker: ask the product owner about each, one at a time, and update the draft after each answer. S-000 goes to review with no `[TODO]` at all. If any marker stays unanswered, commit the draft (step 8), report the blocker, and stop.
+7. Resolve every `[TODO]` marker: ask the product owner about all of them in one batch, one numbered question per marker with your recommended answer first, and update the draft from the answers. Ask again only for what the answers left open. S-000 goes to review with no `[TODO]` at all. If any marker stays unanswered, commit the draft (step 8), report the blocker, and stop.
 
-8. Commit the draft on the planning branch: `docs(specs): add S-000 draft`. Commit every later revision on the same branch, never on `{{integration_branch}}`.
+8. Commit the draft on `{{integration_branch}}`: `docs(specs): add S-000 draft`. Commit every later revision the same way. S-000 binds nothing until it is `approved`.
 
-9. Stop and return the `id`, the `path`, and the planning branch, plus the brownfield findings when there are any.
+9. Stop and return the `id` and the `path`, plus the brownfield findings when there are any.
    The draft next goes to the Architect's consistency review and then to the product owner's Gate 1; the caller arranges both. When the product owner approves, continue with **After Gate 1**.
 
 ## Brownfield adoption
@@ -61,10 +61,15 @@ Use this path when the project already has specs, ADRs, docs, or code. The goal 
 
 When the product owner explicitly approves S-000 at Gate 1:
 
-1. Set S-000 to `approved` (the `status` field in its frontmatter) and commit it on the planning branch: `docs(specs): approve S-000`.
-2. Merge the planning branch into `{{integration_branch}}` as **Merging a Planning Branch** in `git-conventions` describes for S-000's own branch.
-3. Brownfield only: list the findings where S-000 won against approved specs, one finding per entry, each with the side the product owner chose, as candidate entries of a change request, and ask the product owner whether to start it with the `change-request` skill; it goes through its own approval. List the findings against accepted ADRs for the Architect (Next Owner: Architect), who amends or supersedes those ADRs.
-4. Suggest the project bootstrap, as the bootstrap row of the `using-ai-team` routing table says; the product owner decides. If they accept, run `spec-breakdown` on S-000, which plans only the bootstrap tasks.
+1. Set S-000 to `approved` (the `status` field in its frontmatter) and commit it: `docs(specs): approve S-000`.
+2. Brownfield only: list the findings where S-000 won against approved specs, one finding per entry, each with the side the product owner chose, as candidate entries of a change request, and ask the product owner whether to start it with the `change-request` skill; it goes through its own approval. List the findings against accepted ADRs for the Architect (Next Owner: Architect), who amends or supersedes those ADRs.
+3. Suggest the project bootstrap, as the bootstrap row of the `using-ai-team` routing table says; the product owner decides. If they accept:
+   1. Create the spec (**Planning Commits** in `git-conventions`), running `ai-team spec new --bootstrap --json` at its step 2. The spec is the framework's fixed bootstrap contract: it has no `[TODO]` and names no technology.
+   2. Adjust it only where the project differs: a requirement that does not apply (for example a project with nothing to build) is settled with the product owner and recorded under Exclusions. Change nothing else.
+   3. Set `status: review`, run `ai-team validate --specs`, and commit: `docs(specs): add <id> project bootstrap`.
+   4. Return `Next Owner: Architect`. Its pass on the bootstrap spec includes the bootstrap decision round.
+   5. When you are called with the Architect's `Decisions proposed`, present them to the product owner in one batch together with the bootstrap spec, for one Gate 1 stop: for each decision the product owner picks the proposed answer or the alternative, states a constraint, or leaves it to the Architect. Hand the answers back to the Architect, who records them, then continue with `new-spec`'s **After Gate 1** for the bootstrap spec.
+   S-000 itself never has a task plan.
 
 ## Section contract
 
@@ -89,7 +94,7 @@ S-000 contains no technology choices, interface definitions, configuration, impl
 - **Solution** — the software delivered to the end user that removes the pain points.
 - **Development infrastructure** — everything the project needs to build, check, document and deliver the solution; it is not delivered to the end user. Each infrastructure component also has a **Decisions needed** field: the questions that must be answered before development starts, such as the language and version, how the environment is reproduced, the test harness, the continuous-integration service, and where decisions are recorded. S-000 asks technology questions and never answers them; the answers belong in the project's architecture documents and ADRs, which the project bootstrap writes.
 
-**MVP scope (MVP phase only).** The scope rules are owned by `ai-process/guidelines/system_overview_spec.md`: at least one use case is `MVP`; a component is `In MVP: yes`, naming the `MVP` use cases that need it, when any `MVP` use case needs it, otherwise `no`; a decisions-needed question the MVP does not need is marked `(Later)`, and the bootstrap leaves it open. An S-000 written in the Evolution phase has none of these marks.
+**MVP scope (MVP phase only).** At least one use case is `MVP`; a component is `In MVP: yes`, naming the `MVP` use cases that need it, when any `MVP` use case needs it, otherwise `no`; a decisions-needed question the MVP does not need is marked `(Later)`, and the bootstrap's decision round leaves it open. An S-000 written in the Evolution phase has none of these marks.
 
 ## Pre-submission checklist
 
@@ -106,8 +111,8 @@ S-000 contains no technology choices, interface definitions, configuration, impl
 
 ## Output Format
 
-- **Updated files:** S-000 on its planning branch.
-- **Final response:** the `id`, `path`, planning branch and `status` of S-000; for a brownfield project, each finding with the spec or ADR concerned and the side the product owner chose; or the blocker that stopped the procedure.
+- **Updated files:** S-000, committed on `{{integration_branch}}`.
+- **Final response:** the `id`, `path` and `status` of S-000; for a brownfield project, each finding with the spec or ADR concerned and the side the product owner chose; or the blocker that stopped the procedure.
 
 ## Rationalizations
 

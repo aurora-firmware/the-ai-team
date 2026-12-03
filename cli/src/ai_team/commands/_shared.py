@@ -8,9 +8,12 @@ from pathlib import Path
 
 import typer
 
+from ai_team.core.config import integration_branch
 from ai_team.core.fs import ArtifactKind, read_artifact, write_artifact
 from ai_team.core.ids import overview_exists
 from ai_team.core.locator import ProjectRoot, find_project_root
+from ai_team.core.tracker import find_item
+from ai_team.core.workitems import git
 
 OVERVIEW_HINT = (
     "Hint: this project has no system overview (S-000). "
@@ -24,6 +27,45 @@ def project_root() -> ProjectRoot:
     return find_project_root(Path.cwd())
 
 
+def _json_value(value: object) -> object:
+    """Return a frontmatter value as JSON: a list of strings, a string, or null."""
+    if value is None:
+        return None
+    if isinstance(value, list):
+        return [str(entry) for entry in value]
+    return str(value)
+
+
+def find_work_item(root: ProjectRoot, item_id: str) -> tuple[str, Path]:
+    """Return ``(kind, path)`` of the task or bug *item_id*, or exit with an error."""
+    for kind, folder in (("task", root.tasks), ("bug", root.bugs)):
+        path = find_item(folder, item_id)
+        if path is not None:
+            return kind, path
+    typer.echo(f"No task or bug '{item_id}' in {root.tracker}", err=True)
+    raise typer.Exit(code=1)
+
+
+def create_work_branch(root: ProjectRoot, path: Path, kind: str) -> dict[str, object]:
+    """Create ``<kind>/<file stem>`` from the integration branch and check it out.
+
+    Returns the ``branch`` and ``base-commit`` fields to record. Exits with the
+    git error, before anything is written, when git refuses.
+    """
+    base_branch = integration_branch(root.repo)
+    branch = f"{kind}/{path.stem}"
+    code, out = git(root.repo, "rev-parse", "--verify", f"{base_branch}^{{commit}}")
+    if code == 0:
+        base = out.strip()
+        code, out = git(root.repo, "checkout", "-b", branch, base_branch)
+    if code != 0:
+        typer.echo(
+            f"Cannot create {branch} from {base_branch}: {out.strip()}", err=True
+        )
+        raise typer.Exit(code=1)
+    return {"branch": branch, "base-commit": base}
+
+
 def artifact_object(model: object, path: Path) -> dict[str, object]:
     """Return the flat JSON object of an artifact: its frontmatter fields plus ``path``.
 
@@ -32,8 +74,7 @@ def artifact_object(model: object, path: Path) -> dict[str, object]:
     """
     source_map = getattr(model, "_source_map", None) or {}
     fields: dict[str, object] = {
-        str(key): str(value) if value is not None else None
-        for key, value in source_map.items()
+        str(key): _json_value(value) for key, value in source_map.items()
     }
     fields["path"] = str(path.resolve())
     return fields

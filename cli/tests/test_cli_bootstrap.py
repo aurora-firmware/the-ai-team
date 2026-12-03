@@ -203,7 +203,7 @@ def test_print_json_outputs_valid_json(capsys):
 
 def test_package_data_dirs_are_importable_as_packages():
     """
-    ai_team.templates and ai_team.init.scaffolds directories are reachable via
+    ai_team.templates and ai_team.init.sources directories are reachable via
     importlib.resources so that later tasks can drop files into them without
     touching pyproject.toml.
     """
@@ -211,7 +211,7 @@ def test_package_data_dirs_are_importable_as_packages():
 
     # Both directories must be traversable as package data.
     templates_pkg = res.files("ai_team") / "templates"
-    scaffolds_pkg = res.files("ai_team.init") / "scaffolds"
+    scaffolds_pkg = res.files("ai_team.init") / "sources"
 
     # files() returns a Traversable; confirm the paths are accessible.
     assert templates_pkg is not None

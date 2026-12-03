@@ -23,7 +23,7 @@ from ai_team.render import print_json
 NAME = "spec"
 app = typer.Typer(help="Create and manage specification artifacts.")
 
-SpecStatus = Literal["draft", "review", "approved", "superseded"]
+SpecStatus = Literal["draft", "review", "approved", "superseded", "withdrawn"]
 DEFAULT_OVERVIEW_TITLE = "System Overview"
 
 
@@ -49,10 +49,13 @@ def _template_parts(template: str) -> tuple[CommentedMap, str]:
     return parsed, body
 
 
+BOOTSTRAP_TITLE = "Project bootstrap"
+
+
 @app.command("new")
 def new_spec(
     title: str | None = typer.Argument(
-        None, help="Spec title. Optional with --overview."
+        None, help="Spec title. Optional with --overview or --bootstrap."
     ),
     author: str = typer.Option("planner", "--author"),
     status: SpecStatus = typer.Option("draft", "--status"),
@@ -61,14 +64,22 @@ def new_spec(
         "--overview",
         help="Create the S-000 system overview from the system-overview template.",
     ),
+    bootstrap: bool = typer.Option(
+        False,
+        "--bootstrap",
+        help="Create the project bootstrap spec from the bootstrap template.",
+    ),
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """Create a new specification artifact from the bundled template."""
+    if overview and bootstrap:
+        typer.echo("Use either --overview or --bootstrap, not both.", err=True)
+        raise typer.Exit(code=2)
     if title is None:
-        if not overview:
+        if not (overview or bootstrap):
             typer.echo("Missing argument 'TITLE'.", err=True)
             raise typer.Exit(code=2)
-        title = DEFAULT_OVERVIEW_TITLE
+        title = DEFAULT_OVERVIEW_TITLE if overview else BOOTSTRAP_TITLE
     spec_title = title
     root = find_project_root(Path.cwd())
     if not overview:
@@ -88,7 +99,9 @@ def new_spec(
         slug = slugify(spec_title)
         dest = root.specs / f"{spec_id}-{slug}.md"
 
-        template = load_template("system-overview" if overview else "spec")
+        template = load_template(
+            "system-overview" if overview else "bootstrap" if bootstrap else "spec"
+        )
         source_map, body = _template_parts(template)
 
         model = Spec(
@@ -102,6 +115,8 @@ def new_spec(
         )
 
         body = body.replace("# [Specification Title]", f"# {spec_title}", 1)
+        if bootstrap:
+            body = body.replace(f"# {BOOTSTRAP_TITLE}", f"# {spec_title}", 1)
         return dest, model, body
 
     try:

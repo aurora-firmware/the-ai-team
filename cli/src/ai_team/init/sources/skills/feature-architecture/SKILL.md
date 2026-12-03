@@ -1,38 +1,39 @@
 ---
 name: feature-architecture
-description: Decide how an approved spec or change-request is built — technology, protocol stacks and implementation design — and record it in the architecture documents and ADRs. Use when task breakdown starts on an approved feature spec or approved change-request and the Planner hands back with Next Owner Architect.
+description: Decide how a spec or change-request is built — technology, protocol stacks and implementation design — and record it in the architecture documents and ADRs. Use in the Architect's pass before Gate 1, right after architecture-consistency-review passes on a TODO-free feature spec or change-request, or when task breakdown finds approved work with no feature architecture.
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash, Skill(new-adr), Skill(git-conventions)
 effort: high
 ---
 
 # Feature Architecture
 
-**Ownership boundary:** this skill owns the *how* of one approved spec or change-request: the technology, protocol stacks and implementation design it is built with. The spec owns the *what* (behaviour, requirements, interfaces) and is never edited here. Task decomposition is `spec-breakdown`'s.
+**Ownership boundary:** this skill owns the *how* of one spec or change-request: the technology, protocol stacks and implementation design it is built with. The spec owns the *what* (behaviour, requirements, interfaces) and is never edited here. Task decomposition is `spec-breakdown`'s.
 
-The main session runs this skill when the Planner stops at the start of `spec-breakdown` with Next Owner: Architect, and resumes the Planner with the result.
+The Architect runs this skill in the same session as `architecture-consistency-review`, right after that review returns `PASS`, before the product owner approves the work at Gate 1. The product owner then approves work that is consistent and has a recorded how, and nothing is reviewed again after the approval.
+It also runs at the start of `spec-breakdown` for approved work that has no feature architecture yet.
 
 ## Input Requirements
 
-- **Approved work** — the path and ID of the approved feature spec or approved change-request, and its planning branch (`plan/<id>-…`).
-- **Architecture documents** — the documents the project guidance names for architecture and technology, by default `docs/development/architecture.md` (the design of the solution components) and `docs/development/tech_stack.md` (the technology answers).
+- **The work** — the path and ID of the TODO-free feature spec or change-request.
+- **Architecture documents** — the documents the project guidance names for architecture (the design of the solution components) and technology (the technology answers).
 - **Decision records** — all ADRs in `{{project_dir}}/decisions/`; `accepted` ones are binding.
-- **Coding guidelines** — the coding guidelines the project guidance names (default `docs/development/coding_guidelines.md`) and the project `AGENTS.md`.
+- **Coding guidelines** — the coding guidelines the project guidance names, and the project `AGENTS.md`.
 - **S-000** — when it exists and is approved.
-- **The product phase** — from the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`, in the tag format the project guidance names, default `vX.Y.Z`): no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase (`ai-process/processes/product_phases.md`).
+- **The product phase** — `phase` in `ai-team status --json` (`mvp` or `evolution`; `product_version` is the release tag it comes from).
 
 Return `BLOCKED`, deciding and committing nothing, when:
 
-- the approved work or its planning branch is not given;
-- the work is S-000, which has no feature architecture: its project bootstrap writes the first architecture documents, so the Planner skips this step.
+- the work is not given, or the work still has a product-owner-answerable `[TODO]`;
+- the work is S-000, which is a reference and has no feature architecture.
 
 ## Procedure
 
 ### Step 1: Read the Work and the Architecture
 
-Check out the planning branch, following the before-point Hygiene Check in `git-conventions`.
-Read the approved spec or change-request, S-000, the architecture documents, every accepted ADR, and the coding guidelines. Read the project structure where the existing code shows how a component is built today.
+Check out `{{integration_branch}}`, following the before-point Hygiene Check in `git-conventions`.
+Read the spec or change-request, S-000, the architecture documents, every accepted ADR, and the coding guidelines. Read the project structure where the existing code shows how a component is built today.
 
-If the architecture documents do not exist, create them at the location the project guidance names, or at the default location, and say so under `Obstacles Encountered`: the project bootstrap has not written them.
+If the architecture documents do not exist, create them at the location the project guidance names, or at the default location (`docs/development/architecture.md` and `docs/development/tech_stack.md`). For the bootstrap spec this is expected: its decision round writes them first. For any other work, say so under `Obstacles Encountered`: the project was not bootstrapped.
 
 ### Step 2: List What the Work Needs
 
@@ -54,7 +55,7 @@ A technology or format the spec fixes as an interface (Contract material that us
 
 ### Step 3a: Rate Volatility (MVP Phase)
 
-In the MVP phase, rate each need stable or volatile; in the Evolution phase this step is optional. The rule is owned by `ai-process/processes/product_phases.md` (The Architect Designs for Change).
+In the MVP phase, rate each need stable or volatile; in the Evolution phase this step is optional.
 
 - **Volatile** needs have a recorded reason to expect change: a deferred requirement or a `Later` use case of S-000 will extend it; it rests on an open question or an unconfirmed assumption; it depends on an external system or service; its technology was chosen without evidence that it meets the requirements; or the product owner says the area is uncertain.
 - **Seams.** Put each volatile need behind a seam: a named interface between the volatile part and the rest of the software. Step 5 records each seam with what sits behind it, the reason it is expected to change, and what may depend on it.
@@ -70,20 +71,32 @@ For each gap, choose the option that meets the work's requirements and fits the 
 
 For each conflict, decide whether the existing decision changes. If it does, record the new decision with `new-adr`, `supersedes` naming the old ADR. If no decision can meet the requirement, escalate.
 
+### Step 4a: The Bootstrap Decision Round
+
+Only for the bootstrap spec (title "Project bootstrap"). Its technology choices belong to the product owner, who may have constraints nobody has stated yet, so they are asked before anything is recorded.
+
+1. List every Decisions needed question of S-000's development-infrastructure components that is not marked `(Later)`, and in the MVP phase only those of components marked `In MVP: yes`. Add the choices the bootstrap contract needs that S-000 does not ask (for example the test harness, when no question covers it).
+2. For each, propose one answer and one real alternative, each with a one-line reason drawn from S-000's use cases, components and stated constraints, and from the existing code in a project that has some. Prefer what the project already uses.
+3. Record nothing yet. Return `Result: PASS` with `Next Owner: Product Owner` and the list under `Decisions proposed`, numbered, so the product owner can answer "1: proposed; 2: alternative; 3: must run offline; 4: your choice".
+4. When resumed with the answers: a picked option is the decision; a stated constraint is applied and the decision made within it; a decision left to the Architect is made as proposed. Continue with Step 5 and record each durable decision with `new-adr`, status `accepted`, as Step 4 describes.
+
+Never choose a bootstrap technology without this round, and never leave one to a task.
+
 ### Step 5: Update the Architecture Documents
 
 Bring the architecture documents in line with every decision from Step 4: the component design and how components connect in the architecture document, and each technology answer, with its ADR ID when there is one, in the technology document. Record each seam and each deferred decision from Step 3a. Describe the design; do not write task lists or file-by-file plans.
 
 A spec or change-request that makes a technology choice or records implementation design is reported under `Spec findings` for the Planner; the decision is still made here.
+Before Gate 1, a requirement that no technology or design can meet is also a Spec finding: the Planner takes it to the product owner while the spec is still being shaped, and no escalation is needed.
 
 ### Step 6: Commit
 
-Commit the architecture-document changes on the planning branch, following `git-conventions` (`docs(architecture): add <id> feature architecture`). When nothing changed, commit nothing and say so in the output.
+Commit the architecture-document changes on `{{integration_branch}}`, following `git-conventions` (`docs(architecture): add <id> feature architecture`). Before Gate 1 the work is not approved yet: name its ID in the heading of each section written for it, so the section can be found and removed if the work is withdrawn. When nothing changed, commit nothing and say so in the output.
 
 ## Escalation
 
 The Architect is the escalation target, so this escalation goes to the product owner.
-Return `ESCALATE` on first detection, without retrying, only when the decision requires changing the approved spec or the approved change-request intent:
+Return `ESCALATE` on first detection, without retrying, only for work that is already approved (a run from `spec-breakdown`), or when another approved spec would have to change:
 
 - no technology or design can meet a requirement, and meeting it needs the approved spec or change-request to change;
 - a decision would change approved behaviour or interfaces;
@@ -97,7 +110,7 @@ Fill the escalation request's four fields (`role-report`) for this trigger: **Pr
 
 ## Output Format
 
-The verdict goes in `Result:`. Next Owner is `Planner` for `PASS` and `BLOCKED`, and `Product Owner` for `ESCALATE`.
+The verdict goes in `Result:`. Next Owner is `Planner` for `PASS` and `BLOCKED`, and `Product Owner` for `ESCALATE` and for a bootstrap decision round that waits for answers (Step 4a).
 
 | Result | When |
 |---|---|
@@ -118,11 +131,14 @@ Decided:
 Seams and deferred decisions (MVP phase):
 - <seam or deferred decision>: <volatility reason> (<architecture document section>); or "none"
 
+Decisions proposed (bootstrap decision round only, before the answers):
+- <n>. <question>: <proposed answer> — <reason>; alternative: <answer> — <reason>
+
 Spec findings:
 - <statement in the spec that makes a technology choice or records implementation design, or a correction an ADR's consistency review routed to the Planner; or "none">
 
 Commit:
-- <commit hashes on the planning branch, or "none: the existing architecture covers the work">
+- <commit hashes on `{{integration_branch}}`, or "none: the existing architecture covers the work">
 ```
 
 ## Quality Criteria

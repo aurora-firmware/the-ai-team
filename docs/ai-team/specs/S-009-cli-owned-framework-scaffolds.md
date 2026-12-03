@@ -1,6 +1,6 @@
 ---
 title: CLI-owned framework scaffolds
-version: '0.14'
+version: '0.15'
 status: approved  # draft | review | approved | superseded
 created: '2026-05-14'
 author: planner
@@ -17,18 +17,17 @@ skill definitions — repository-root tool folders such as `.claude/`, the bundl
 scaffolds, and an exportable `ai-process/` snapshot — and copies drift, while the
 process layer must stay the authoritative documentation in this repository. The CLI
 package is now the only product source: maintainers edit
-`cli/src/ai_team/init/sources/`, a generator produces the committed scaffolds from them,
-and `ai-team init` writes those scaffolds into a consuming project, filling in its
-settings. Every agent, skill and skill supporting file a project receives comes from
-the sources, each skill is authored once as the `SKILL.md` Claude reads, and the
-committed scaffolds always equal a fresh generation. Claude is the only export target
-(CR-007, ADR-003).
+`cli/src/ai_team/init/sources/`, and `ai-team init` writes those sources into a
+consuming project, filling in its settings. Every agent, skill and skill supporting
+file a project receives comes from the sources, and each skill is authored once as the
+`SKILL.md` Claude reads. No generated copy of the sources exists. Claude is the only
+export target (CR-007, ADR-003).
 
 ## Users and Journeys
 
 | Actor | Goal | Priority | Outcome | Requirements |
 |---|---|---|---|---|
-| Maintainer changing an agent or skill | Change it in one place and ship it | P1 | One source edit plus one generator run updates the committed scaffolds; a test fails if they drift | REQ-001–REQ-007 |
+| Maintainer changing an agent or skill | Change it in one place and ship it | P1 | One source edit is what the next build ships; tests check the sources hold only what `init` may export | REQ-001–REQ-005 |
 | Product owner or agent setting up a new project | Get agents, skills, the project skeleton and settings in one command | P1 | `init` writes everything with the project's settings filled in and reports each file | REQ-008–REQ-011, REQ-014, REQ-015, REQ-017 |
 | Product owner or agent upgrading a project | Take a newer framework version without losing project content | P1 | `init` asks before replacing docs or skills, recreates missing skeleton files, keeps settings and the project's coding guidelines | REQ-010–REQ-012, REQ-014–REQ-016 |
 | Product owner or agent adopting an existing repository | Add the framework without silently replacing existing files | P2 | `init` asks once about existing files and keeps them unless told otherwise | REQ-011, REQ-013–REQ-015 |
@@ -59,22 +58,18 @@ What this specification explicitly does NOT cover:
 
 None. The alternatives weighed for this spec (per-tool scaffold copies, a
 shared skill body with generated per-tool headers, a structured framework model,
-and rendering placeholders in the generator) were implementation approaches for
-the generator; `docs/development/architecture.md` records them.
+and rendering placeholders in a generator) were implementation approaches for
+the former scaffold generator; `docs/development/architecture.md` records them.
 
 ## Interfaces
 
 **Exposed — source tree (REQ-001–REQ-005).** **Contract:**
 `cli/src/ai_team/init/sources/` holds `skills/<name>/SKILL.md` with optional
 `assets/`, `references/` and `scripts/` folders; `agents/*.md`; `project/` (the project
-`AGENTS.md` and `.gitignore`); and `root/` (the
-root `AGENTS.md` template). Source text names project settings only through the
+`AGENTS.md`, `.gitignore` and the empty `specs/`, `decisions/` and `docs/` folders);
+and `root/` (the root `AGENTS.md` template). `init` reads this tree from the installed
+package. Source text names project settings only through the
 `{{project_dir}}`, `{{integration_branch}}` and `{{release_branch}}` placeholders.
-
-**Exposed — generator (REQ-002–REQ-007).** `python scripts/sync_init_scaffolds.py`,
-run from `cli/`, rewrites `cli/src/ai_team/init/scaffolds/` (`project/`, `agents/`,
-`skills/`). `--help` or `-h` prints usage; an unknown argument prints usage and fails;
-neither touches the scaffolds.
 
 **Exposed — `ai-team init [PATH]` (REQ-008–REQ-019).** Options: `--project-dir`,
 `--integration-branch`, `--release-branch`, `--create-root-guidance`, `--update-docs`, `--update-skills`,
@@ -103,13 +98,9 @@ case. Kept files of an adoption are listed on stderr.
 ```
 Edit a package-owned source asset
   ↓
-Run the scaffold generator                                         (REQ-002–REQ-006)
+Run the tests (the sources hold only what init may export)         (REQ-001–REQ-005)
   ↓
-Generated scaffolds update under cli/src/ai_team/init/scaffolds/
-  ↓
-Run the tests (scaffolds match a fresh generation)                 (REQ-007)
-  ↓
-Commit the source change, the generated output, and test/doc updates together
+Commit the source change and test/doc updates together
 ```
 
 ### Consumer Init Flow
@@ -136,7 +127,7 @@ Create the tracker folder and its ignore rule (S-006)
 Report every file written, replaced, created or kept               (REQ-015)
 ```
 
-Failure and boundary paths: a source skill without `SKILL.md` stops the generator
+Failure and boundary paths: a source skill without `SKILL.md` fails the source tests
 (REQ-002). `--tools` or `--include-ai-process` is rejected and nothing is written
 (REQ-008, REQ-018). With `--no-interactive`, an unanswered question means "no"
 (REQ-012, REQ-013). `--dry-run` writes nothing (REQ-014).
@@ -146,8 +137,9 @@ Failure and boundary paths: a source skill without `SKILL.md` stops the generato
 ### REQ-001 — Single product source
 
 Every agent, skill, skill supporting file and project skeleton file that `init` writes
-SHALL come from `cli/src/ai_team/init/sources/` through the generated scaffolds, and no
-source or the generator SHALL read repository-root tool folders or `ai-process/`.
+SHALL come from `cli/src/ai_team/init/sources/`, read from the installed package, and
+no source SHALL be read from repository-root tool folders or `ai-process/`. No
+generated copy of the sources SHALL be committed or packaged.
 
 #### AC-001.1 — Sources cover the export
 
@@ -159,119 +151,89 @@ source or the generator SHALL read repository-root tool folders or `ai-process/`
 **Verification:** Tests:
 `test_package_owned_skill_sources_hold_only_skill_md_with_frontmatter` and
 `test_package_owned_agent_sources_cover_each_exported_role` in
-`cli/tests/test_init_scaffolds.py`; inspection that no skill source holds `body.md` or
-`metadata.toml`, and of the generator for reads outside `sources/`.
+`cli/tests/test_init_scaffolds.py`.
 
-### REQ-002 — Skill copy
+### REQ-002 — Skill source
 
-The generator SHALL copy each source skill's `SKILL.md` unchanged into the skill
-scaffold, and SHALL stop with an error naming the skill when a source skill has no
-`SKILL.md`.
+Every source skill SHALL hold a `SKILL.md` that starts with its frontmatter, and
+`init` SHALL write it to the project unchanged apart from the placeholders of REQ-009.
 
-#### AC-002.1 — Unchanged copy and missing file
+#### AC-002.1 — Every skill has its file
 
-- **Given:** source skills, one of them without `SKILL.md`
-- **When:** the generator runs
-- **Then:** it stops and names that skill; without it, every `SKILL.md` is copied
-  byte for byte
+- **Given:** the source skills
+- **When:** they are listed
+- **Then:** each holds a `SKILL.md` starting with a frontmatter block
 
-**Verification:** Tests: `test_sync_script_copies_each_skill_md_unchanged` and
-`test_sync_script_stops_naming_the_skill_when_skill_md_is_missing` in
+**Verification:** Test:
+`test_package_owned_skill_sources_hold_only_skill_md_with_frontmatter` in
 `cli/tests/test_init_scaffolds.py`.
 
 ### REQ-003 — Skill supporting folders
 
-The generator SHALL copy a source skill's `assets/`, `references/` and `scripts/`
-folders, when present, next to its `SKILL.md`, byte for byte and with placeholders
-unchanged, leaving out `__pycache__` and `.DS_Store`. No other file or folder in a
-source skill directory SHALL be exported.
+`init` SHALL export a source skill's `assets/`, `references/` and `scripts/` folders,
+when present, next to its `SKILL.md`, leaving out `__pycache__` and `.DS_Store`. A
+source skill directory SHALL hold no other file or folder, so nothing else is
+exported.
 
 #### AC-003.1 — Supporting folders exported
 
-- **Given:** a fixture skill with `assets/`, `scripts/`, an extra `notes.md` and a
-  `__pycache__` folder
-- **When:** the generator runs
-- **Then:** `assets/` and `scripts/` are copied byte for byte; `notes.md` and
-  `__pycache__` are not
+- **Given:** a fixture skill with `assets/`, `references/` and `scripts/`, a
+  `__pycache__` folder and a `.DS_Store` file
+- **When:** `init` writes it
+- **Then:** the three folders are written next to `SKILL.md`; `__pycache__` and
+  `.DS_Store` are not
 
 **Verification:** Tests in `cli/tests/test_cr003_skill_supporting_folders.py`.
 
-### REQ-004 — Agents copied
+#### AC-003.2 — Nothing else in a skill source
 
-The generator SHALL copy every agent source into the agent scaffold as a real file,
-never a symlink.
+- **Given:** the source skills
+- **When:** each skill directory is listed
+- **Then:** it holds only `SKILL.md` and the three supporting folders
 
-#### AC-004.1 — Agent scaffolds
+**Verification:** Test:
+`test_package_owned_skill_sources_hold_only_skill_md_with_frontmatter` in
+`cli/tests/test_init_scaffolds.py`.
+
+### REQ-004 — Agent sources
+
+Every agent source SHALL be a real file, never a symlink, and `init` SHALL write each
+one to the project.
+
+#### AC-004.1 — Agent sources
 
 - **Given:** the agent sources
-- **When:** the generator runs twice
-- **Then:** each agent scaffold equals its source, an agent whose source was removed
-  is gone, and the second run changes nothing
+- **When:** they are listed
+- **Then:** there is one real file per exported role and nothing else
 
-**Verification:** Tests: `test_sync_script_copies_package_owned_agents` and
-`test_sync_script_is_idempotent_for_agent_scaffolds` in
+**Verification:** Test: `test_package_owned_agent_sources_cover_each_exported_role` in
 `cli/tests/test_init_scaffolds.py`.
 
 ### REQ-005 — Project skeleton
 
-The generated project skeleton SHALL hold `specs/`, `decisions/` and `docs/`, each kept
+The project skeleton source SHALL hold `specs/`, `decisions/` and `docs/`, each kept
 with an empty placeholder file; the project `AGENTS.md`, which explains the purpose of
-the generated artifact folders and files; and a `.gitignore` that ignores the
+the artifact folders and files; and a `.gitignore` that ignores the
 `.ai-team.lock` sentinel. It SHALL hold no task, bug or change-request folders, and no
 coding guidelines file (REQ-016).
 
 #### AC-005.1 — Skeleton contents
 
 - **Given:** the sources
-- **When:** the generator runs
-- **Then:** the project scaffold holds exactly the folders and files above
+- **When:** the project skeleton source is listed
+- **Then:** it holds exactly the folders and files above
 
-**Verification:** Tests: `test_sync_script_replaces_project_with_empty_lifecycle_skeleton`,
-`test_sync_script_copies_project_guidance_files_from_source` and
-`test_sync_script_copies_project_gitignore_ignoring_the_lock_sentinel` in
-`cli/tests/test_init_scaffolds.py`; inspection that `AGENTS.md` explains the artifact
-folders.
-
-### REQ-006 — Generator run
-
-Each generator run SHALL replace the generated scaffolds completely, so a removed
-source leaves no stale scaffold, and SHALL NOT modify the sources. `--help`, `-h` or an
-unknown argument SHALL print usage without regenerating.
-
-#### AC-006.1 — Sources untouched
-
-- **Given:** the source tree
-- **When:** the generator runs
-- **Then:** no source file changes
-
-**Verification:** Test: `test_sync_script_does_not_modify_sources_directory` in
+**Verification:** Tests: `test_project_source_holds_exactly_the_empty_lifecycle_skeleton`
+and `test_package_owned_project_gitignore_source_ignores_the_lock_sentinel` in
 `cli/tests/test_init_scaffolds.py`.
 
-#### AC-006.2 — Arguments
+#### AC-005.2 — Guidance explains the folders
 
-- **Given:** existing scaffolds
-- **When:** the generator runs with `--help`, `-h` or `--bogus`
-- **Then:** it prints usage, the unknown argument fails, and the scaffolds are
-  unchanged; with no argument it regenerates
+- **Given:** the project `AGENTS.md` source
+- **When:** it is read
+- **Then:** it explains the purpose of each artifact folder
 
-**Verification:** Tests: `test_sync_script_long_help_prints_usage_and_leaves_scaffolds_untouched`,
-`test_sync_script_short_help_prints_usage_and_leaves_scaffolds_untouched`,
-`test_sync_script_rejects_unknown_argument_with_usage_and_leaves_scaffolds_untouched`
-and `test_sync_script_without_arguments_generates_scaffolds` in
-`cli/tests/test_init_scaffolds.py`.
-
-### REQ-007 — Committed scaffolds match
-
-The committed scaffolds SHALL equal a fresh generator run over the committed sources.
-
-#### AC-007.1 — No drift
-
-- **Given:** a clean checkout
-- **When:** the generator runs into a temporary folder
-- **Then:** its output equals the committed scaffolds
-
-**Verification:** Test: `test_committed_scaffolds_match_fresh_sync_output` in
-`cli/tests/test_init_scaffolds.py`.
+**Verification:** Inspection of `cli/src/ai_team/init/sources/project/AGENTS.md`.
 
 ### REQ-008 — Agents and skills always exported
 
@@ -564,9 +526,9 @@ in `cli/tests/test_init.py` and
 - **Then:** no coding guidelines file exists in the project directory or under
   `docs/development/`, and no report line names one
 
-**Verification:** Inspection that the project scaffold sources and the generated
-scaffold hold no coding guidelines file; AC-005.1's exact-contents test
-`test_sync_script_replaces_project_with_empty_lifecycle_skeleton` is the regression
+**Verification:** Inspection that the project skeleton source holds no coding
+guidelines file; AC-005.1's exact-contents test
+`test_project_source_holds_exactly_the_empty_lifecycle_skeleton` is the regression
 check.
 
 ### REQ-017 — Root guidance
@@ -646,8 +608,8 @@ and `test_first_init_with_force_leaves_a_framework_named_codex_skill_folder_in_p
 
 ## Quality Requirements
 
-None. `init` and the generator are local file operations with no security, privacy,
-accessibility or performance target agreed; reproducibility is REQ-007.
+None. `init` is a local file operation with no security, privacy,
+accessibility or performance target agreed.
 
 ## Configuration Requirements
 
@@ -657,8 +619,7 @@ accessibility or performance target agreed; reproducibility is REQ-007.
   project's settings.
 - **Where it lives:** in the package-owned source files; values come from the `init`
   flags or `.ai-team.toml`.
-- **Constraints:** the generator leaves them unchanged; `init` fills them in every UTF-8
-  scaffold file it writes.
+- **Constraints:** `init` fills them in every UTF-8 file it writes.
 - **Missing-value behaviour:** with no flag and no configured value, `init` uses
   `ai-team`, `dev-agent` and `main`.
 
@@ -666,7 +627,7 @@ accessibility or performance target agreed; reproducibility is REQ-007.
 - **What must exist:** a `SKILL.md` per source skill, with its frontmatter and body.
 - **Where it lives:** `cli/src/ai_team/init/sources/skills/<name>/SKILL.md`.
 - **Constraints:** must not require reading repository-root tool folders.
-- **Missing-value behaviour:** the generator stops with an error naming the skill.
+- **Missing-value behaviour:** the source test of REQ-002 fails, naming the skill.
 
 ## Assumptions and Dependencies
 
@@ -674,15 +635,13 @@ accessibility or performance target agreed; reproducibility is REQ-007.
   writes to, and S-006 owns the tracker folder and ignore rule `init` creates.
 - **The installed distribution version** is available to `init` for
   `framework_version`.
-- **Maintainers run the generator** before committing a source change; REQ-007's test
-  catches a forgotten run, and S-010's CI runs that test on every pull request.
 - **Claude Code reads `.claude/agents/`, `.claude/skills/` and root `AGENTS.md`**
   (ADR-003). If that changes, S-003 and this spec change together.
 
 ## Success Criteria
 
-1. `cli/tests/test_init_scaffolds.py::test_committed_scaffolds_match_fresh_sync_output`
-   passes on every pull request (REQ-007).
+1. The source tests in `cli/tests/test_init_scaffolds.py` pass on every pull request
+   (REQ-001–REQ-005).
 2. After `ai-team init --no-interactive` in an empty git repository, the agents and
    skills are under `.claude/`, the project skeleton is in `ai-team/`, the marker
    records the four settings, no placeholder remains in any UTF-8 file, and no
@@ -691,12 +650,12 @@ accessibility or performance target agreed; reproducibility is REQ-007.
    (REQ-014, REQ-015).
 4. No `init` run, with any flags, writes a coding guidelines file or changes one the
    project keeps (REQ-016).
-5. The `init` and generator test files named in the acceptance scenarios pass
+5. The `init` and source test files named in the acceptance scenarios pass
    (REQ-001–REQ-019).
 
 ## Implementation Order
 
-All phases are delivered: package-owned sources, the generator, bundled scaffolds
+All phases are delivered: package-owned sources, an export
 without `ai-process/`, the `init` contract, tests and documentation; the CR-003
 supporting folders, byte copy and skill-guide rules; the CR-005 project states and
 reporting; and the CR-007 single `SKILL.md` per skill with Claude as the only target.
@@ -742,3 +701,4 @@ None.
 | 2026-11-27 | Added the `[git] release_branch` setting (default `main`): the branch the integration branch merges into after Gate 5 sign-off. `init` gains `--release-branch`, records the key and keeps a configured value; the `{{release_branch}}` placeholder is filled like `{{integration_branch}}`. Interfaces, REQ-009, AC-009.1, REQ-010, AC-010.1 and the Scaffold placeholders configuration say so. Version bumped to 0.13. Product owner decision. | The release target was hard-coded as `main` in the skill and agent texts; a project whose release branch has another name had to edit generated files. | The skill and agent sources name the release branch through `{{release_branch}}`. |
 | 2026-11-29 | spec-truth reconciliation — PASS | MVP exit: every named Verification test exists and the full suite passes on dev-agent 88a20c06; interface contracts and inspections hold | none |
 | 2026-11-29 | Retired REQ-020 with AC-020.1 and AC-020.2 (identifiers not reused): they set requirements on the README, `guides/`, `cli/docs/` and `ai-process/` text, which belongs to the S-000 Internal documentation and Team definition components and changes through direct pull requests (`AGENTS.md`, Change Paths). The Skill author row of Users and Journeys and Success Criterion 5 follow. Cross-spec amendment from the S-000 0.5 amendment, approved by the product owner. Version bumped to 0.14. | The S-000 0.5 amendment states that no feature specification covers those components. | None |
+| 2026-12-02 | `init` reads `cli/src/ai_team/init/sources/` from the installed package; the scaffold generator (`scripts/sync_init_scaffolds.py`) and the committed `scaffolds/` tree are removed. Purpose, Users and Journeys, Interfaces, Maintainer Asset Flow, Quality Requirements, Configuration Requirements, Assumptions and Success Criteria say so. REQ-001 forbids a generated copy; REQ-002 to REQ-005 now state what the sources hold and what `init` exports, with AC-003.2 and AC-005.2 added; REQ-006 and REQ-007 are retired (identifiers not reused). The empty `specs/`, `decisions/` and `docs/` folders move into `sources/project/`. What `init` writes into a project is unchanged. Version bumped to 0.15. Decided by the product owner on 2026-12-02 from the process review (finding C3), as a direct change with no change-request. | Since CR-007 the generator copied the sources unchanged, so the committed copy, its test and the sync step protected nothing. | None in flight |

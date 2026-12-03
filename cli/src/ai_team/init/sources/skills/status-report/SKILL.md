@@ -6,7 +6,7 @@ allowed-tools: Read, Glob, Grep, Write, Bash, Skill(git-conventions)
 
 # Status Report
 
-The development and bug-fix loops never invoke this skill; they end with a short run summary.
+The development and bug-fix loops never invoke this skill; they end with a short run summary. `orchestrate` invokes it at the end of a run the product owner asked for.
 
 ## Input Requirements
 
@@ -56,7 +56,7 @@ If the command cannot run, collect the same data and present it in the CLI's for
 
 ### Step 1a: State the Release, Phase and Deferred Requirements
 
-Read the latest release tag reachable from `{{release_branch}}` (`git describe --tags --abbrev=0 {{release_branch}}`, in the tag format the project guidance names, default `vX.Y.Z`). Append `Release: <tag, or "none"> — <MVP | Evolution> phase` after the summary: no tag or `0.x.y` is the MVP phase, `1.0.0` or later the Evolution phase (`ai-process/processes/product_phases.md`).
+Read `product_version` and `phase` from `ai-team status --json`. Append `Release: <product_version, or "none"> — <MVP | Evolution> phase` after the summary.
 Then list the open deferred requirements: every requirement heading ending in ` (deferred)` in an approved spec, as `<spec ID> <REQ ID> — <intent>`, or `Open deferred requirements: none`.
 
 ### Step 2: Run the Integration Tests
@@ -74,7 +74,7 @@ Append the reconciliation state after the summary.
 
 ### Step 3a: Check the MVP Exit (1.0.0 Only)
 
-When the product owner says the next release is `1.0.0`, check each MVP exit criterion in `ai-process/processes/quality_gates.md` (MVP Exit Criteria) and append each with its state and evidence: the `MVP` use cases of S-000 and which journeys the product owner still has to see; the open deferred requirements of components the MVP needs; every ADR that still has a `**Provisional:**` line; reconciliation of every approved spec; the seams and deferred decisions in the architecture documents; and known shortcuts not yet filed.
+When the product owner says the next release is `1.0.0`, check each MVP exit criterion and append it with its state and evidence: the `MVP` use cases of S-000 and which journeys the product owner still has to see; the open deferred requirements of components the MVP needs; every ADR that still has a `**Provisional:**` line; reconciliation of every approved spec; the seams and deferred decisions in the architecture documents; and known shortcuts not yet filed.
 
 ### Step 4: Recommend Actions
 

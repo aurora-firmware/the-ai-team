@@ -87,17 +87,13 @@ Clone this repository, then:
 
 ```bash
 cd cli
-python scripts/sync_init_scaffolds.py   # refreshes bundled scaffold snapshots
 uv build
 pipx install --force dist/*.whl
 ```
 
-`sync_init_scaffolds.py` regenerates the bundled scaffolds in
-`cli/src/ai_team/init/scaffolds/` from the package-owned sources in
-`cli/src/ai_team/init/sources/` so that `ai-team init` ships up-to-date
-scaffolds. It never reads the repository's `.claude/` folder, so edit the
-sources and re-run it rather than editing the generated output. Always run it
-before `uv build`.
+The wheel carries the package-owned sources in `cli/src/ai_team/init/sources/`,
+which `ai-team init` writes into a project. The build never reads the
+repository's `.claude/` folder.
 
 ### Verify the install
 
@@ -174,8 +170,8 @@ Warning: these skills or agents are not shipped by this version of ai-team; they
 ### What gets scaffolded
 
 `ai-team init` never copies `ai-process/`. The agents, skills and project skeleton
-come from package-owned snapshots bundled inside the `ai_team.init.scaffolds`
-package; the starter root `AGENTS.md` comes from `ai_team.init.sources.root`.
+come from the package-owned sources bundled under `ai_team.init.sources`
+(`project/`, `agents/`, `skills/`); the starter root `AGENTS.md` comes from its `root/` folder.
 
 `init` always writes `.claude/agents/` and `.claude/skills/`. Running
 `ai-team init .` writes:
@@ -351,6 +347,75 @@ ai-team list bugs
 ai-team list bugs --state open
 ```
 
+### Commands the loops use
+
+The development and bug-fix loops keep their bookkeeping through these
+commands instead of editing work item files by hand. They are plain commands,
+and work the same when you run them yourself.
+
+```bash
+# Which item comes next: resume an in-progress one, else claim by priority, age and dependencies
+ai-team next tasks --json
+ai-team next bugs --json
+
+# Record what a task waits for when creating it
+ai-team task new "Add the export endpoint" --depends-on T-004 --depends-on T-006
+
+# Claim an item: set it in-progress, create its branch from the integration branch, record both
+ai-team task start T-007 --branch
+ai-team bug start B-002 --branch
+
+# Append a dated entry (text on stdin, or --file, or --text)
+ai-team log T-007 session < handoff.md
+ai-team log B-002 diagnosis --file diagnosis.md
+ai-team log T-007 guidance --re-review --text "Park F2; fix F1."
+
+# Read or record where the review cycle re-enters when the item is resumed
+ai-team stage T-007
+ai-team stage T-007 integrate
+
+# Write the diff the Reviewer reads; prints the package path
+ai-team review-package T-007
+
+# Gate 2: mechanical checks of a plan, then activation
+ai-team validate --plan S-012
+ai-team plan activate S-012
+```
+
+These commands follow four rules, so that a badly written work item never
+breaks a loop run:
+
+- **They decide on frontmatter only.** The fields are `depends-on`, `branch`,
+  `base-commit`, `stage` and `reviewed-through`, and the CLI writes them. The
+  body of a work item is prose; the CLI appends to it and reads no decision
+  from it. A dependency written only under `## Dependencies` is not seen by
+  `next`.
+- **Every write is whole and atomic.** A command parses the file before it
+  writes, so a failure leaves the file as it was.
+- **One unreadable file costs one item.** `next`, `list` and `status` skip a
+  file they cannot parse. `next <kind> --json` and `status --json` return it in an
+  `invalid` list with its path and the reason; `list` and the text form of
+  `status` name it on stderr.
+- **Appending tolerates the body.** `log` creates a missing section, and moves
+  headings inside the text below the entry's own heading. `validate --plan`
+  reads task bodies and reports what it cannot parse as a finding.
+
+`ai-team next tasks --json`, `next bugs --json` and `next items --json` (tasks
+and bugs as one queue) return one object:
+
+| Field | Meaning |
+|---|---|
+| `action` | `resume`, `claim`, or `null` when nothing can run |
+| `kind` | With `next items` only: `task` or `bug`, the kind of the selected item |
+| `item` | The selected item: its frontmatter fields and `path`, or `null` |
+| `waiting` | Pending tasks held back, each with `id` and the `waits_for` IDs |
+| `blocked` | IDs of the blocked items |
+| `invalid` | Files that could not be read, each with `path` and `reason` |
+
+`ai-team status --json` also reports `phase` (`mvp` or `evolution`),
+`product_version` (the latest `X.Y.Z` or `vX.Y.Z` tag merged into the release
+branch, or `null`), `baseline_test_command` and `invalid`.
+
 ### Create a spec or ADR
 
 ```bash
@@ -386,10 +451,15 @@ advisory hint to stderr: "this project has no system overview (S-000)". The
 hint is always on, never changes stdout or exit codes, and disappears once
 S-000 exists.
 
-`ai-team task new --spec S-000 --plan S-000` creates the project bootstrap tasks, the
-tasks that set a new project up from its system overview.
-`validate` does not report them, because their source spec is the system
-overview.
+`ai-team spec new --bootstrap` creates the project bootstrap spec from the
+framework's fixed contract: what must be true before feature work starts (the
+project builds, its tests run, the project guidance names the commands and the
+project's documents). It names no technology. The Architect proposes the
+technology answers and the product owner settles them with the spec's approval.
+The title is optional.
+
+S-000 itself has no task plan. A task whose `spec` is `S-000`, created by an
+earlier version of the framework, stays valid: `validate` does not report it.
 
 ### File a change request
 
@@ -439,7 +509,7 @@ ai-team report
 ai-team report --out /tmp/custom-report.md
 ```
 
-`ai-team status` shows counts of active specs (not superseded, excluding the
+`ai-team status` shows counts of active specs (neither superseded nor withdrawn, excluding the
 S-000 overview), tasks in every state, bugs by state,
 in-progress tasks, blocked tasks and bugs, and the unresolved (open,
 in-progress or blocked) critical/high bugs.
@@ -531,6 +601,9 @@ dir = ".ai-team/tracker"
 integration_branch = "dev-agent"
 release_branch = "main"
 
+[test]
+baseline = "uv run pytest"   # optional; init does not write it
+
 [init]
 framework_version = "0.1.0"
 ```
@@ -549,6 +622,10 @@ planning work integrates into (default `dev-agent`). The `[git] release_branch`
 key names the branch the integration branch merges into after Gate 5 sign-off
 (default `main`).
 
+The optional `[test] baseline` key names the command that runs the project's
+whole test suite. When it is set, the loops and `integrate` use it and do not
+search the project guidance for a test command. `init` keeps it on an upgrade.
+
 The generated agents and skills name these settings through the
 `{{project_dir}}`, `{{integration_branch}}` and `{{release_branch}}`
 placeholders. `ai-team init`
@@ -563,7 +640,7 @@ Hand edits to generated files are overwritten by that refresh.
   .ai-team.toml               ← locator marker; written by ai-team init
   ai-team/                    ← artifact root (name comes from [project] dir)
     specs/                    ← feature specifications
-      archive/                ← superseded spec versions (not created by init;
+      archive/                ← superseded and withdrawn specs (not created by init;
                               │  spec IDs and validation also scan it)
     decisions/                ← Architecture Decision Records (ADR-NNN-*.md)
     docs/reports/             ← on-demand status reports (git-ignored by default)
@@ -628,10 +705,11 @@ The `ai_team` package lives in `cli/src/ai_team/` and is structured as:
 | `ai_team.core.templates` | Loads bundled Markdown templates from the package. |
 | `ai_team.core.tool_paths` | Where the exported agents and skills go in a project. |
 | `ai_team.core.validate` | Artifact metadata validation logic. |
+| `ai_team.core.workitems` | Loop bookkeeping on task and bug files: next-item selection, the frontmatter fields the CLI owns, dated entries, the product phase. |
+| `ai_team.core.plan_checks` | The mechanical Gate 2 checks behind `validate --plan`. |
 | `ai_team.core.spec_content` | Structural checks for feature-spec bodies. |
 | `ai_team.templates/` | Bundled Markdown artifact templates (task, bug, change-request, spec, system-overview, adr, progress-report). Read at runtime. |
-| `ai_team.init.sources/` | Authored sources: `agents/`, `skills/`, `project/` (synced into `scaffolds/`) and `root/` (the starter root `AGENTS.md`, read at runtime). |
-| `ai_team.init.scaffolds/` | Generated, committed snapshots: `scaffolds/{project,agents,skills}/`. |
+| `ai_team.init.sources/` | Authored sources that `init` reads at runtime: `agents/`, `skills/`, `project/` and `root/` (the starter root `AGENTS.md`). |
 | `ai_team.render` | Rich console and JSON output helpers. |
 
 ### How to add a new command
@@ -659,50 +737,32 @@ Run a specific test file:
 uv run pytest tests/test_task_new.py -v
 ```
 
-### How to maintain scaffold sources
+### How to maintain the init sources
 
-The scaffold files shipped inside the package are **package-owned copies**,
-generated from the sources and committed. Any change to a source must be
-reflected in the committed snapshots: `uv run pytest` fails when they differ
-from a fresh sync.
-
-The generator script `scripts/sync_init_scaffolds.py` keeps the snapshots
-in sync. It reads from:
+`ai-team init` writes a project's files straight from the package-owned sources.
+There is no generated copy: edit a source, and the next build ships it.
 
 - `cli/src/ai_team/init/sources/skills/<name>/SKILL.md` — one source file per
-  skill, plus its optional `assets/`, `references/` and `scripts/` folders
-- `cli/src/ai_team/init/sources/agents/*.md` — one source file per agent
-- `cli/src/ai_team/init/sources/project/` — the project skeleton's `AGENTS.md`,
-  and `.gitignore`
+  skill, plus its optional `assets/`, `references/` and `scripts/` folders. A skill
+  folder holds nothing else: `init` exports everything in it, except `__pycache__`
+  and `.DS_Store`. Written to `.claude/skills/`.
+- `cli/src/ai_team/init/sources/agents/*.md` — one source file per agent, written
+  to `.claude/agents/`.
+- `cli/src/ai_team/init/sources/project/` — the project skeleton: `AGENTS.md`,
+  `.gitignore`, and the empty `specs/`, `decisions/` and `docs/` folders.
+- `cli/src/ai_team/init/sources/root/AGENTS.md` — the starter root guidance.
 
-and writes the output into:
-
-- `cli/src/ai_team/init/scaffolds/agents/` — agent definitions for `.claude/agents/`
-- `cli/src/ai_team/init/scaffolds/skills/` — skill definitions for `.claude/skills/`
-- `cli/src/ai_team/init/scaffolds/project/` — project skeleton
-
-The three folders together are `scaffolds/{project,agents,skills}/`.
-
-Run `sync_init_scaffolds.py` whenever one of those sources changes, and commit
-the regenerated scaffolds with the change. The local-build installation steps
-(see `From a local build` above) also run it first; nothing runs it
-automatically.
-
-`sources/root/AGENTS.md` and the artifact templates in `cli/src/ai_team/templates/`
-are not synced: the CLI reads them from the installed package at runtime.
+The artifact templates in `cli/src/ai_team/templates/` are read from the installed
+package in the same way.
 
 `ai-team init` never copies `ai-process/`. The specification layer is
-intentionally excluded from the scaffold — only the implementation layer
-(agents, skills) and the project skeleton are bundled.
+intentionally excluded — only the implementation layer (agents, skills) and the
+project skeleton are bundled.
 
 ### How to build and release
 
-Before building, refresh the bundled scaffold snapshots so `ai-team init` ships
-the latest `.claude/agents/` and `.claude/skills/`:
-
 ```bash
 cd cli
-python scripts/sync_init_scaffolds.py
 uv build
 ```
 
@@ -731,7 +791,7 @@ placeholders if needed.
 the package builds, installs, and initializes correctly:
 
 ```bash
-cd cli && python scripts/sync_init_scaffolds.py && uv build \
+cd cli && uv build \
   && pipx install --force dist/*.whl \
   && d=$(mktemp -d) && ai-team init "$d" --no-interactive \
   && ai-team --version && (cd "$d" && ai-team status) \

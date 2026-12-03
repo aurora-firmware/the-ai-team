@@ -47,12 +47,14 @@ When no baseline command is discoverable, record a **coverage gap**: report it w
 
 #### Discovery Order
 
+When `baseline_test_command` in `ai-team status --json` is set (the `[test] baseline` setting of `.ai-team.toml`), it is the baseline command and the search ends there. Otherwise:
+
 1. Read the root project guidance that exists, especially `AGENTS.md`, or equivalent instructions given in the session.
-2. Read the project-local docs it references for test, build or verification commands, such as the coding guidelines the guidance names (default `docs/development/coding_guidelines.md`).
+2. Read the project-local docs it references for test, build or verification commands, such as the coding guidelines the guidance names.
 3. Read README files and package or build manifests when the guidance points there or no root guidance exists.
 4. Take the smallest documented automated command that verifies the whole project. Prefer an explicitly documented command over one inferred from dependencies or filenames.
 
-When several plausible baseline commands are documented, none is named the baseline, and the product owner has not named one in this session, stop `BLOCKED` and ask which to run.
+When several plausible baseline commands are documented, none is named the baseline, and the product owner has not named one in this session, stop `BLOCKED` and ask which to run. Suggest recording the answer as `[test] baseline` in `.ai-team.toml`, so no later run has to search.
 
 ### Step 4: Check the Diff
 

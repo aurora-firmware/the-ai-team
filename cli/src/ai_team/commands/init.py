@@ -24,7 +24,7 @@ from ai_team.core.config import (
     render_placeholders,
 )
 from ai_team.core.locator import DEFAULT_PROJECT_DIR
-from ai_team.core.tool_paths import EXPORT_PATHS
+from ai_team.core.tool_paths import EXPORT_IGNORED_NAMES, EXPORT_PATHS
 from ai_team.core.tracker import DEFAULT_TRACKER_DIR, resolve_tracker_dir
 
 NAME = "init"
@@ -52,7 +52,12 @@ _ROOT_GUIDANCE_DECLINED_MESSAGE = (
 
 
 def _iter_files(root: Path) -> list[Path]:
-    return sorted(path for path in root.rglob("*") if path.is_file())
+    return sorted(
+        path
+        for path in root.rglob("*")
+        if path.is_file()
+        and EXPORT_IGNORED_NAMES.isdisjoint(path.relative_to(root).parts)
+    )
 
 
 def _tracker_ignore_rule(tracker_dir: str) -> str | None:
@@ -129,7 +134,7 @@ class _UpgradeRequest:
     """Everything one upgrade run needs, gathered once by ``init_command``."""
 
     target_root: Path
-    scaffolds_path: Path
+    sources_path: Path
     project_dir: str
     settings: dict[str, str]
     existing_marker: dict
@@ -202,7 +207,7 @@ def _stale_definitions(request: _UpgradeRequest) -> list[Path]:
     for scaffold_subfolder, destination in EXPORT_PATHS:
         shipped = {
             entry.name
-            for entry in (request.scaffolds_path / scaffold_subfolder).iterdir()
+            for entry in (request.sources_path / scaffold_subfolder).iterdir()
         }
         installed = request.target_root / destination
         if not installed.is_dir():
@@ -235,15 +240,13 @@ def _recreate_missing_skeleton(
         _write_all(plan, request.settings)
 
 
-def _plan_tool_copies(
-    scaffolds_path: Path, target_root: Path
-) -> list[tuple[Path, Path]]:
+def _plan_tool_copies(sources_path: Path, target_root: Path) -> list[tuple[Path, Path]]:
     """Return the (source, destination) pairs of every agent and skill."""
     plan: list[tuple[Path, Path]] = []
     for scaffold_subfolder, destination in EXPORT_PATHS:
         plan.extend(
             _plan_copies(
-                scaffolds_path / scaffold_subfolder,
+                sources_path / scaffold_subfolder,
                 target_root / destination,
             )
         )
@@ -259,7 +262,7 @@ def _run_upgrade(request: _UpgradeRequest) -> None:
     if request.dry_run:
         typer.echo("CASE: upgrade")
     project_root = request.target_root / request.project_dir
-    project_plan = _plan_copies(request.scaffolds_path / "project", project_root)
+    project_plan = _plan_copies(request.sources_path / "project", project_root)
     docs = {project_root / name for name in _PROJECT_DOC_FILES}
 
     if project_root.is_dir():
@@ -272,7 +275,7 @@ def _run_upgrade(request: _UpgradeRequest) -> None:
         recreated = project_plan
     _recreate_missing_skeleton(recreated, request)
 
-    skills_plan = _plan_tool_copies(request.scaffolds_path, request.target_root)
+    skills_plan = _plan_tool_copies(request.sources_path, request.target_root)
 
     answers: list[bool] = []
     for question, is_yes, plan in (
@@ -585,17 +588,13 @@ def init_command(
     }
     tracker_dir = existing_marker.get("tracker", {}).get("dir") or DEFAULT_TRACKER_DIR
 
-    scaffolds = resources.files("ai_team.init") / "scaffolds"
     sources = resources.files("ai_team.init") / "sources"
-    with (
-        resources.as_file(scaffolds) as scaffolds_path,
-        resources.as_file(sources) as sources_path,
-    ):
+    with resources.as_file(sources) as sources_path:
         if is_upgrade:
             _run_upgrade(
                 _UpgradeRequest(
                     target_root=target_root,
-                    scaffolds_path=scaffolds_path,
+                    sources_path=sources_path,
                     project_dir=project_dir,
                     settings=settings,
                     existing_marker=existing_marker,
@@ -621,10 +620,10 @@ def init_command(
 
         planned: list[tuple[Path, Path]] = []
         planned.extend(
-            _plan_copies(scaffolds_path / "project", target_root / project_dir)
+            _plan_copies(sources_path / "project", target_root / project_dir)
         )
 
-        planned.extend(_plan_tool_copies(scaffolds_path, target_root))
+        planned.extend(_plan_tool_copies(sources_path, target_root))
 
         marker = target_root / ".ai-team.toml"
         collisions = [destination for _, destination in planned if destination.exists()]

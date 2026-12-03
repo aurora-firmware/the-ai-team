@@ -283,7 +283,7 @@ def process_overview():
 
     # panel A
     steps = [("Feature request", "Product Owner", "human"), ("Brainstorm → spec", "Planner with the Product Owner", "step"),
-             ("Gate 1", "Product Owner approves the spec", "gate_po"), ("Feature architecture", "Architect · ADRs", "step"),
+             ("Architect pass", "consistency · architecture · ADRs", "step"), ("Gate 1", "Product Owner approves the spec", "gate_po"),
              ("Task breakdown", "Planner · atomic tasks", "step"), ("Gate 2", "Architect preflights the task plan", "gate_auto")]
     y = 180
     for i, (l1, l2, kind) in enumerate(steps):
@@ -294,8 +294,8 @@ def process_overview():
     b.append('<g class="n d3"><rect x="286" y="236" width="118" height="70" rx="10" '
              f'fill="{CARD}" stroke="{GRAY}" stroke-width="1.5" stroke-dasharray="5 4"/>'
              + txt(345, 257, "change-request", "t", fill=BODY)
-             + txt(345, 276, "Product Owner", "s") + txt(345, 294, "approves it", "s") + "</g>")
-    b.append(arrow("M345,307 V425 H282", "g", "d5", dashed=True))
+             + txt(345, 276, "approval is", "s") + txt(345, 294, "Gate 1", "s") + "</g>")
+    b.append(arrow("M345,307 V351 H282", "g", "d5", dashed=True))
     b.append(arrow("M279,573 H425 V203 H507", "g", "d8"))
 
     # panel B
@@ -314,7 +314,7 @@ def process_overview():
     b.append(arrow("M721,463 H752 V213 H723", "g", "d12", flow=True))
     b.append(f'<g class="n d12"><text class="s" x="766" y="338" text-anchor="middle" transform="rotate(-90 766 338)">next task</text></g>')
     used["jos400"].update("next task")
-    b.append(txt(615, 548, "Stops on: empty queue · blocked task · escalation", "s", wrap="d12"))
+    b.append(txt(615, 548, "Ends when no task can run · blocked tasks wait", "s", wrap="d12"))
     b.append(txt(615, 568, "Up to 3 review cycles, then the Architect is consulted", "s", wrap="d12"))
 
     b.append(arrow("M721,190 H850", "g", "d12"))
@@ -358,7 +358,7 @@ def review_cycle():
     b.append(arrow("M580,261 V327", "o", "d8"))
     b.append(txt(588, 300, "ESCALATE, or a 3rd FAIL", "s", anchor="start", fill=ORANGE_L, wrap="d8"))
     b.append(card(480, 330, 200, 56, "esc", "Architect", "guidance, or Product Owner", "d8"))
-    b.append(txt(560, 430, "The loop takes the next pending task until the queue is empty, a task is blocked, or escalation is needed.", "s", wrap="d10"))
+    b.append(txt(560, 430, "The loop takes the next pending task until none can run. A blocked task waits for the product owner.", "s", wrap="d10"))
     return svg(1120, 460, "Every task earns its merge",
                "Developer → Reviewer → integration, repeated until the Reviewer passes the work.", "\n".join(b))
 

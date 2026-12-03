@@ -37,7 +37,7 @@ Once the role exceeds its threshold, it stops retrying and enters Phase 2.
 
 - **Who:** The Architect.
 - **How:** The blocked role sends a structured request describing the problem, what was attempted, and why it failed.
-- **Scope:** The Architect analyses the problem, foresees impact on other tasks and the broader codebase, and — within the bounds of the approved spec — issues directives or correction requests. The Architect may recommend task-scope adjustments, clarifying tasks, or task-description amendments, but the Planner owns task-plan edits. When the Architect rules in a loop's review cycle that the task or bug file must change, it blocks the item with the reason, and the loop has the Planner amend the item in the same run. If the item can continue, the Planner unblocks it and the cycle continues; otherwise the loop stops for the product owner. The Architect does not modify implementation or test files.
+- **Scope:** The Architect analyses the problem, foresees impact on other tasks and the broader codebase, and — within the bounds of the approved spec — issues directives or correction requests. The Architect may recommend task-scope adjustments, clarifying tasks, or task-description amendments, but the Planner owns task-plan edits. When the Architect rules in a loop's review cycle that the task or bug file must change, it blocks the item with the reason, and the loop has the Planner amend the item in the same run. If the item can continue, the Planner unblocks it and the cycle continues; otherwise the item stays `blocked` for the product owner and the loop goes on with the next one. The Architect does not modify implementation or test files.
 - **Rounds:** A work item gets one Architect consultation per loop run.
 - **Escalation trigger:** The Architect escalates to the product owner only when: (a) the problem requires changing an approved specification, or (b) the Architect cannot resolve it after full analysis.
 
@@ -54,16 +54,17 @@ Question: [Specific question for the Architect]
 - **Who:** The product owner.
 - **How:** A notification is sent with the full context (original task, role's self-recovery attempts, Architect's analysis, and a precise statement of why product owner input is required).
 - **When reached:** Only when a spec change is needed, or the Architect has exhausted its analysis and cannot resolve the issue.
+- **The loop does not wait:** it blocks the work item, records the escalation report in the work item file, and continues with the work items that do not depend on it. The blocked items are the product owner's decision queue.
 - **Outcome:** The product owner chooses one of the following actions:
 
 | Product owner decision | What happens next | Role responsible |
 |---------------|-------------------|-------------------|
-| Revise the spec | The Planner amends the spec on an [amendment planning branch](../guidelines/git_conventions.md#amendment-planning-branch), adds an entry to the spec's Amendment Log section, and identifies affected tasks. The Architect runs the [Architecture Consistency Review](quality_gates.md#architecture-consistency-review) (the `architecture-consistency-review` skill) on the amended spec and routes any further amendments the change exposes; on PASS the Planner merges the branch. The loop adds a note to each affected `in-progress` task referencing the amendment. The stopped item then resumes. | Planner and Architect, then the loop |
+| Revise the spec | The Planner amends the spec on `dev-agent` ([Amending an Approved Spec](../guidelines/git_conventions.md#amending-an-approved-spec); the product owner's decision is its approval), adds an entry to the spec's Amendment Log section, and identifies affected tasks. The Architect runs the [Architecture Consistency Review](quality_gates.md#architecture-consistency-review) (the `architecture-consistency-review` skill) on the amended spec and routes any further amendments the change exposes. The loop adds a note to each affected `in-progress` task referencing the amendment. The stopped item then resumes. | Planner and Architect, then the loop |
 | Modify the task | The product owner updates the task file directly with new or changed requirements, or starts a change-request. The stopped item then resumes, and the Developer re-reads the task. | Product Owner |
 | Provide guidance | The guidance is recorded in the work item file. The stopped item then resumes, and the blocked role applies the guidance. | Blocked role |
 | Defer the work | The item is `blocked` with the reason noted: the loop already blocked it when it stopped, so it stays `blocked`. The spec issue is not addressed now, and no loop resumes the item until it is unblocked. | Product Owner |
 
-**Resuming the stopped item.** A task or bug stopped by escalation is `blocked`. Once the decision is applied, `ai-team task unblock` or `ai-team bug unblock` sets it back to `in-progress`. At its next start, the loop resumes every `in-progress` item on its existing branch before it picks new work (see the [workflow overview](workflow_overview.md#when-the-development-loop-stops)); the product owner does not restart the item by hand.
+**Resuming the stopped item.** A task or bug stopped by escalation is `blocked`. Once the decision is applied, `ai-team task unblock` or `ai-team bug unblock` sets it back to `in-progress`. At its next start, the loop resumes every `in-progress` item on its existing branch before it picks new work (see the [workflow overview](workflow_overview.md#when-the-loop-stops)); the product owner does not restart the item by hand.
 
 ## When to Escalate
 
