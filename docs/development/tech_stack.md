@@ -16,18 +16,19 @@ these answers record the setup that already exists.
 - **Settings and environment values.**
   - `.ai-team.toml` holds this repository's framework settings: project folder
     `docs/ai-team`, tracker folder `.ai-team/tracker`, integration branch
-    `dev-agent`. `[init].framework_version` is pinned to the last release, so the
-    CLI run from source shows the version mismatch warning; that is accepted.
-  - `mise.toml` sets `AI_TEAM_REF` to the same release, and its `setup:ai-team` task
-    (`mise run setup:ai-team`) installs that released CLI into `.tmp/tools/`, which
-    mise puts on `PATH`. The released CLI manages this repository's artifacts without
-    the mismatch warning. A git-ignored `mise.local.toml` can override `AI_TEAM_REF`.
+    `dev-agent`. `[init].framework_version` is the release the project's agents and
+    skills were installed from, so the CLI run from source shows the version
+    mismatch warning; that is accepted.
+  - The released CLI that manages this repository's artifacts is the `ai-team`
+    command of the Claude Code plugin, which runs the release wheel of the plugin's
+    version through `uvx`. Its session check reports when that version differs from
+    `[init].framework_version`.
   - `UV_CACHE_DIR` may point at a writable folder (for example under `/tmp`) where
     the default `uv` cache is not writable.
   - `AI_TEAM_ROOT` overrides project-root detection (see `cli/docs/usage.md`).
 - **Files kept out of version control.** `.gitignore`: the local agent folders
   (`.claude`, `.agents`, `.pi`), Python caches and wheels, root-level
-  `pr-*-review.md` reports, the local tracker `/.ai-team/`, the mise tool install
+  `pr-*-review.md` reports, the local tracker `/.ai-team/`, the scratch folder
   `/.tmp/` and `/mise.local.toml`. `docs/ai-team/.gitignore` is the scaffold's
   unchanged: it ignores the `.ai-team.lock` sentinel and the status reports that
   `ai-team report` writes to `docs/ai-team/docs/reports/`, so
