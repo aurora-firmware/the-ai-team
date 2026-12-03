@@ -1,7 +1,8 @@
 ---
 title: Local Work-Item Tracker
-version: '0.14'
+version: '0.15'
 status: approved  # draft | review | approved | superseded
+amendment: pending
 created: '2026-10-15'
 author: planner
 id: S-006
@@ -35,7 +36,7 @@ GitHub backend) is excluded below and depends on the CLI seam this spec creates.
 | Planner | Create a task plan that the development loop cannot pick up before Gate 2 | P1 | Planned tasks stay out of the `pending` queue until set to `pending`, and the plan selects every task its breakdown introduced, whatever spec the task implements | REQ-005, REQ-014, REQ-016 |
 | Planner taking a small change | Record it as a change-request instead of a full spec | P1 | `ai-team change-request new` creates a pending change-request in the tracker from the bundled template | REQ-015 |
 | Developer or Reviewer in a separate worktree | See the same work items as the loop in the main checkout | P1 | Every worktree resolves the same tracker folder | REQ-001, REQ-002 |
-| Product owner setting up a project | Get a working tracker with no manual configuration | P1 | `ai-team init` configures, creates and git-ignores the tracker | REQ-009 |
+| Product owner setting up a project | Get a working tracker from the folder they chose | P1 | `/ai-team:setup` records `[tracker] dir` and its ignore rule (S-011), and the first write creates the folder | REQ-001 |
 | Product owner checking progress | See the state of the work | P2 | `list`, `show`, `status`, `report` and `validate` read state from the tracker | REQ-007, REQ-010 |
 
 ## Exclusions
@@ -111,7 +112,7 @@ the change-request's JSON object, REQ-017), and refuses to overwrite an existing
 
 ## Workflow
 
-1. `ai-team init` writes a `[tracker]` section with the default folder, creates the folder, and makes git ignore it (REQ-009).
+1. `/ai-team:setup` records `[tracker] dir` with the folder the product owner gives and makes git ignore it (S-011 REQ-006, REQ-009); the first command that writes a work item creates the folder (REQ-001).
 2. `/change-request` creates the change-request in the tracker with status `pending` and opens a planning branch for any spec amendments or ADRs it drives; product owner approval sets it to `approved`, rejection to `rejected` (REQ-004). `/new-spec` opens its planning branch as before.
 3. `spec-breakdown` creates tasks with status `planned` on the planning branch's behalf, and sets each task's `plan` to the spec or change-request being broken down; the tracker is shared, so the tasks exist immediately but stay invisible to `/dev-loop` (REQ-005, REQ-016).
 4. After Gate 2 and the planning-branch merge, `spec-breakdown` selects that plan's tasks by their `plan` field and sets them to `pending`. A planning branch with no commits — a change-request that amends no spec and raises no ADR — is deleted instead of merged. If a spec or change-request is abandoned, its planned tasks, those whose `plan` names it, become `cancelled` (REQ-004, REQ-005, REQ-016).
@@ -125,7 +126,8 @@ Failure and boundary paths: an unknown status or an unexpected source status is
 rejected without changing the file; a command run again on an item already in the
 destination status succeeds without change (REQ-004). An unknown ID names the
 searched tracker folder (REQ-007). A missing tracker folder reads as empty and is
-created on the first write (REQ-001). Commands read work items only from the
+created on the first write; a missing `[tracker] dir` fails the commands that need it
+(REQ-001). Commands read work items only from the
 tracker; they neither read nor report `tasks/`, `bugs/`, `change-requests/` or
 `archive/` folders in the project directory.
 
@@ -134,7 +136,8 @@ tracker; they neither read nor report `tasks/`, `bugs/`, `change-requests/` or
 ### REQ-001 — Tracker location
 
 The CLI SHALL locate the tracker from the `dir` setting of the `[tracker]` section of
-`.ai-team.toml`, defaulting to `.ai-team/tracker` when the section or key is absent. A
+`.ai-team.toml`, with no default: when the section or key is absent, empty or invalid, a
+command that needs the tracker SHALL fail naming the key (S-011 REQ-013). A
 relative path SHALL resolve against the folder holding `.ai-team.toml`, taken in the
 main working tree of the repository (or in the bare repository folder, for the
 worktrees of a bare repository); an absolute or `~` path SHALL be used as given.
@@ -143,14 +146,12 @@ item SHALL create it.
 
 #### AC-001.1 — Default and configured paths
 
-- **Given:** a marker with no `[tracker]` section, or with a relative, absolute or `~`
-  `dir`
+- **Given:** a marker with a relative, absolute or `~` `dir`
 - **When:** the tracker path is resolved
-- **Then:** it is `.ai-team/tracker` beside the marker, the relative path beside the
-  marker, or the absolute or home path as given
+- **Then:** it is the relative path beside the marker, or the absolute or home path as
+  given; a marker with no `[tracker]` section fails as S-011 AC-013.2 states
 
-**Verification:** Tests: `test_tracker_path_defaults_to_repository_root` and
-`test_tracker_dir_honours_relative_absolute_and_home_paths` in
+**Verification:** Test: `test_tracker_dir_honours_relative_absolute_and_home_paths` in
 `cli/tests/test_tracker.py`.
 
 #### AC-001.2 — Project in a subfolder
@@ -357,36 +358,6 @@ text to it SHALL leave the repository's working tree unchanged.
 
 **Verification:** Test: `test_full_lifecycle_leaves_the_working_tree_clean` in
 `cli/tests/test_tracker.py`.
-
-### REQ-009 — Init sets up the tracker
-
-`ai-team init` SHALL write `[tracker] dir` with the default folder, create the folder,
-and, when it lies inside the repository, add an ignore rule for it to the root
-`.gitignore` once, keeping existing rules. The project directory SHALL have no
-`tasks/`, `bugs/` or `change-requests/` folders and SHALL keep `specs/` and
-`decisions/`.
-
-#### AC-009.1 — Idempotent setup
-
-- **Given:** a repository whose `.gitignore` already holds a rule
-- **When:** `init` runs twice
-- **Then:** the marker records `.ai-team/tracker`, the folder exists, the existing rule
-  stays first, and the tracker rule appears once
-
-**Verification:** Test: `test_init_configures_tracker_and_ignores_it_idempotently` in
-`cli/tests/test_init.py`.
-
-#### AC-009.2 — No work-item folders in the project
-
-- **Given:** an empty git repository
-- **When:** `init` runs
-- **Then:** the project directory holds `specs/` and `decisions/` and no `tasks/`,
-  `bugs/` or `change-requests/`, and `git check-ignore` succeeds for the tracker
-
-**Verification:** Test:
-`test_init_defaults_to_cwd_and_scaffolds_project_claude_and_marker` in
-`cli/tests/test_init.py` (specs present, no `tasks/`, tracker created); demonstration
-with `git check-ignore` after `init`.
 
 ### REQ-010 — Validation of status
 
@@ -627,13 +598,13 @@ writes was agreed.
 **Tracker folder** (REQ-001)
 - **What must exist:** a `dir` setting in a `[tracker]` section of `.ai-team.toml`.
 - **Where it lives:** the repository's `.ai-team.toml`, beside the existing `[project]` section.
-- **Constraints:** a relative path resolves against the folder that holds `.ai-team.toml`, taken in the main working tree of the repository rather than the current worktree; in a bare repository with worktrees, the bare repository folder itself stands in for the main working tree. An absolute path or a `~` path is used as given. Default value: `.ai-team/tracker`.
-- **Missing-value behaviour:** when the section or key is absent, commands use the default folder. When the folder does not exist, creating a work item creates it; reading commands treat it as empty.
+- **Constraints:** a relative path resolves against the folder that holds `.ai-team.toml`, taken in the main working tree of the repository rather than the current worktree; in a bare repository with worktrees, the bare repository folder itself stands in for the main working tree. An absolute path or a `~` path is used as given. No default value; `/ai-team:setup` records it (S-011).
+- **Missing-value behaviour:** when the section or key is absent, empty or invalid, a command that needs the tracker fails naming the key (S-011 REQ-013). When the folder does not exist, creating a work item creates it; reading commands treat it as empty.
 
-**Git ignore** (REQ-009)
+**Git ignore** (S-011 REQ-009)
 - **What must exist:** an ignore rule covering the tracker folder whenever it lies inside the repository.
 - **Where it lives:** the repository's root `.gitignore`.
-- **Constraints:** `ai-team init` adds the rule idempotently and never removes existing rules.
+- **Constraints:** `/ai-team:setup` adds the rule once and never removes existing rules (S-011 REQ-009).
 - **Missing-value behaviour:** `check-layout` reports a finding when the tracker folder is inside the repository and not ignored (S-003).
 
 ## Assumptions and Dependencies
@@ -655,12 +626,12 @@ writes was agreed.
 
 ## Success Criteria
 
-1. After `ai-team init` in an empty git repository, the project directory contains no `tasks/`, `bugs/`, or `change-requests/` folders and still contains `specs/` and `decisions/`, the tracker folder exists, and `git check-ignore` succeeds for it (REQ-009).
+1. In a project whose `[tracker] dir` names a folder that does not exist yet, creating the first task creates the folder, and reading commands run before it list no work items (REQ-001).
 2. Creating a task, bug, or change-request, moving it through every status, and appending text to it leaves `git status --porcelain` empty (REQ-008).
 3. `ai-team list tasks --state <s>` returns exactly the tasks whose `status` field is `<s>` (REQ-007).
 4. Run from two worktrees of the same repository, `ai-team tracker path` prints the same absolute path (REQ-002).
 5. `ai-team validate` reports a finding for any task, bug, or change-request whose `status` is not one of the allowed values, and no longer reports folder/status mismatches (REQ-010).
-6. The full CLI test suite passes, including tests updated from folder-based to field-based state (REQ-001–REQ-010 and REQ-014–REQ-017).
+6. The full CLI test suite passes, including tests updated from folder-based to field-based state (REQ-001–REQ-008, REQ-010 and REQ-014–REQ-017).
 7. For one task, bug, change-request, spec and ADR each, the `new`, `list` and `show` JSON objects have the same keys and values apart from `show`'s `body`, and none has a `state` or `frontmatter` key (REQ-017).
 
 ## Implementation Order
@@ -695,3 +666,4 @@ None.
 - **2026-11-29 (spec-truth reconciliation — FAIL):** MVP exit: REQ-013/AC-013.1 name the dev-loop and bug-loop handoff steps and quote "no switch and no commit"; since 254a2988 review-cycle owns the handoff with the same no-commit, no-switch rule (amend).
 - **2026-11-29 (cross-spec amendment from the S-000 0.5 amendment, approved by the product owner):** retired REQ-013 with AC-013.1–AC-013.3 (identifiers not reused): they set requirements on skill and agent text, which is the S-000 Team definition component's own contract and changes through direct pull requests (`AGENTS.md`, Change Paths). The Purpose no longer names the Team definition skills; the Users and Journeys row, the Workflow steps 5–7, the lifecycle-skills assumption and the Success Criteria follow (old criterion 6 removed). The Purpose's phase-2 sentence now names only the CLI seam, and the GitHub-backend exclusion says the spec provides the commands the skills use instead of ensuring how the skills behave. Version bumped to 0.13. Affected work: none; the skills keep their current behaviour.
 - **2026-12-02 (product owner decision from the process review, finding C4; a direct change with no change-request):** added REQ-018 with AC-018.1–AC-018.4, the loop bookkeeping commands and the rule that they decide on frontmatter only and skip an unreadable file. All of it is additive: no existing command, flag or JSON field changes, except that a `--json` value that is a list (`depends-on`) is emitted as a list. Version bumped to 0.14. Affected work: none in flight.
+- Pending: **2026-12-04 (cross-spec amendment for S-011, approved with S-011 at its Gate 1):** REQ-001 and AC-001.1: `[tracker] dir` has no default; when it is absent, empty or invalid, a command that needs the tracker fails naming the key (S-011 REQ-013); `test_tracker_path_defaults_to_repository_root` leaves the Verification. Retired REQ-009 with AC-009.1 and AC-009.2 (identifiers not reused): `ai-team init` no longer exists; `/ai-team:setup` records `[tracker] dir` and the root `.gitignore` rule (S-011 REQ-006, REQ-009), the project skeleton holds no work-item folders (S-011 REQ-008), and the CLI creates the folder on the first write (REQ-001, unchanged). The setup journey, Workflow step 1 and its failure paths, the Tracker folder and Git ignore configuration, and Success Criteria 1 and 6 follow. Version bumped to 0.15. Affected work: the S-011 task plan.
