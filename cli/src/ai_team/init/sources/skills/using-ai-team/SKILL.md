@@ -14,7 +14,26 @@ The skills hold the procedures, gates, and artifact rules for this project; acti
 - **The current request or work item:** the product owner's message, or the task, bug, spec, or change-request being worked.
 - **Required tools or dependencies:** the `ai-team` CLI.
 
-If you were dispatched as a subagent with an explicit task and a named skill, skip this skill and follow that skill instead.
+If you were dispatched as a subagent with an explicit task and a named skill, skip the Procedure below and follow that skill instead. The Project Variables still apply.
+
+## Project Variables
+
+The agents and skills name three project settings by variable.
+Each variable stands for its value: write the value wherever the text shows the variable, in a path, a command or a message.
+They are not environment variables; never write `$AI_TEAM_INTEGRATION_BRANCH` in a command.
+
+| Variable | What it is | Where its value comes from |
+|---|---|---|
+| `AI_TEAM_PROJECT_DIR` | The folder, relative to the repository root, that holds the project's specs (`specs/`), ADRs (`decisions/`) and ai-team docs (`docs/`) | `[project] dir` in `.ai-team.toml` |
+| `AI_TEAM_INTEGRATION_BRANCH` | The branch that reviewed task and bug branches merge into, and that every task and bug branch starts from | `[git] integration_branch` in `.ai-team.toml` |
+| `AI_TEAM_RELEASE_BRANCH` | The branch the integration branch merges into, and is tagged on, after the Gate 5 release sign-off | `[git] release_branch` in `.ai-team.toml` |
+
+Read `.ai-team.toml` at the repository root for the value before the first use of a variable.
+Never assume a value: no default applies, and a branch or folder that happens to exist is not a value.
+When the key is missing or empty:
+
+- **In the main session:** ask the product owner for the value, then record the answer with `ai-team init --no-interactive --project-dir <value>`, `--integration-branch <value>` or `--release-branch <value>`, so it is not asked again.
+- **As a subagent:** stop before the step that needs the value and return `Result: BLOCKED` with `Next Owner: Product Owner`, naming the missing key. The caller asks the product owner.
 
 ## Procedure
 
@@ -62,7 +81,7 @@ Before starting a stage, confirm the artifact it needs exists:
 2. Fixing a bug needs a bug file with a Diagnosis Log, produced by `debug`.
 3. Task breakdown needs a spec that is approved and free of product-owner-answerable `[TODO]` markers.
 4. Integration needs a Reviewer PASS recorded in the task or bug file.
-5. Merging the integration branch into `{{release_branch}}` and tagging the release need the product owner's Gate 5 release sign-off.
+5. Merging the integration branch into `AI_TEAM_RELEASE_BRANCH` and tagging the release need the product owner's Gate 5 release sign-off.
 
 If a precondition is missing, stop and report which artifact is missing and which skill produces it.
 Do not do the earlier stage's work inline to get around it.

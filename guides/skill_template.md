@@ -67,7 +67,9 @@ Only create `assets/`, `references/`, or `scripts/` when the skill needs them. D
 
 A source skill is one `SKILL.md` (frontmatter plus body) under `cli/src/ai_team/init/sources/skills/<name>/`, with optional `assets/`, `references/` and `scripts/` folders. `ai-team init` exports everything in that directory, so it holds nothing else: a test fails on any other file or folder.
 
-The supporting folders reach the export next to `SKILL.md`. When `ai-team init` writes them into a project, it fills in `{{project_dir}}`, `{{integration_branch}}` and `{{release_branch}}`. Files that are not UTF-8 text are copied byte for byte, without placeholder filling.
+The supporting folders reach the export next to `SKILL.md`. Files that are not UTF-8 text are copied byte for byte.
+
+A skill or agent names the project's artifact folder, integration branch and release branch by the variables `AI_TEAM_PROJECT_DIR`, `AI_TEAM_INTEGRATION_BRANCH` and `AI_TEAM_RELEASE_BRANCH`, never by a literal value or a `{{...}}` placeholder: the same text ships in the export and in the Claude Code plugin. The **Project Variables** section of `using-ai-team` defines them and how a role finds their values; no other skill or agent repeats that.
 
 ## Canonical Section Order
 

@@ -42,7 +42,7 @@ Argument: `$ARGUMENTS`
 
 7. Resolve every `[TODO]` marker: ask the product owner about all of them in one batch, one numbered question per marker with your recommended answer first, and update the draft from the answers. Ask again only for what the answers left open. S-000 goes to review with no `[TODO]` at all. If any marker stays unanswered, commit the draft (step 8), report the blocker, and stop.
 
-8. Commit the draft on `{{integration_branch}}`: `docs(specs): add S-000 draft`. Commit every later revision the same way. S-000 binds nothing until it is `approved`.
+8. Commit the draft on `AI_TEAM_INTEGRATION_BRANCH`: `docs(specs): add S-000 draft`. Commit every later revision the same way. S-000 binds nothing until it is `approved`.
 
 9. Stop and return the `id` and the `path`, plus the brownfield findings when there are any.
    The draft next goes to the Architect's consistency review and then to the product owner's Gate 1; the caller arranges both. When the product owner approves, continue with **After Gate 1**.
@@ -111,7 +111,7 @@ S-000 contains no technology choices, interface definitions, configuration, impl
 
 ## Output Format
 
-- **Updated files:** S-000, committed on `{{integration_branch}}`.
+- **Updated files:** S-000, committed on `AI_TEAM_INTEGRATION_BRANCH`.
 - **Final response:** the `id`, `path` and `status` of S-000; for a brownfield project, each finding with the spec or ADR concerned and the side the product owner chose; or the blocker that stopped the procedure.
 
 ## Rationalizations

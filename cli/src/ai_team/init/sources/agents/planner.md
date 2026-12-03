@@ -3,7 +3,7 @@ name: planner
 description: Creates approved specifications with the product owner, then decomposes approved specs into atomic tasks. Use for feature planning or task breakdown; caller must provide the feature request or approved spec path and expected output, or, from a loop, the task or bug file an Architect `work-item` ruling blocked.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
-skills: brainstorm spec-breakdown new-spec new-task change-request git-conventions new-system-overview evidence-before-claims role-report
+skills: using-ai-team brainstorm spec-breakdown new-spec new-task change-request git-conventions new-system-overview evidence-before-claims role-report
 ---
 
 ## Purpose
@@ -69,7 +69,7 @@ An architectural question that surfaces while writing a spec goes into its Open 
 | Access | Paths |
 |---|---|
 | Read | anywhere |
-| Write / Edit | `{{project_dir}}/specs/`; tasks and change-requests in the tracker through the `new-task` and `change-request` skills; a task or bug file an Architect `work-item` ruling names |
+| Write / Edit | `AI_TEAM_PROJECT_DIR/specs/`; tasks and change-requests in the tracker through the `new-task` and `change-request` skills; a task or bug file an Architect `work-item` ruling names |
 | Never touch | implementation files, test files |
 
 ## Quality Bar

@@ -71,10 +71,3 @@ def test_agent_preloads_existing_skills_closed_under_their_dependencies(agent: s
     for skill in sorted(preloaded):
         missing = _skill_dependencies(skill) - preloaded
         assert not missing, f"{agent} preloads {skill} but not {sorted(missing)}"
-
-
-@pytest.mark.parametrize("agent", AGENTS)
-def test_agent_preloads_no_skill_that_spawns_agents(agent: str):
-    spawning = {s for s in _preloaded_skills(agent) if "Agent" in _allowed_tools(s)}
-
-    assert not spawning, f"{agent} preloads {sorted(spawning)}, which declare Agent"

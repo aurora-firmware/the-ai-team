@@ -7,7 +7,7 @@ allowed-tools: Read, Write, Bash, Skill(git-conventions)
 
 # New Spec
 
-Create a specification with `ai-team spec new --json`, fill its body from the approved design, and commit it on `{{integration_branch}}`. A spec binds nothing until its `status` is `approved`.
+Create a specification with `ai-team spec new --json`, fill its body from the approved design, and commit it on `AI_TEAM_INTEGRATION_BRANCH`. A spec binds nothing until its `status` is `approved`.
 
 ## Input Requirements
 
@@ -38,7 +38,7 @@ When the product owner invokes it directly, use the argument as the title when i
 
 5. Set `status: review` and run `ai-team validate --specs`. Fix this spec's findings and validate again after each revision; report findings in other specs without rewriting them.
 
-6. Commit the spec on `{{integration_branch}}`: `docs(specs): add <id> draft`.
+6. Commit the spec on `AI_TEAM_INTEGRATION_BRANCH`: `docs(specs): add <id> draft`.
    Commit every later revision — Architect findings, `[TODO]` answers, the Gate 1 status — the same way.
 
 7. Stop. Return the `id`, the `path`, and the spec's `status`.

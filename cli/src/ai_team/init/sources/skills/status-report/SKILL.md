@@ -11,7 +11,7 @@ The development and bug-fix loops never invoke this skill; they end with a short
 ## Input Requirements
 
 - **The `ai-team` CLI:** `ai-team status` and `ai-team report`.
-- **Project state:** specs in `{{project_dir}}/specs/`, ADRs in `{{project_dir}}/decisions/`; tasks, bugs and change-requests in the local tracker.
+- **Project state:** specs in `AI_TEAM_PROJECT_DIR/specs/`, ADRs in `AI_TEAM_PROJECT_DIR/decisions/`; tasks, bugs and change-requests in the local tracker.
 
 ## Procedure
 
@@ -61,8 +61,8 @@ Then list the open deferred requirements: every requirement heading ending in ` 
 
 ### Step 2: Run the Integration Tests
 
-Gate 5 needs the test suite green on `{{integration_branch}}` as it stands now.
-Find the project's baseline command with the Discovery Order of the `integrate` skill, check out `{{integration_branch}}` (Workspace Hygiene of `git-conventions` first), run the command from the repository root, and return to the branch you started on.
+Gate 5 needs the test suite green on `AI_TEAM_INTEGRATION_BRANCH` as it stands now.
+Find the project's baseline command with the Discovery Order of the `integrate` skill, check out `AI_TEAM_INTEGRATION_BRANCH` (Workspace Hygiene of `git-conventions` first), run the command from the repository root, and return to the branch you started on.
 Append `Integration tests: <command> on <short sha> — <passed | failed: failing tests>` after the summary. When no command is documented, write `Integration tests: no automated command documented`.
 
 ### Step 3: Check Completion Reconciliation
@@ -83,7 +83,7 @@ When there are blocked tasks or bugs, critical or high unresolved bugs, failing 
 ### Step 5: Write the Report File (Only When Asked)
 
 Only when the product owner asks for a file, run `ai-team report`.
-It writes `{{project_dir}}/docs/reports/progress-report-<today>.md`, which the scaffolded `.gitignore` ignores. Fill its Release, Open Deferred Requirements and, for `1.0.0`, MVP Exit Criteria sections from Steps 1a and 3a; delete the MVP Exit Criteria section otherwise.
+It writes `AI_TEAM_PROJECT_DIR/docs/reports/progress-report-<today>.md`, which the scaffolded `.gitignore` ignores. Fill its Release, Open Deferred Requirements and, for `1.0.0`, MVP Exit Criteria sections from Steps 1a and 3a; delete the MVP Exit Criteria section otherwise.
 Tell the product owner the path, and commit the file only if they ask.
 
 ## Output Format
@@ -97,4 +97,4 @@ Tell the product owner the path, and commit the file only if they ask.
 - The sign-off integration test run is stated, or marked as not documented.
 - When the queue is drained, the reconciliation state is stated.
 - The open deferred requirements are listed.
-- The report gives the product owner enough context for the Gate 5 release sign-off, a status sign-off rather than a code review. After sign-off the product owner, not this skill, merges `{{integration_branch}}` into `{{release_branch}}` and tags the release (`git-conventions`, Release Tags).
+- The report gives the product owner enough context for the Gate 5 release sign-off, a status sign-off rather than a code review. After sign-off the product owner, not this skill, merges `AI_TEAM_INTEGRATION_BRANCH` into `AI_TEAM_RELEASE_BRANCH` and tags the release (`git-conventions`, Release Tags).

@@ -14,8 +14,8 @@ The main session runs this skill when the Planner returns the planned tasks of a
 ## Input Requirements
 
 - **Approved work** — the path of the approved spec or approved change-request the plan implements.
-- **Planned task files** — the absolute path of every planned task file. The tracker is outside the repository, so do not search for task files under `{{project_dir}}/`.
-- **Decision records** — the ADRs in `{{project_dir}}/decisions/`; `accepted` ones are binding.
+- **Planned task files** — the absolute path of every planned task file. The tracker is outside the repository, so do not search for task files under `AI_TEAM_PROJECT_DIR/`.
+- **Decision records** — the ADRs in `AI_TEAM_PROJECT_DIR/decisions/`; `accepted` ones are binding.
 - **Architecture documents** — the documents the project guidance names for architecture and technology.
 - **Project structure** — the current files, to verify paths and conflict risk.
 
@@ -34,7 +34,7 @@ Note each task's dependencies, files to touch, acceptance criteria and verificat
 - **Change-request** — every requested change is covered, and no task contradicts the approved change-request's intent.
 - **The bootstrap spec** — like a feature spec, with one difference: a requirement that is already true in the repository needs no task. The Planner states for each such requirement the evidence that it holds; check that evidence. A plan for S-000 is a defect: S-000 has no task plan.
 
-- **Running product** — when every task is complete, the product runs and each journey the specified requirements serve can be demonstrated on `{{integration_branch}}`, by its acceptance tests or a demonstration task. A plan built as one component layer after another, with nothing that runs until the last task, is a finding.
+- **Running product** — when every task is complete, the product runs and each journey the specified requirements serve can be demonstrated on `AI_TEAM_INTEGRATION_BRANCH`, by its acceptance tests or a demonstration task. A plan built as one component layer after another, with nothing that runs until the last task, is a finding.
 
 ### Step 3: Check Dependencies
 

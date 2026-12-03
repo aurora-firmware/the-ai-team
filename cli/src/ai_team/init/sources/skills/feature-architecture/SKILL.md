@@ -16,7 +16,7 @@ It also runs at the start of `spec-breakdown` for approved work that has no feat
 
 - **The work** — the path and ID of the TODO-free feature spec or change-request.
 - **Architecture documents** — the documents the project guidance names for architecture (the design of the solution components) and technology (the technology answers).
-- **Decision records** — all ADRs in `{{project_dir}}/decisions/`; `accepted` ones are binding.
+- **Decision records** — all ADRs in `AI_TEAM_PROJECT_DIR/decisions/`; `accepted` ones are binding.
 - **Coding guidelines** — the coding guidelines the project guidance names, and the project `AGENTS.md`.
 - **S-000** — when it exists and is approved.
 - **The product phase** — `phase` in `ai-team status --json` (`mvp` or `evolution`; `product_version` is the release tag it comes from).
@@ -30,7 +30,7 @@ Return `BLOCKED`, deciding and committing nothing, when:
 
 ### Step 1: Read the Work and the Architecture
 
-Check out `{{integration_branch}}`, following the before-point Hygiene Check in `git-conventions`.
+Check out `AI_TEAM_INTEGRATION_BRANCH`, following the before-point Hygiene Check in `git-conventions`.
 Read the spec or change-request, S-000, the architecture documents, every accepted ADR, and the coding guidelines. Read the project structure where the existing code shows how a component is built today.
 
 If the architecture documents do not exist, create them at the location the project guidance names, or at the default location (`docs/development/architecture.md` and `docs/development/tech_stack.md`). For the bootstrap spec this is expected: its decision round writes them first. For any other work, say so under `Obstacles Encountered`: the project was not bootstrapped.
@@ -97,7 +97,7 @@ Before Gate 1, a requirement that no technology or design can meet is also a Spe
 
 ### Step 6: Commit
 
-Commit the architecture-document changes on `{{integration_branch}}`, following `git-conventions` (`docs(architecture): add <id> feature architecture`). Before Gate 1 the work is not approved yet: name its ID in the heading of each section written for it, so the section can be found and removed if the work is withdrawn. When nothing changed, commit nothing and say so in the output.
+Commit the architecture-document changes on `AI_TEAM_INTEGRATION_BRANCH`, following `git-conventions` (`docs(architecture): add <id> feature architecture`). Before Gate 1 the work is not approved yet: name its ID in the heading of each section written for it, so the section can be found and removed if the work is withdrawn. When nothing changed, commit nothing and say so in the output.
 
 ## Escalation
 
@@ -147,7 +147,7 @@ Spec findings:
 - <statement in the spec that makes a technology choice or records implementation design, a criterion that is not repeatable or whose method does not fit its claim, or a correction an ADR's consistency review routed to the Planner; or "none">
 
 Commit:
-- <commit hashes on `{{integration_branch}}`, or "none: the existing architecture covers the work">
+- <commit hashes on `AI_TEAM_INTEGRATION_BRANCH`, or "none: the existing architecture covers the work">
 ```
 
 ## Quality Criteria

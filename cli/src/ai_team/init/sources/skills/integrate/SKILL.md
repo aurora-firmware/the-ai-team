@@ -16,7 +16,7 @@ This skill also owns the Discovery Order for the project's baseline test command
 Argument: `$ARGUMENTS`
 
 - **Required:** the source branch (`task/T-012-settings-api`, `bug/B-003-login-crash`) or a work item ID (`T-012`, `B-003`).
-- **Optional:** the destination branch. Default: `{{integration_branch}}`.
+- **Optional:** the destination branch. Default: `AI_TEAM_INTEGRATION_BRANCH`.
 - **The work item file** in the local tracker.
 - **A PASS verdict**, confirmed by the caller: the loop's `review-cycle` checks the latest Review Verdict before it invokes this skill, and the product owner who asks for a manual integration is responsible for it. This skill does not check it again.
 - **The caller**, when it is a development or bug-fix loop: it decides whether Step 4 runs its gap check.
@@ -114,7 +114,7 @@ On every stop the work item's status is unchanged and the source branch is kept;
 ## What This Skill Does NOT Do
 
 - Does not resolve merge conflicts or fix failing tests: the Developer does, on the source branch.
-- Does not touch `{{release_branch}}`, which is product-owner-only.
+- Does not touch `AI_TEAM_RELEASE_BRANCH`, which is product-owner-only.
 - Does not modify specifications or ADRs.
 - Does not skip tests or bypass hooks (`--no-verify` is forbidden).
 - Does not merge more than one branch per invocation.

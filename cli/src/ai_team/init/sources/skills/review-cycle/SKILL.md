@@ -137,8 +137,8 @@ Append the entry with `ai-team log <id> session`, which records stage `review`, 
 ### Step 3: Review
 
 **Write the review package** with `ai-team review-package <id>`, on the work item branch; it prints the package path.
-The package holds the commits, the changed files and the diff of the branch against `{{integration_branch}}`. The branch contains `{{integration_branch}}` after the Developer's sync, so this is the work item's own change, including any conflict resolution.
-From the second review on it also holds the diff since the previous package. When the Developer merged `{{integration_branch}}` again since then, that diff also carries the merged-in changes; the Reviewer reviews only the work item's own change and the conflict resolutions (`code-review`).
+The package holds the commits, the changed files and the diff of the branch against `AI_TEAM_INTEGRATION_BRANCH`. The branch contains `AI_TEAM_INTEGRATION_BRANCH` after the Developer's sync, so this is the work item's own change, including any conflict resolution.
+From the second review on it also holds the diff since the previous package. When the Developer merged `AI_TEAM_INTEGRATION_BRANCH` again since then, that diff also carries the merged-in changes; the Reviewer reviews only the work item's own change and the conflict resolutions (`code-review`).
 Run the command before every review so the package covers the whole range. It lives in the tracker and is never committed.
 
 **First review of the work item in this run: spawn the Reviewer subagent** (tier: standard) with this prompt:
@@ -184,13 +184,13 @@ The Reviewer is the same on every rung (Step 3).
 
 Record stage `integrate`.
 Confirm that the work item file holds the Developer's Work Log entry, a latest `### Review Verdict` of PASS, and for a bug its Diagnosis Log entry.
-Invoke the `integrate` skill with `<branch> {{integration_branch}}`, naming this loop as the caller; it does not re-check the verdict, so this confirmation is the only one.
+Invoke the `integrate` skill with `<branch> AI_TEAM_INTEGRATION_BRANCH`, naming this loop as the caller; it does not re-check the verdict, so this confirmation is the only one.
 Act on its `Result`:
 
 | Result | Action |
 |---|---|
 | `PASS` | A task is already `completed`. For a bug, run `ai-team bug resolve <id>`. Return `DONE` |
-| `FAIL` (the branch no longer contains `{{integration_branch}}`, a gap in the diff, lifecycle files in the diff, or a failing test) | Nothing was merged. Add integrate's failure under the latest verdict as a new `Open` finding, as in Step 4, and go to Step 5 |
+| `FAIL` (the branch no longer contains `AI_TEAM_INTEGRATION_BRANCH`, a gap in the diff, lifecycle files in the diff, or a failing test) | Nothing was merged. Add integrate's failure under the latest verdict as a new `Open` finding, as in Step 4, and go to Step 5 |
 | `BLOCKED` | Go to Step 7 with four fields naming what is missing |
 
 ### Step 7: Architect Consultation

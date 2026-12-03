@@ -8,7 +8,7 @@ allowed-tools: Read, Grep, Glob, Edit, Bash
 
 ## Input Requirements
 
-- **The merge in progress:** `{{integration_branch}}` merged into the work item branch that is checked out, and the conflicted files (`git status`).
+- **The merge in progress:** `AI_TEAM_INTEGRATION_BRANCH` merged into the work item branch that is checked out, and the conflicted files (`git status`).
 - **The work item file:** what the task or bug fix on the branch set out to do, and its Verification or Fix Verification commands.
 
 ## Procedure
@@ -16,8 +16,8 @@ allowed-tools: Read, Grep, Glob, Edit, Bash
 ### Step 1: Understand Both Sides
 
 1. Read the work item file.
-2. `{{integration_branch}}` may carry many work items. For each conflicting hunk, find its commits that touched it (`git log --oneline <merge-base>..{{integration_branch}} -- <file>`, `git blame` on that side). Their merge commits (`chore(tasks|bugs): merge <ID> …`) name the work items; read each file with `ai-team show <ID> --json`.
-3. Compare the versions: `git show :1:<file>` (base), `:2:<file>` (the work item branch), `:3:<file>` (`{{integration_branch}}`).
+2. `AI_TEAM_INTEGRATION_BRANCH` may carry many work items. For each conflicting hunk, find its commits that touched it (`git log --oneline <merge-base>..AI_TEAM_INTEGRATION_BRANCH -- <file>`, `git blame` on that side). Their merge commits (`chore(tasks|bugs): merge <ID> …`) name the work items; read each file with `ai-team show <ID> --json`.
+3. Compare the versions: `git show :1:<file>` (base), `:2:<file>` (the work item branch), `:3:<file>` (`AI_TEAM_INTEGRATION_BRANCH`).
 
 Establish what each side set out to do, not only what its code says.
 

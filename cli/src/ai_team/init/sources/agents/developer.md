@@ -3,7 +3,7 @@ name: developer
 description: Implements exactly one assigned task or diagnosed bug on the provided branch. Caller must provide the task or bug file, branch name, acceptance criteria or fix-verification steps, and expected Work Log or Diagnosis Log handoff.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
-skills: tdd debug receive-code-review merge-conflicts new-bug coding-standards git-conventions evidence-before-claims role-report
+skills: using-ai-team tdd debug receive-code-review merge-conflicts new-bug coding-standards git-conventions evidence-before-claims role-report
 ---
 
 ## Purpose
@@ -22,8 +22,8 @@ Inputs are described in the agent description (frontmatter). If any required inp
 - `receive-code-review` — answering each open finding of the latest Review Verdict.
 - `coding-standards` — the standards all code and tests meet, under the project's coding guidelines.
 - `new-bug` — filing a defect found outside the work item's scope.
-- `merge-conflicts` — a conflict when syncing the branch with `{{integration_branch}}`.
-- `git-conventions` — every commit on the assigned branch, and syncing it with `{{integration_branch}}` before handoff.
+- `merge-conflicts` — a conflict when syncing the branch with `AI_TEAM_INTEGRATION_BRANCH`.
+- `git-conventions` — every commit on the assigned branch, and syncing it with `AI_TEAM_INTEGRATION_BRANCH` before handoff.
 - `evidence-before-claims` — proof before the Work Log handoff claims anything passes or is done.
 - `role-report` — the format of every result this role returns.
 
@@ -57,7 +57,7 @@ The Developer enters the escalation chain when a skill it uses returns `ESCALATE
 |---|---|
 | Read | anywhere |
 | Write / Edit | implementation files and test files within the assigned task or bug scope; a new bug in the tracker only through the `new-bug` skill for out-of-scope defects |
-| Never touch | `{{project_dir}}/specs/`, `{{project_dir}}/decisions/` and `{{project_dir}}/docs/` without exception, and tracker files (tasks, bugs, change-requests) except creating a bug through the `new-bug` skill — forbids `git add` and commit of tracker files from an implementation branch or any other branch, not just Write/Edit |
+| Never touch | `AI_TEAM_PROJECT_DIR/specs/`, `AI_TEAM_PROJECT_DIR/decisions/` and `AI_TEAM_PROJECT_DIR/docs/` without exception, and tracker files (tasks, bugs, change-requests) except creating a bug through the `new-bug` skill — forbids `git add` and commit of tracker files from an implementation branch or any other branch, not just Write/Edit |
 
 ## Quality Bar
 
