@@ -61,6 +61,8 @@ Change one thing at a time and re-run after each change.
 Determine why it fails: a logic error (wrong condition, off-by-one, missing case), a state error (an unexpected value from an earlier operation), an environment error (missing dependency, wrong configuration), or a specification error (the spec is contradictory or incomplete).
 When the evidence supports only a hypothesis, label it a fault hypothesis and say why it is the best current explanation.
 
+For a test that fails only sometimes or only under load, ask first whether the criterion it proves can be tested as written: is it repeatable, as `new-task`'s Verification Methods describe, or is it a duration, a universal, a negative or a fact about the host? When it cannot, the root cause is a specification error, not the test: the planned verification is a change-request, which the product owner starts, to reword the criterion or move it to the project's own tests. Do not plan more test code around it.
+
 ### Step 5: Write the Fix Contract
 
 Revert every temporary diagnostic edit, and confirm with `git status` that none remains.

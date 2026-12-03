@@ -128,13 +128,14 @@ The Planner then writes the spec amendments it states, and nothing it does not s
 The spec says what the product does. The architecture says how it is built: technology, protocol stacks and implementation design. The coding guidelines say how code is written with that stack.
 The Architect makes one pass on each TODO-free spec, amendment or change-request before Gate 1: the [Architecture Consistency Review](quality_gates.md#architecture-consistency-review), then the feature architecture.
 What it finds wrong with the spec goes back to the Planner before the product owner approves, so the product owner approves the spec once, in its final form.
+The feature architecture also confirms how each criterion is checked, and records what the product must expose for the check ([choosing the check](../guidelines/verification_methods.md#choosing-the-check)).
 Each durable decision is an ADR; the rest is recorded in the architecture documents.
 In the MVP phase the Architect also [designs for change](product_phases.md#the-architect-designs-for-change).
 
 ### Task breakdown and Gate 2
 
 - The Planner never starts the Architect and never names the next step: its work ends with the planned tasks, and the main session, which owns the order of the steps, starts Gate 2 and activates the plan when it passes.
-- Every requirement that is not deferred has a task, and deferred requirements have none.
+- Every requirement that is not deferred has a task. Deferred requirements have none, and neither has a criterion verified by the project's own tests ([verification methods](../guidelines/verification_methods.md#the-projects-own-tests)).
 - The plan is ordered as vertical slices, so that when its tasks are completed the product runs and the spec's journeys can be demonstrated ([increments](product_phases.md#increments)).
 - Each task has a verification method ([verification methods](../guidelines/verification_methods.md)) and regenerates the generated files its own change affects.
 - Documentation and test updates the spec needs are planned as tasks or acceptance criteria.
@@ -147,7 +148,7 @@ The product owner starts the loop. From then on it runs without the product owne
 - Tasks and bugs are one queue. The loop resumes what is in progress, then takes the item with the highest priority or severity, a bug before a task of the same rank, then the oldest. A task waits until every task it depends on is completed. A bug filed during the run is picked up in the same run. The product owner may limit a run to tasks or to bugs. Only one loop run is active in a repository at a time.
 - Before claiming the first item, the loop checks that the test suite passes ([baseline guard](quality_gates.md#development-loop-baseline-guard)).
 - Each item has its own branch from `dev-agent`. The Developer brings `dev-agent` into it before review, so the Reviewer sees the tree that will be merged.
-- A bug is diagnosed before it is fixed: the recorded diagnosis is the contract the fix must meet. A bug report states the symptom, the reproduction status, the evidence and how the fix will be verified.
+- A bug is diagnosed before it is fixed: the recorded diagnosis is the contract the fix must meet. A bug report states the symptom, the reproduction status, the evidence and how the fix will be verified. A test that fails only sometimes or only under load may show that its criterion cannot be tested as written ([a criterion that can be verified](../guidelines/verification_methods.md#a-criterion-that-can-be-verified)); then the fix is a change-request that rewords the criterion or moves it to the project's own tests, not more test code.
 - The Developer knows the suite is green before its first change, and runs only the tests of what it changed; the full suite runs once, at integration.
 - The Reviewer reviews in two stages: does the work achieve what the task and the Work Log claim, and does it respect the project's rules. A finding says what is wrong and why, never how to fix it. The Developer answers every finding with a fix or with evidence that it does not hold, and the item passes only when both agree on every finding (Gate 3).
 - A review may fail twice: the first retry keeps the Developer, the second uses a fresh one on the most capable model tier. A third failure, or an escalation, goes to the Architect and then, if needed, to the product owner ([escalation procedure](escalation_procedure.md)). The Architect may park a finding the two cannot settle: it becomes a filed bug or a recorded deviation, and the item goes on.

@@ -69,8 +69,9 @@ Flag a task that:
 
 - exceeds the one-shottable limits in `new-task`'s Task Quality Rules;
 - has no Verification in a form `new-task`'s Verification Methods define (a test command, an `Inspection:` list, or a `Demonstration:` with steps and expected observation), or omits the project's full-suite command when the project documents one;
-- records more than one method, or a method other than the one its source acceptance criteria name (for a change-request, the one `new-task`'s rule for choosing the method gives);
+- records more than one method, or a method other than the one its source acceptance criteria name (for a change-request, the one `new-task`'s rule for choosing the method gives); a criterion whose Verification names the project's own tests has no task, and is not uncovered;
 - plans a test `new-task`'s Verification Methods rule out: that needs an inspection;
+- plans a test without its scope, or a test that is not a loop test (a fixed sleep, an assertion on measured time or load);
 - is an inspection of prose whose reference list is empty or omits the source spec;
 - contains placeholder text: `TBD`, `TODO`, "implement later", "add appropriate error handling", "similar to Task N", or an undefined reference.
 
@@ -78,7 +79,8 @@ Flag a task that:
 
 Fix these directly in the planned task files and list each under `Corrections made`: an obvious missing dependency, a file-ordering dependency, an obvious naming mismatch. Write a dependency in the task's `depends-on` frontmatter field (for example `depends-on: [T-012]`), and in its Dependencies section too: the loop orders tasks by the field alone. Run `ai-team validate --plan <id>` again afterwards. Every other finding is a correction request to the Planner, naming the task IDs and what must change; never rewrite a task's intent.
 
-A product-scope concern, or a time-bound criterion whose verification departs from `new-spec`'s Measurable requirements recipe, is noted as non-blocking feedback, not a finding.
+A product-scope concern is noted as non-blocking feedback, not a finding.
+An approved criterion that cannot be verified by a loop test, an inspection or a demonstration (it is not repeatable, as `new-task`'s Verification Methods describe) is not planned around: the plan can be made ready only by changing the approved spec, so the result is `ESCALATE`, naming the criterion and the repeatable forms the product owner may choose between, as a spec amendment or a change-request.
 
 | Result | When | Next Owner |
 |---|---|---|

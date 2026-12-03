@@ -107,7 +107,8 @@ and observe a successful exit.
 
 The project SHALL have one command that runs its whole automated test suite. The
 command SHALL pass on a fresh checkout, run at least one test, and be recorded as
-`[test] baseline` in `.ai-team.toml` and in the project guidance.
+`[test] baseline` in `.ai-team.toml` and in the project guidance. The run SHALL
+fail, not wait, when it passes a global time limit, so a hung test is a failure.
 
 #### AC-002.1 — Baseline test command
 
@@ -118,18 +119,31 @@ command SHALL pass on a fresh checkout, run at least one test, and be recorded a
 **Verification:** Demonstration: run the recorded baseline command on a fresh checkout
 and observe a passing run with at least one test.
 
+#### AC-002.2 — A hung test fails the run
+
+- **Given:** the test configuration the baseline command uses
+- **When:** it is read
+- **Then:** it sets a global time limit for the run, after which the run fails
+
+**Verification:** Inspection of the test configuration.
+
 ### REQ-003 — The project guidance names the commands and the documents
 
 The root project guidance SHALL name the build, test, lint and run commands, the
 location of the architecture document, the technology document and the coding
-guidelines, and the rules common to every role.
+guidelines, and the rules common to every role. It SHALL name the project's test
+sets: the regression suite, and any of the project's own tests kept outside the
+work loop (performance, stress and others), with the command for each, when each
+runs, and where the shared test support (setup, waiting, cleanup) lives. A project
+with only the regression suite says so in one line.
 
 #### AC-003.1 — Guidance is complete
 
 - **Given:** the root project guidance file
 - **When:** it is read
-- **Then:** it names each of the four commands, or states that one does not apply, and
-  the location of each of the three documents
+- **Then:** it names each of the four commands, or states that one does not apply, the
+  location of each of the three documents, and the test sets with the command and
+  the moment each runs, and the location of the shared test support
 
 **Verification:** Inspection of the root project guidance file.
 

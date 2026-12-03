@@ -37,7 +37,8 @@ On a later session of the same work item (after a review), the base state is alr
 
 ### Step 1: Read the Acceptance Criteria or Fix Verification
 
-For each task criterion or Fix Verification step, identify the testable behavior: its input, expected output, and edge cases (boundaries, empty input, error conditions).
+For each task criterion or Fix Verification step, identify the testable behavior: its input, expected output, and edge cases (boundaries, empty input, error conditions). When the behavior involves time, order or another process, also name what the test controls: the clock it moves, the state or event it waits on.
+Before writing a test, look for an existing test that already proves the criterion; if one does, cite it under Scenarios and write no second one. Otherwise choose the smallest scope that can prove it (unit, integration or journey, as `new-task`'s Verification Methods describe). Proving it at a smaller scope than the task planned needs no escalation: say so in the Work Log.
 For a bug fix, the first test reproduces the diagnosed defect when practical.
 
 ### Step 2: Write the Test
@@ -48,6 +49,7 @@ Write one failing test for the next criterion, following the `coding-standards` 
 
 Run it. It must fail, for the reason the criterion describes.
 If it passes, it does not test the new behavior: rewrite it.
+A test that something does not happen passes before the code exists, so it cannot be seen red here. Once the code is written, show that it can fail by breaking the product on purpose (remove the guard, call the forbidden path), run it, see it fail, restore the code, and record the break and the failure in the Work Log.
 
 ### Step 4: Write the Minimal Implementation
 
@@ -119,7 +121,7 @@ Return `ESCALATE` on any of these, and do not resume until the Architect respond
   - The work needs a file outside its scope: for a task, a file not under `Files to Touch`; for a bug, code beyond the fix contract's isolated fault and its regression test.
   - It depends on another task not listed under `Dependencies`.
   - The criteria cannot be met without changing the approved specification.
-  - The requirements are contradictory, ambiguous or untestable.
+  - The requirements are contradictory, ambiguous or untestable, or a criterion cannot be proven by a repeatable test (it needs real time, the host's processes or ports, or a fixed sleep). Do not build a harness around it.
 
 Fill the escalation request's four fields (`role-report`) for this trigger: **Problem** — the criterion that will not pass, or the boundary hit; **Attempted** — implementations tried and the retry count, or why the boundary cannot be honoured; **Failed because** — test output, scope mismatch, or the contradictory or ambiguous requirement; **Question** — the guidance needed to continue within the approved specification.
 
@@ -144,10 +146,11 @@ These thoughts mean stop and return to the test-first cycle.
 | "It is too simple to need a test first." | Simple code breaks too. The test takes a minute and fixes the behavior in place. |
 | "I already wrote the code; deleting it is wasteful." | Rewriting from a failing test gives code you can trust; tests bolted on afterwards do not. |
 | "I will add the tests right after." | A test written after the code passes on its first run, so it proves nothing. |
-| "I will break the code afterwards to show the test fails." | Breaking code after the fact is not a red step; recover as Step 7 says. |
+| "I will break the code afterwards to show the test fails." | For a test of new behavior, breaking code after the fact is not a red step; recover as Step 7 says. Only a test that something does not happen is shown to fail that way (Step 3). |
 | "I manually checked it, so it works." | A manual check is not repeatable or recorded. The next change breaks it unnoticed. |
 
 ## Common Pitfalls
 
 - **Over-refactoring** — refactor only what slows the next cycle, never preemptively.
-- **Giant test functions** — a test checks one behavior; split one whose assertions check several.
+- **Giant test functions** — a test checks one behavior; split one whose assertions check several. One behavior per test does not mean one run per assertion: several tests may read one finished run.
+- **Waiting on time** — a fixed sleep, or an assertion on how long something took, makes the test depend on the machine. Wait on a state or an event through the project's shared wait helper.

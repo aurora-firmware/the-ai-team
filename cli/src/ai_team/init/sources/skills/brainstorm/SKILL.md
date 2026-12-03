@@ -80,7 +80,7 @@ Plan coverage with these internal categories; never show category names or label
 - **Users & Surfaces** — who is affected, which interfaces or workflows change, what each user type must experience.
 - **Edge Cases & Error Handling** — failure modes, unusual inputs, partial states, rollback needs.
 - **Prior Decisions** — existing specifications, decision records, and project conventions.
-- **Verification** — how success will be observed, tested, reviewed, or accepted.
+- **Verification** — how success will be observed, tested, reviewed, or accepted. When a wish is a duration, a universal ("never", "at any point"), a negative or a fact about the host, ask which repeatable form the product owner means, offering the forms in `new-spec`'s Requirements that can be verified; a real speed constraint stays, verified by the project's own tests.
 
 Questions that often pay off: Which existing behavior must remain unchanged? What should happen when the required data is missing, stale, or contradictory? Which failure would be most damaging? Has any approach already been ruled out? What would make the first version acceptable to ship? If requirements conflict, which priority decides?
 

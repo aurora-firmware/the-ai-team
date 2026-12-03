@@ -60,7 +60,13 @@ In the MVP phase, rate each need stable or volatile; in the Evolution phase this
 - **Volatile** needs have a recorded reason to expect change: a deferred requirement or a `Later` use case of S-000 will extend it; it rests on an open question or an unconfirmed assumption; it depends on an external system or service; its technology was chosen without evidence that it meets the requirements; or the product owner says the area is uncertain.
 - **Seams.** Put each volatile need behind a seam: a named interface between the volatile part and the rest of the software. Step 5 records each seam with what sits behind it, the reason it is expected to change, and what may depend on it.
 - **Deferred decisions.** A technology or design decision no requirement of this work needs is deferred to the work that first needs it. Step 5 records it with the seam that keeps it open and what will force it. A deferred decision is never left to the Developer.
-- **No speculative seams.** A stable need gets the simplest design that meets its requirements. Add no interface without a recorded volatility reason.
+- **No speculative seams.** A stable need gets the simplest design that meets its requirements. Add no interface without a recorded reason: volatility, or what a check needs the product to expose (Step 3b).
+
+### Step 3b: Confirm How Each Criterion Is Checked
+
+In both phases, for each acceptance scenario of the work, confirm its method and, for a test, its scope (unit, integration or journey), choosing the smallest check that proves the claim, as `new-task`'s Verification Methods describe.
+Record what the product must expose for the check: a clock the test moves, a start value for a period, a state to wait on, a named checkpoint. Each is a seam with a testability reason; Step 5 records it like any seam.
+A criterion that is not repeatable as worded, or whose method does not fit its claim, is a Spec finding for the Planner.
 
 ### Step 4: Decide the Gaps and Conflicts
 
@@ -84,7 +90,7 @@ Never choose a bootstrap technology without this round, and never leave one to a
 
 ### Step 5: Update the Architecture Documents
 
-Bring the architecture documents in line with every decision from Step 4: the component design and how components connect in the architecture document, and each technology answer, with its ADR ID when there is one, in the technology document. Record each seam and each deferred decision from Step 3a. Describe the design; do not write task lists or file-by-file plans.
+Bring the architecture documents in line with every decision from Step 4: the component design and how components connect in the architecture document, and each technology answer, with its ADR ID when there is one, in the technology document. Record each seam and each deferred decision from Step 3a, each testability seam from Step 3b, and the method and scope confirmed for each criterion. Describe the design; do not write task lists or file-by-file plans.
 
 A spec or change-request that makes a technology choice or records implementation design is reported under `Spec findings` for the Planner; the decision is still made here.
 Before Gate 1, a requirement that no technology or design can meet is also a Spec finding: the Planner takes it to the product owner while the spec is still being shaped, and no escalation is needed.
@@ -128,14 +134,17 @@ Covered:
 Decided:
 - <need>: <decision> (<ADR ID and its consistency-review verdict, or architecture document section>)
 
-Seams and deferred decisions (MVP phase):
-- <seam or deferred decision>: <volatility reason> (<architecture document section>); or "none"
+Seams and deferred decisions:
+- <seam or deferred decision>: <volatility or testability reason> (<architecture document section>); or "none"
+
+Checks confirmed:
+- <AC identifier>: <method and scope>; <what the product exposes for it, or "nothing">
 
 Decisions proposed (bootstrap decision round only, before the answers):
 - <n>. <question>: <proposed answer> — <reason>; alternative: <answer> — <reason>
 
 Spec findings:
-- <statement in the spec that makes a technology choice or records implementation design, or a correction an ADR's consistency review routed to the Planner; or "none">
+- <statement in the spec that makes a technology choice or records implementation design, a criterion that is not repeatable or whose method does not fit its claim, or a correction an ADR's consistency review routed to the Planner; or "none">
 
 Commit:
 - <commit hashes on `{{integration_branch}}`, or "none: the existing architecture covers the work">
@@ -146,4 +155,6 @@ Commit:
 - Every requirement, interface, quality requirement and configuration requirement of the work was checked against the architecture.
 - Every need is covered, decided, or escalated; none is left for the Developer to choose.
 - The architecture documents agree with every accepted ADR after the update.
-- In the MVP phase, every volatile need is behind a recorded seam, and every seam has a volatility reason.
+- In the MVP phase, every volatile need is behind a recorded seam.
+- Every seam has a volatility or testability reason.
+- Every acceptance scenario has a confirmed method and, for a test, a scope.

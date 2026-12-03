@@ -16,7 +16,7 @@ Write so all three can do their job from the spec alone, without guessing what y
 
 ## The content boundary
 
-> A specification describes what the product does: requirements, interface contracts, and measurable criteria in prose. It does not say how the product is built.
+> A specification describes what the product does: requirements, interface contracts, and verifiable criteria in prose. It does not say how the product is built.
 
 The spec owns the *what*. The project's architecture documents and ADRs own the *how*: technology, protocol stacks, and implementation design. The coding guidelines own how code is written with that stack. The Architect decides the how for a spec in Feature Architecture, in its pass before Gate 1; the spec never decides it, even when an ADR has already done so.
 
@@ -80,6 +80,7 @@ The status report lists every open deferred requirement, and the `1.0.0` release
 ## Verification methods
 
 Specs, tasks and process documents use three verification methods: test, inspection and demonstration. Their rules are owned by `ai-process/guidelines/verification_methods.md`, and delivered to projects through the `new-task` skill's Verification Methods.
+A spec's `**Verification:**` line names one of four answers: a test with its scope (unit, integration or journey), an inspection (including a design inspection of code), a demonstration, or the project's own tests, which the project keeps outside the work loop and which produce no task.
 
 ## How to write each section
 
@@ -161,14 +162,15 @@ Merge enabled / blocked by check status
 Use `### REQ-001 — Short title` headings for one observable behavior each.
 State the triggering event or state and the required outcome, using EARS when helpful.
 Under each requirement, add concrete `#### AC-001.1 — Scenario title` cases and a `**Verification:**` line for each case that names its method (see Verification methods).
-Include the applicable success, rejection, boundary, and recovery cases rather than restating the requirement as its only example.
-Write each requirement and scenario so it is measurable; see [How to write measurable requirements](#how-to-write-measurable-requirements).
+Include the success case and each rejection or recovery a user sees, rather than restating the requirement as its only example. A scenario is a case the product owner approves. The boundary cases of one rule are not scenarios: they are unit tests under the scenario's criterion.
+When a requirement needs two methods (named points tested, the mechanism between them inspected), write one scenario per method.
+Write each requirement and scenario so its check is repeatable; see [How to write requirements that can be verified](#how-to-write-requirements-that-can-be-verified).
 Every approved discovery decision about behavior must appear in a requirement; task decomposition must not invent missing product decisions.
 
 ### Quality Requirements
 
 Use the same REQ and AC conventions for applicable security, privacy, accessibility, performance, reliability, compatibility, and recovery guarantees.
-Write each one as a measurable requirement (see [How to write measurable requirements](#how-to-write-measurable-requirements)); never invent targets or copy arbitrary example numbers.
+Write each one so its check is repeatable (see [How to write requirements that can be verified](#how-to-write-requirements-that-can-be-verified)); never invent targets or copy arbitrary example numbers.
 Review each category and document meaningful non-applicability briefly; do not manufacture requirements to fill a template.
 If none apply, state that conclusion and its reason instead of leaving placeholder requirements.
 
@@ -196,7 +198,7 @@ State `None` with a reason when there are none; do not silently omit this review
 
 ### Success Criteria
 
-**Recipe:** a numbered list of measurable overall outcomes linked to the requirements that deliver them. These outcomes complement, rather than replace, per-requirement acceptance scenarios. Each one is measurable; see [How to write measurable requirements](#how-to-write-measurable-requirements).
+**Recipe:** a numbered list of verifiable overall outcomes linked to the requirements that deliver them. These outcomes complement, rather than replace, per-requirement acceptance scenarios. Each one is repeatable to check; see [How to write requirements that can be verified](#how-to-write-requirements-that-can-be-verified).
 
 ### Implementation Order
 
@@ -230,27 +232,36 @@ An amendment to an approved spec follows [Amending an Approved Spec](../ai-proce
 
 The S-000 content contract (its seven sections, what a component is, the component groups, the Users scope, the MVP scope in the MVP phase, and the boundary between S-000 and feature specs) is owned by `ai-process/guidelines/system_overview_spec.md`, and delivered to projects through the `new-system-overview` skill and the system-overview template.
 
-## How to write measurable requirements
+## How to write requirements that can be verified
 
-An acceptance criterion or a success criterion is **measurable** when an outside party can run a check (a command, an observation, a metric query) and get an unambiguous pass or fail. The Reviewer must be able to run this check. If you cannot describe how to check whether a criterion is met, it is not yet measurable.
+A criterion's check must be **repeatable**: it gives the same answer on every run, whatever the machine, the load and the other tests. A criterion that states a count, an order of events, or a state the product exposes, under conditions the check sets, is repeatable. The rule, the forms that fail it and how to choose the check are owned by [verification methods](../ai-process/guidelines/verification_methods.md#a-criterion-that-can-be-verified). Wording with no threshold ("promptly", "fast", "works well") is not a criterion at all.
 
-A time bound ("within N seconds", a timeout) is the worked case. When you write one:
+When the product owner's wish takes one of these forms, ask which repeatable form they mean; do not choose for them.
 
-- **State the bound, the conditions it holds under, and its tolerance.** A bound means little until it says measured from what event to what event, on which runner or load, and how far over still passes.
-- **Separate the mechanism from the measured duration.** The mechanism is "the configured bound is applied, and reaching it triggers the specified handling". The measured duration is how long the real thing takes. Each can be verified on its own.
-- **Avoid wording with no threshold.** "Promptly", "quickly" and "fast" cannot pass or fail.
-- **Avoid an observation that depends on ordering, load or an external system the test does not control.** Such a check passes or fails for reasons unrelated to the requirement.
+| Form | Weak | Strong |
+|---|---|---|
+| A duration | "A saved change shows in the list within 2 seconds." | "A saved change shows in the list once the next refresh period ends; the period defaults to 2 seconds and is a setting." A test moves the product's clock. The real speed, if the product owner wants it checked, is a separate scenario verified by the project's own tests. |
+| A universal | "The store is never corrupted, whenever the process dies." | "After the process stops at each checkpoint named in the architecture, the store opens with the last committed state." Each named point is tested; that every other point is safe because each write is a single atomic replace is a second scenario, verified by design inspection. |
+| A negative | "No call is made while the lock is held." | "While the lock is held, the job is parked with no call in flight, and its call count is final once the project has settled." |
+| A fact about the host | "The command stops every process on the machine it started." | "The command stops every process in its own session." One integration case runs it against real processes. |
+| What a model decides | "The assistant picks the right task." | "The assistant is offered only tasks whose dependencies are completed, and a claim of any other task is refused." |
+| A rule about the tests | "No test waits on a fixed delay." | Not a requirement: the rule goes in the project's test guidelines. |
 
-You may weigh, as a choice and not a rule, a Test of the mechanism with time under the test's control (a clock or bound the test sets) and a Demonstration of the real duration, since the real duration depends on an environment the test suite cannot reproduce. A customer's real time constraint stands: when the customer requires it, the requirement keeps it and may be verified.
+A customer's real time constraint stands: when the customer requires a speed, the spec keeps it as a criterion and names the project's own tests as its verification. It never becomes a loop test.
 
-**Good:**
-- "Every PR targeting `main` shows a `ci/tests` check that has either passed or failed within five minutes of the PR being opened, measured from the PR's opening event to the check's final status on the project's standard runner, with no other queued jobs and a tolerance of 30 seconds."
-- "Merging a PR with a failing `ci/tests` check is rejected by branch protection (verified by attempting the merge and observing the API response)."
+**Strong** criterion verified by the project's own tests:
 
-**Vague (avoid):**
-- "The CI is fast."
-- "The CI works well."
-- "Coverage is high."
+```markdown
+#### AC-004.3 — Search answers within the published budget
+
+- **Given:** the reference data set of 100,000 records on the reference machine
+- **When:** the search load profile runs for ten minutes
+- **Then:** the 95th percentile response time is under 300 ms
+
+**Verification:** the project's own tests (performance).
+```
+
+**Vague (avoid):** "The CI is fast." "Coverage is high." "Every PR shows a check within five minutes on the standard runner."
 
 ## Worked example (compact)
 
@@ -271,7 +282,7 @@ THE SYSTEM SHALL reject the request without returning workspace records.
 - **When:** the actor requests an export from workspace A
 - **Then:** the request is rejected and no workspace records are returned
 
-**Verification:** an authorization acceptance test for AC-001.1.
+**Verification:** test: a unit test of the access rule, and the export journey test for the wiring.
 ```
 
 The identifier lets a journey, task, review, and test refer to the same obligation.
@@ -286,14 +297,14 @@ Before declaring the spec ready for Gate 1, the author confirms each of these:
 - [ ] **No technology choices or implementation design.** No languages, frameworks, libraries, storage engines, internal protocols or formats, internal components, or rejected implementation approaches. A technology appears only as Contract material, when users or external systems see it.
 - [ ] **Alternatives Considered lists the rejected solution alternatives**, each with its reason (at least one when the design had real choices), or `None` with the reason.
 - [ ] **No implementation artefacts.** No full config files, no CI manifests, no function-by-function decompositions. Where a literal value is the contract, it is labelled **Contract**.
-- [ ] **Every specified requirement is measurable**, as [How to write measurable requirements](#how-to-write-measurable-requirements) describes. Each has a stable REQ identifier, one obligation, concrete acceptance scenarios, and a verification method.
+- [ ] **Every specified requirement is repeatable to check**, as [How to write requirements that can be verified](#how-to-write-requirements-that-can-be-verified) describes. Each has a stable REQ identifier, one obligation, concrete acceptance scenarios, and a verification method.
 - [ ] **Deferred requirements are deliberate.** Each states its intent in one `**Deferred:**` paragraph, the product owner agreed to defer it, and no specified requirement depends on it. In the MVP phase the spec covers MVP use cases only.
 - [ ] **Discovery decisions are preserved.** Actors, journeys, applicable failure cases, and quality constraints are recorded and linked to requirements.
 - [ ] **Assumptions and dependencies are explicit.** Behavior-affecting premises are confirmed; deferred internal investigations have an owner and resolution condition.
 - [ ] **No unresolved behavioral questions remain**, regardless of who can answer them.
 - [ ] **Structural validation passes.** Run `ai-team validate --specs`; also review completeness, consistent terminology, feasibility, and contradictions semantically.
 - [ ] **Interfaces are described for this spec's own component or feature**, with sufficient externally observable contract detail. Public schemas may be named or included as Contract material; internal implementation inventories are excluded.
-- [ ] **Success Criteria are listed**, each one measurable.
+- [ ] **Success Criteria are listed**, each one repeatable to check.
 - [ ] **Implementation Order has coarse phases**, not tasks.
 - [ ] **Amendment Log is empty** (until amendments arrive after Gate 1).
 

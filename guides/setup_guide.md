@@ -79,11 +79,14 @@ The starter `AGENTS.md` follows the root guidance template in the CLI package (`
 
 **Baseline test instructions** — Fill in the command agents should run to execute the test suite. Put it in root guidance (`AGENTS.md`) or clearly reference a project-local doc that contains it. `dev-loop` reads project guidance at startup; if the command is missing or ambiguous, the loop asks for product owner clarification before claiming a task. If your project has no automated tests, state that explicitly so the loop can record the confirmation and continue.
 
+**Test sets** — The framework fixes only the regression suite: the tests tasks deliver, run before every merge into the integration branch. Give it a global time limit, so a hang is a failure, and one shared test support (setup, waiting, cleanup) that every test uses. Any other test set (performance, stress, soak, a full browser matrix) is the project's own: the project guidance says which exist, the command for each, and when each runs. A spec criterion may name the project's own tests as its verification; it then gets no task. A project with only the regression suite says so in one line.
+
 **Coding guidelines** — `ai-team init` does not scaffold them. The project bootstrap (see Step 6) writes them once S-000 is approved, to the document the project guidance names (default `docs/development/coding_guidelines.md`), with project-specific rules:
 - Stack and framework conventions.
 - Formatter, linter, and dependency policy.
 - Naming conventions and file layout.
-- Testing conventions and where test fixtures live.
+- Testing conventions, the shared test support and where test fixtures live.
+- The test sets, the command for each and when each runs (see Test sets above).
 - Any commands not already listed in `AGENTS.md`.
 
 The framework's general, language-agnostic coding standards are already built into the exported agents and skills; this file only adds your project's rules.

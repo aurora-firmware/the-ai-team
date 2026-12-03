@@ -45,19 +45,56 @@ When the product owner invokes it directly, ask only for the missing values.
 
 ## Verification Methods
 
+This section is the delivered owner of the verification rules: what makes a criterion verifiable, the three methods, test scope, and how to choose the check. The other skills point here.
 A task is verified by one method. `spec-breakdown` chooses it; this skill records it in the Verification section.
 
+### A criterion that can be verified
+
+A criterion is verifiable when its check is **repeatable**: it gives the same answer on every run, whatever the machine, the load and the other tests.
+A repeatable criterion states a count, an order of events, or a state the product exposes, under conditions the check itself sets.
+A criterion is about the product, never about a test or a helper.
+
+| Form | Why it fails | Write instead |
+|---|---|---|
+| A duration ("within N seconds") | Depends on the machine and the load | A period the product keeps and can be started with, tested on a clock the test moves; an order of events; a speed budget, verified by the project's own tests and never in the regression suite |
+| A universal ("at any point", "never", "every") | No finite test | The named points, each tested, and the mechanism that covers the rest, verified by design inspection |
+| A negative ("no call while held") | Nothing to wait for | A positive state: "parked with no call in flight", "the count is final once settled" |
+| A fact about the host (every process, a given port) | Depends on what else runs there | A rule over an input the test supplies, and one integration case with the real thing |
+| What a model decides | The test replays its own script | What the product offers and enforces; the rest is a trial, not a test |
+| A rule about the tests | Not product behavior | The project's test guidelines |
+
+### The methods
+
+
 - **Test** — an automated check in the project's test suite that runs the product and passes or fails by assertion, for behavior the product exhibits. A test is never written for the content of documentation (user docs, guides, READMEs, specs, skills, process documents, templates): documentation is verified by inspection. A test may check only structure the product's code reads or writes (frontmatter that must parse, a heading it parses, a placeholder or row it replaces), that a committed generated file equals its generator's fresh output, and a generator's behavior on fixture input; never other headings, sections, commands or text. No test only proves that something was removed (such as "command is not registered").
-  The Verification section holds the command(s); the test files are listed in Files to Touch.
+  A test a task delivers is a **loop test**: repeatable, with no fixed sleep and no assertion on measured time or load. It joins the regression suite.
+  Its **scope** is *unit* (one function or module that decides), *integration* (two parts across one boundary, such as a store, a process or a socket) or *journey* (one user journey through the running product). Prove a claim at the smallest scope that can show it; keep one journey test per journey for the wiring, with many assertions on one run; a criterion proven at one scope needs no second proof at another.
+  The Verification section names the scope and holds the command(s); the test files are listed in Files to Touch.
 - **Inspection** — someone reads the changed artifact, checks the observation each acceptance criterion states, and records what was checked and the result; for prose, also that the text agrees with its references. The Developer carries it out and records it, and the Reviewer re-checks it. It is used for documentation, other prose, configuration, and changes that only remove something. The documentation rule does not require documentation to be part of a task, nor fix when it is inspected; that is the project's decision.
+  A **design inspection** verifies a property of code that holds because of how the code is built: a write is atomic because it is a single rename, a module starts no timer, a tool runs with no prompt. Its record names the files read and the property checked; where a static check of the property is cheap (a search that fails the build, a lint rule), the task adds it.
   The Verification section holds the line `Inspection:`, one bullet per acceptance criterion to check, and one bullet per reference: the source spec, each accepted ADR the text must agree with, and S-000 when it exists.
-- **Demonstration** — someone runs the product or a pipeline once, outside the test suite, and observes the outcome. It is used when the behavior depends on an environment the test suite cannot reproduce, such as a CI run, and must be observable from the task branch, because its record is checked before integration. Prefer a demonstration an agent can run, for example in a container that simulates the remote environment, over a manual step for the product owner, and state in the record what the simulation does not cover.
+- **Demonstration** — someone runs the product or a pipeline once, outside the test suite, and observes the outcome. It is used when the behavior depends on an environment the test suite cannot reproduce, such as a CI run, and must be observable from the task branch, because its record is checked before integration. Prefer a demonstration an agent can run, for example in a container that simulates the remote environment, over a manual step for the product owner, and state in the record what the simulation does not cover. A figure measured again and again (a speed, a load limit) is not a demonstration: it belongs to the project's own tests.
   The Verification section holds the line `Demonstration:`, the command or steps to run, and the expected observation.
 
 A task is an inspection or demonstration task when its Verification section holds an `Inspection:` or `Demonstration:` line. The template's comment may precede that line, so detect the line, not the first line of the section.
 Every task also runs the project's full test suite as a regression check when the project documents one; an inspection or demonstration task lists that command under its method's bullets.
 
-**Choosing the method.** A task has the one method its source acceptance criteria name. When the criteria a piece of work covers name different methods, split it into one task per method. For a change-request, which has no acceptance criteria: a test for product behavior that is added or changed, an inspection for prose, configuration or a change that only removes something, and a demonstration for behavior that depends on the environment.
+**The project's own tests.** The project may keep tests outside the work loop (performance, stress, soak and others); its guidance says which exist, the command for each and when each runs. A spec criterion whose Verification names the project's own tests gets no task, and is not uncovered.
+
+**Choosing the check.** Choose by the kind of claim, and take the smallest check that proves it:
+
+| The claim | The check |
+|---|---|
+| A property of how the code is built (atomic write, no timer, no prompt) | Design inspection, with a static check where one is cheap |
+| A rule or a decision, with its boundary and rejection cases | Unit test on the function that decides |
+| Two parts work together across one boundary | Integration test, one per mechanism |
+| A user journey completes | One journey test per journey, with many assertions on one run |
+| Behavior that needs a real environment, shown once | Demonstration |
+| A speed, a load limit, or anything that measures real time | The project's own tests |
+
+What a check needs the product to expose (a clock the test moves, a start value for a period, a state to wait on, a named checkpoint) is a reason for a seam, which Feature Architecture records.
+
+**Choosing the method.** A task has the one method its source acceptance criteria name. When the criteria a piece of work covers name different methods, split it into one task per method; a requirement that needs two methods has one scenario per method. The Developer may prove a criterion at a smaller scope than planned and records it in the Work Log; a change of method goes to the Architect. For a change-request, which has no acceptance criteria: a test for product behavior that is added or changed, an inspection for prose, configuration or a change that only removes something, and a demonstration for behavior that depends on the environment.
 
 **Run context.** Each Verification line runs from the repository root in a fresh shell, independently of the other lines. A line that needs another directory changes into it on that line: `cd <dir> && <command>`.
 
@@ -70,7 +107,8 @@ Every task file this skill produces is:
 - **Verifiable** — its Verification section proves the task done by its method: a test command, an `Inspection:` list, or a `Demonstration:` with steps and the expected observation.
 - **Self-contained** — the Description gives an agent enough context to start without questions, naming every prior decision, file and convention it depends on.
 - **Source-traceable** — Source Requirements cites the source spec ID, REQ identifiers and AC scenarios implemented or verified; for a change-request, its sections, never invented identifiers. Approved behavior is preserved in the derived criteria.
-- **EARS-compliant** — every acceptance criterion matches one of the five EARS patterns in the template, and is measurable ("works well under load" is not). A criterion that resists EARS usually means the task is not atomic.
+- **About the product** — every acceptance criterion states what the product does, never what a test or a test helper does. A task's criteria are the spec's criteria it covers, not new copies of them.
+- **EARS-compliant** — every acceptance criterion matches one of the five EARS patterns in the template, and is repeatable, as A criterion that can be verified describes ("works well under load" and "within 2 seconds" are not). A criterion that resists EARS usually means the task is not atomic.
 - **Dependency-honest** — a task that reads or modifies something another pending task creates lists that task under `Dependencies` and was created with `--depends-on` for it. The loop reads the `depends-on` field, never the section.
 - **Interface-explicit** — `Interfaces` names, exactly as they will appear in code, each type, function or file the task **Consumes** (with the task that produces it) and **Produces**, copied from the producing task (a task consuming `clearFullLayers()` from one that produces `clearLayers()` fails). `none` when there are none; never empty.
 - **No placeholders** — no `TBD`, `TODO`, "implement later" or "fill in details"; no "add appropriate error handling", "add validation" or "handle edge cases" without saying what; no "write tests for the above" without naming the behavior; no "similar to Task N" in place of the content; no reference to a type, function or method that no task defines.

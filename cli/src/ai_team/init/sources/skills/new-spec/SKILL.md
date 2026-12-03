@@ -55,7 +55,7 @@ When the product owner gives the spec up instead, follow **Abandoning Planned Wo
 
 ## Content-boundary rule (strict)
 
-A specification describes **what the product does**: requirements, interface contracts, and measurable criteria in prose. It does NOT say how the product is built. The project's architecture documents and ADRs own the how, and the Architect decides it in its pass before Gate 1; the coding guidelines own how code is written. A spec does NOT contain:
+A specification describes **what the product does**: requirements, interface contracts, and verifiable criteria in prose. It does NOT say how the product is built. The project's architecture documents and ADRs own the how, and the Architect decides it in its pass before Gate 1; the coding guidelines own how code is written. A spec does NOT contain:
 - Technology choices — languages, frameworks, libraries, storage engines, internal protocols and formats, hosting and services — even when an ADR has already decided them. State the requirement the technology must meet instead: "settings survive a restart", not "settings are stored in SQLite".
 - Implementation design — internal components and their responsibilities, system diagrams of internals, data models, rejected implementation approaches.
 - Implementation code (function signatures, class layouts, executable snippets that *are* the implementation).
@@ -116,8 +116,8 @@ End-to-end flow from trigger to completion. Each step is a sentence or short phr
 Use `### REQ-NNN — Short title`, starting at REQ-001, for one observable obligation per requirement with SHALL or MUST wording.
 Keep rationale separate, and use EARS where useful to name the trigger or state and expected outcome.
 Each requirement has one or more `#### AC-NNN.M — Scenario title` headings; NNN matches the owning REQ and M is a positive scenario number.
-Each scenario gives concrete acceptance conditions and outcomes, normally Given/When/Then, and a `**Verification:**` method with a pass/fail observation: a test, an inspection, or a demonstration, as the `new-task` skill's Verification Methods define them. Write each one as Measurable requirements describes.
-Cover applicable success, rejection, boundary, and recovery cases; examples must exercise the requirement rather than merely rephrase it.
+Each scenario gives concrete acceptance conditions and outcomes, normally Given/When/Then, and a `**Verification:**` method with a pass/fail observation: a test with its scope (unit, integration or journey), an inspection (including a design inspection of code), a demonstration, or the project's own tests, as the `new-task` skill's Verification Methods define them. Write each one as Requirements that can be verified describes.
+Cover the success case and each rejection or recovery a user sees; examples must exercise the requirement rather than merely rephrase it. The boundary cases of one rule are not scenarios: they are unit tests under the scenario's criterion. A requirement that needs two methods has one scenario per method.
 Keep REQ and AC identifiers stable across amendments; never renumber or reuse retired identifiers.
 
 ### Deferred requirements
@@ -139,22 +139,25 @@ A requirement the product owner decided to specify later is written as deferred,
 ### Quality Requirements
 
 Use the same REQ/AC structure and identifier space for applicable security, privacy, accessibility, performance, reliability, compatibility, and recovery guarantees.
-Write each as Measurable requirements describes; do not invent targets.
+Write each as Requirements that can be verified describes; do not invent targets.
 Review applicability rather than manufacturing requirements to fill sections; if none apply, write None with the reason.
 
-### Measurable requirements
+### Requirements that can be verified
 
-A criterion is **measurable** when an outside party, such as the Reviewer, can run a check (command, observation, metric query) and get an unambiguous pass or fail. If you cannot say how to verify it, rewrite it.
+A criterion's check is **repeatable**: it gives the same answer on every run, whatever the machine, the load and the other tests. It states a count, an order of events, or a state the product exposes, under conditions the check sets. The rule and the forms that fail it are in the `new-task` skill's Verification Methods. Wording with no threshold ("promptly", "fast") is not a criterion.
 
-A time bound ("within N seconds", a timeout) is the worked case. Write it so that it:
-- states the bound, the conditions it holds under (from which event to which, on which runner or load) and its tolerance;
-- separates the mechanism (the configured bound is applied, and reaching it triggers the specified handling) from the measured duration (how long the real thing takes), each verifiable on its own;
-- avoids wording with no threshold, such as "promptly", "quickly" or "fast";
-- avoids an observation that depends on ordering, load or an external system the check does not control.
+When `description` gives a wish in one of these forms and does not settle which repeatable form the product owner means, mark it `[TODO]` and offer the forms; do not choose for them:
 
-You may weigh, as a choice and not a rule, a Test of the mechanism with time under the test's control (a clock or bound the test sets) and a Demonstration of the real duration, which depends on an environment a test suite cannot reproduce. A real time constraint of the customer stands: keep it in the requirement.
+| Form | Weak | Strong |
+|---|---|---|
+| A duration | "A saved change shows within 2 seconds." | "A saved change shows once the next refresh period ends; the period defaults to 2 seconds and is a setting." The real speed, if wanted, is a separate scenario verified by the project's own tests. |
+| A universal | "The store is never corrupted, whenever the process dies." | "After the process stops at each named checkpoint, the store opens with the last committed state", tested; and a second scenario, verified by design inspection, that each write is a single atomic replace. |
+| A negative | "No call is made while the lock is held." | "While the lock is held, the job is parked with no call in flight." |
+| A fact about the host | "The command stops every process on the machine it started." | "The command stops every process in its own session." |
+| What a model decides | "The assistant picks the right task." | "The assistant is offered only tasks whose dependencies are completed." |
+| A rule about the tests | "No test waits on a fixed delay." | Not a requirement: the project's test guidelines. |
 
-"Every PR targeting `main` shows a `ci/tests` check that has passed or failed within five minutes of opening, measured from the PR's opening event to the check's final status on the standard runner, with a tolerance of 30 seconds" is measurable; "The CI is fast" is not.
+A customer's real time constraint stands: the spec keeps it and names the project's own tests as its verification, never a loop test.
 
 ### Configuration Requirements
 
@@ -173,7 +176,7 @@ If none apply, write None with a reason.
 ### Success Criteria
 
 A numbered list of overall outcomes linked to the REQ identifiers that deliver them. These complement, rather than replace, per-requirement acceptance scenarios.
-Each one is measurable, as Measurable requirements describes.
+Each one is repeatable to check, as Requirements that can be verified describes.
 
 ### Implementation Order
 
@@ -200,7 +203,7 @@ Confirm every item:
 - [ ] **At least one exclusion.** Or a product-owner-confirmed "no exclusions apply" statement.
 - [ ] **The Content-boundary rule holds.** No technology choice, implementation design, or implementation artefact; every code, schema, or config block is labelled **Contract** and defines an external contract.
 - [ ] **Alternatives Considered lists the rejected solution alternatives**, each with its reason (at least one when the design had real choices), or `None` with the reason.
-- [ ] **Every specified requirement is measurable**, as Measurable requirements describes. It has one obligation, a stable REQ identifier, concrete AC scenarios, and a verification method.
+- [ ] **Every specified requirement is repeatable to check**, as Requirements that can be verified describes. It has one obligation, a stable REQ identifier, concrete AC scenarios, and a verification method.
 - [ ] **Deferred requirements are deliberate.** Each was agreed with the product owner, has one `**Deferred:**` paragraph and no scenarios, and no specified requirement depends on it.
 - [ ] **The spec fits the phase.** In the MVP phase it covers MVP use cases of S-000 only.
 - [ ] **Discovery decisions are preserved.** Every decision in `description` appears in the spec; actors, journeys, applicable failure cases, and quality constraints are explicitly linked to requirements.
@@ -208,7 +211,7 @@ Confirm every item:
 - [ ] **No unresolved behavioral questions remain**; deferred internal investigations have an owner and resolution condition.
 - [ ] **Structural validation passes.** Run `ai-team validate --specs` on the review-ready document, and assess completeness, terminology, feasibility, and contradictions semantically. The validator does not prove these properties.
 - [ ] **Interfaces are described for this spec's own component or feature**, with sufficient external contract detail and no internal implementation inventories.
-- [ ] **Success Criteria are listed**, each one measurable.
+- [ ] **Success Criteria are listed**, each one repeatable to check.
 - [ ] **Implementation Order has coarse phases**, not tasks.
 - [ ] **Amendment Log is empty** (until amendments arrive after Gate 1).
 
