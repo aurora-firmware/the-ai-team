@@ -1,7 +1,8 @@
 ---
 title: Project layout diagnostics and CLI development warning
-version: '0.6'
+version: '0.7'
 status: approved  # draft | review | approved | superseded
+amendment: pending
 created: '2026-06-24'
 author: planner
 id: S-003
@@ -14,21 +15,19 @@ id: S-003
 This spec covers the layout-checking and warning behaviour of the S-000 **CLI**
 component. AI-team commands discovered malformed repository layouts only when a later
 operation failed, and the CLI did not say that its command contract is still evolving,
-so missing scaffolds, invalid artifacts, stale guidance and version drift were hard to
-diagnose. A read-only `ai-team check-layout` command reports every detected problem
+so missing scaffolds, missing settings, invalid artifacts and stale guidance were hard
+to diagnose. A read-only `ai-team check-layout` command reports every detected problem
 with a suggested correction, and every CLI invocation emits a one-line development
-warning, plus a version mismatch warning when the project was set up by a different
-CLI version. A correctly initialised and maintained project produces a clean layout
-report, and no check changes the filesystem.
+warning. A project set up with `/ai-team:setup` (S-011) produces a clean layout report,
+and no check changes the filesystem.
 
 ## Users and Journeys
 
 | Actor | Goal | Priority | Outcome | Requirements |
 |---|---|---|---|---|
-| Product owner or agent working in a consuming project | Find out what is wrong with the project's layout and how to fix it, in one run | P1 | `check-layout` lists every finding with its level, path, problem and fix, or reports a clean result | REQ-003–REQ-011 |
+| Product owner or agent working in a consuming project | Find out what is wrong with the project's layout and settings and how to fix it, in one run | P1 | `check-layout` lists every finding with its level, path, problem and fix, or reports a clean result | REQ-003–REQ-008, REQ-010, REQ-011, REQ-013 |
 | Any CLI user | Know that the CLI is under development and where to report defects | P1 | Every run prints the development warning once | REQ-001 |
 | Agent parsing CLI output | Read stdout and `--json` output without warnings mixed in | P1 | Warnings go to stderr only and never change stdout, JSON or exit codes | REQ-012 |
-| Product owner or agent whose project was set up by another CLI version | Learn that the scaffolds and the running CLI disagree, and how to align them | P2 | Every run inside the project prints the version mismatch warning with both versions and the fix | REQ-002 |
 
 ## Exclusions
 
@@ -54,7 +53,8 @@ What this specification explicitly does NOT cover:
 - **`ai-team init --force` as the suggested fix** for a stale scaffold or a missing
   tool directory. Replaced by `ai-team init --update-skills`, because after CR-005
   `--force` also overwrites the project's own guidance, while `--update-skills`
-  updates only the agents and skills.
+  updates only the agents and skills. Both were superseded when `init` was removed:
+  the suggested fix is `/ai-team:setup` (S-011).
 - **Per-tool export paths in level 1**, with a legacy `.codex/skills/` finding
   (CR-002). Dropped when Claude became the only export target (CR-007, ADR-003).
 
@@ -65,7 +65,7 @@ What this specification explicitly does NOT cover:
 clean result `Layout check passed: no findings.` and exits 0, or one block per
 finding and exits 1. Each finding block carries four fields:
 
-- **Contract:** `Level:` (1–4), `Path:` (repository-relative), `Problem:` and
+- **Contract:** `Level:` (1–3), `Path:` (repository-relative), `Problem:` and
   `Suggested fix:`.
 
 Findings are ordered by level, then by path.
@@ -73,13 +73,10 @@ Findings are ordered by level, then by path.
 **Exposed — development warning (REQ-001).** **Contract:**
 `Warning: ai-team is under development. Please report issues at https://github.com/aurora-firmware/the-ai-team/issues`
 
-**Exposed — version mismatch warning (REQ-002).** **Contract:**
-``Warning: .ai-team.toml framework_version <configured> does not match ai-team <running>. Install ai-team <configured>, or run `ai-team init --update-skills` to update the project to <running>.``
-
 **Consumed.**
-- `.ai-team.toml`: `[project] dir` and `[init] framework_version`. `[init] tools`
-  is never read.
-- The installed `ai-team` distribution version and its packaged project scaffold.
+- `.ai-team.toml`: `[project] dir`, `[tracker] dir`, `[git] integration_branch` and
+  `[git] release_branch`, the four required keys of S-011. The `[init]` table, with
+  `tools` and `framework_version`, is never read.
 - Root `AGENTS.md`.
 - The existing artifact filename and frontmatter rules, and the tracker location and
   allowed `status` values from S-006.
@@ -89,14 +86,13 @@ Findings are ordered by level, then by path.
 ```
 User invokes any ai-team command
   +--> emit the development warning once on stderr                       (REQ-001)
-  +--> if .ai-team.toml records a framework_version that differs from the
-  |    running CLI, emit the version mismatch warning once on stderr     (REQ-002)
   +--> continue normal command processing; stdout, JSON and exit code
        unchanged                                                         (REQ-012)
 
 User invokes ai-team check-layout
   ↓
-Resolve repository root, .ai-team.toml, and installed version           (REQ-004)
+Resolve repository root and .ai-team.toml; report missing or invalid
+keys                                                                    (REQ-004, REQ-013)
   ↓
 Level 1: expected directories and tracker placement                     (REQ-005, REQ-006)
   ↓
@@ -104,14 +100,13 @@ Level 2: managed artifact names and frontmatter                         (REQ-007
   ↓
 Level 3: root guidance sections                                         (REQ-008)
   ↓
-Level 4: configured framework version equals the running CLI version    (REQ-009)
-  ↓
 Render every finding with a suggested correction, or the clean result;
 exit 1 or 0; never modify the repository                                (REQ-003, REQ-010, REQ-011)
 ```
 
-Failure paths: a missing or unparsable marker is a finding, and the checks continue
-from repository conventions (REQ-004). When a missing or invalid prerequisite prevents
+Failure paths: a missing or unparsable marker, and a missing or invalid required key,
+are findings; checks that need a missing value are reported as not completed, and the
+others continue (REQ-004, REQ-013). When a missing or invalid prerequisite prevents
 a deeper check, the report says which check could not be completed, and independent
 checks still run (REQ-010). A missing project directory blocks only the spec and
 decision checks; tracker artifacts are still checked (REQ-007).
@@ -142,56 +137,6 @@ runs, without making a network request.
 **Verification:** Test: `test_development_warning_does_not_make_a_network_request` in
 `cli/tests/test_cli_bootstrap.py`.
 
-### REQ-002 — Version mismatch warning
-
-WHEN `.ai-team.toml` records an `[init] framework_version` that differs from the
-running CLI version under the exact comparison of REQ-009, every `ai-team` invocation
-inside that project SHALL write the version mismatch warning from Interfaces once to
-stderr, after the development warning. The warning SHALL NOT be written when no marker
-is found, when the marker has no `[init]` table or no `framework_version`, when the
-marker cannot be parsed, for `ai-team init`, or for `--help` and `--version` runs that
-do not resolve a project.
-
-#### AC-002.1 — Different version
-
-- **Given:** a project whose marker records `0.1.0` while the CLI is `0.2.0`
-- **When:** any command runs inside it
-- **Then:** stderr holds the development warning followed by one version mismatch
-  warning naming `0.1.0` and `0.2.0`
-
-**Verification:** Test: `test_warns_once_after_development_warning_when_version_differs`
-in `cli/tests/test_version_mismatch_warning.py`.
-
-#### AC-002.2 — Same version or no marker
-
-- **Given:** a project whose marker records the running version, or a directory with
-  no marker and no project
-- **When:** any command runs there
-- **Then:** no version mismatch warning is written
-
-**Verification:** Tests: `test_no_warning_when_marker_version_equals_running_version`,
-`test_no_warning_when_no_marker_exists` and `test_no_warning_when_no_project_is_found`
-in `cli/tests/test_version_mismatch_warning.py`.
-
-#### AC-002.3 — Unusable marker version
-
-- **Given:** a marker whose `framework_version` is missing, invalid, or unparsable
-- **When:** any command runs
-- **Then:** no warning is written; the problem is left to level 4 of `check-layout`
-
-**Verification:** Test:
-`test_no_warning_when_marker_version_is_missing_invalid_or_unparsable` in
-`cli/tests/test_version_mismatch_warning.py`.
-
-#### AC-002.4 — `init` is exempt
-
-- **Given:** a project whose marker records a different version
-- **When:** `ai-team init` runs
-- **Then:** no version mismatch warning is written
-
-**Verification:** Test: `test_no_warning_for_init_with_mismatched_marker` in
-`cli/tests/test_version_mismatch_warning.py`.
-
 ### REQ-003 — Read-only check
 
 `check-layout` SHALL NOT create, move, rename, rewrite or delete any file or
@@ -211,11 +156,12 @@ directory.
 
 ### REQ-004 — Layout resolution
 
-`check-layout` SHALL find the repository root from any directory inside it, read the
-project directory and framework version from `.ai-team.toml`, and take the expected
-scaffold and current version from the installed CLI distribution without consulting
-the network. IF the marker is missing or faulty THEN it SHALL report a finding and
-continue with the default conventions.
+`check-layout` SHALL find the repository root from any directory inside it and read
+the required keys from `.ai-team.toml`, without consulting the network. IF the marker
+is missing or unparsable, or a required key is missing or invalid, THEN it SHALL report
+the finding of REQ-013, report each check that needs the missing value as not
+completed, and run every other check. It SHALL use no default value in place of a
+missing one.
 
 #### AC-004.1 — Nested directory
 
@@ -228,38 +174,34 @@ in `cli/tests/test_check_layout.py`.
 
 #### AC-004.2 — Valid and faulty markers
 
-- **Given:** a valid marker, or a missing or malformed one
+- **Given:** a valid marker, or a missing or malformed one, in a repository with an
+  `ai-team/` folder
 - **When:** the layout is resolved
-- **Then:** a valid marker's values are used; a faulty one produces a finding and the
-  default conventions are used
+- **Then:** a valid marker's values are used; a faulty one produces a finding, the spec
+  and decision checks are reported as not completed, and `ai-team/` is not taken as
+  the project directory
 
-**Verification:** Tests:
-`test_resolve_layout_reads_valid_local_marker_and_distribution_version` and
-`test_resolve_layout_reports_marker_faults_and_uses_safe_conventions` in
+**Verification:** Test (unit): the layout resolution tests in
 `cli/tests/test_layout.py`.
 
 ### REQ-005 — Level 1: expected directories
 
 Level 1 SHALL report as a finding each missing directory among the configured project
-directory, every directory in the current CLI project scaffold, `.claude/agents/` and
-`.claude/skills/`. It SHALL NOT read `[init] tools`, SHALL NOT report extra directories,
-including any Codex folder, and SHALL NOT check for a coding guidelines file, whose
-location the project guidance names (S-009 REQ-016).
+directory and its `specs/`, `decisions/` and `docs/` folders, the project skeleton of
+S-011 REQ-008. It SHALL NOT expect `.claude/agents/` or `.claude/skills/`, SHALL NOT read
+`[init] tools`, SHALL NOT report extra directories, including any Codex folder or a
+`.claude/` folder, and SHALL NOT check for a coding guidelines file, whose location the
+project guidance names (S-011 REQ-011).
 
 #### AC-005.1 — Missing scaffold directories
 
 - **Given:** a project missing some scaffold directories, with extra directories of
   its own
 - **When:** `check-layout` runs
-- **Then:** each missing directory is a finding, a missing project directory suggests
-  a plain `ai-team init`, a missing agent or skill directory suggests
-  `ai-team init --update-skills`, and the extra directories are not reported
+- **Then:** each missing directory is a finding whose suggested fix is
+  `/ai-team:setup`, and the extra directories are not reported
 
-**Verification:** Tests:
-`test_level_1_reports_every_missing_current_scaffold_directory_and_allows_extra`,
-`test_level_1_reports_missing_claude_skills`,
-`test_level_1_suggests_plain_init_for_a_missing_project_directory` and
-`test_level_1_suggests_update_skills_for_a_missing_tool_directory` in
+**Verification:** Test (unit): the level 1 directory tests in
 `cli/tests/test_layout.py`.
 
 #### AC-005.2 — Coding guidelines not checked
@@ -274,26 +216,24 @@ location the project guidance names (S-009 REQ-016).
 `test_level_1_reports_no_finding_for_coding_guidelines_outside_the_project_directory`
 in `cli/tests/test_layout.py`.
 
-#### AC-005.3 — Tool settings ignored
+#### AC-005.3 — No agent or skill folders expected
 
-- **Given:** a marker whose `[init] tools` lists Codex or nothing
+- **Given:** a project with every skeleton directory, no `.claude/` folder, and a
+  marker whose `[init] tools` lists Codex
 - **When:** `check-layout` runs
-- **Then:** the Claude directories are expected and nothing is reported about Codex
-  folders or `CLAUDE.md`
+- **Then:** level 1 reports nothing, and nothing about Codex folders or `CLAUDE.md`
 
-**Verification:** Tests:
-`test_level_1_expects_claude_folders_whatever_init_tools_holds` and
-`test_marker_listing_codex_reports_nothing_about_codex_folders_or_claude_md` in
-`cli/tests/test_layout.py`.
+**Verification:** Test (unit): a level 1 test in `cli/tests/test_layout.py`.
 
 #### AC-005.4 — Fresh project is clean
 
-- **Given:** a project just created by `ai-team init`
+- **Given:** a project holding the four required keys and the project skeleton of
+  S-011 REQ-008, as `/ai-team:setup` writes them
 - **When:** level 1 runs
 - **Then:** it reports nothing
 
-**Verification:** Test: `test_level_1_reports_nothing_for_a_freshly_initialised_project`
-in `cli/tests/test_layout.py`.
+**Verification:** Test (unit): a level 1 test in `cli/tests/test_layout.py` over that
+fixture.
 
 ### REQ-006 — Level 1: tracker placement
 
@@ -392,32 +332,6 @@ in the guidance SHALL be executed.
 **Verification:** Test: `test_level_3_reports_unreadable_guidance_as_blocked` in
 `cli/tests/test_layout.py`.
 
-### REQ-009 — Level 4: version alignment
-
-Level 4 SHALL report a finding, with the configured and current values when
-available, when `.ai-team.toml` is missing, has no `[init] framework_version`, holds
-an invalid version, or holds one not exactly equal to the running `ai-team`
-distribution version.
-
-#### AC-009.1 — Mismatch and missing values
-
-- **Given:** a marker with no version, a non-string version, or a version that
-  differs from the running one
-- **When:** `check-layout` runs
-- **Then:** each case is a level 4 finding naming both values where known
-
-**Verification:** Test: `test_level_4_reports_missing_invalid_and_non_exact_versions`
-in `cli/tests/test_layout.py`.
-
-#### AC-009.2 — Exact match
-
-- **Given:** a marker recording exactly the running version
-- **When:** `check-layout` runs
-- **Then:** level 4 reports nothing
-
-**Verification:** Test: `test_level_4_accepts_only_an_exact_version_match` in
-`cli/tests/test_layout.py`.
-
 ### REQ-010 — Aggregated, ordered report
 
 `check-layout` SHALL report every finding it can determine in one run, each with the
@@ -454,7 +368,7 @@ SHALL exit 1 after reporting all findings when there is at least one.
 
 #### AC-011.1 — Clean project
 
-- **Given:** a correctly initialised project
+- **Given:** a project set up as in AC-005.4
 - **When:** `check-layout` runs
 - **Then:** it prints `Layout check passed: no findings.` and exits 0
 
@@ -470,49 +384,64 @@ SHALL exit 1 after reporting all findings when there is at least one.
 **Verification:** Test: `test_check_layout_reports_all_findings_in_level_and_path_order`
 in `cli/tests/test_check_layout.py`.
 
+### REQ-013 — Marker and key findings
+
+`check-layout` SHALL report as a finding a missing or unparsable `.ai-team.toml`, and
+each of `[project] dir`, `[tracker] dir`, `[git] integration_branch` and
+`[git] release_branch` that is missing, empty or invalid, naming the key and the
+constraint its value breaks, with `/ai-team:setup` as the suggested fix. It SHALL NOT
+read the `[init]` table, so a leftover `framework_version` is no finding.
+
+#### AC-013.1 — Missing and invalid keys
+
+- **Given:** a marker without `[git] release_branch` and with `[project] dir = "../x"`,
+  and a second repository with no marker
+- **When:** `check-layout` runs in each
+- **Then:** the first reports one finding for each key and exits 1; the second reports
+  the missing marker with `/ai-team:setup` as the fix and exits 1
+
+**Verification:** Test (unit): marker tests in `cli/tests/test_layout.py`.
+
+#### AC-013.2 — Leftover framework version
+
+- **Given:** a project set up as in AC-005.4 whose marker also holds
+  `[init] framework_version = "0.1.0"`
+- **When:** `check-layout` runs
+- **Then:** it prints `Layout check passed: no findings.` and exits 0
+
+**Verification:** Test (unit): a marker test in `cli/tests/test_layout.py`.
+
 ## Quality Requirements
 
 ### REQ-012 — Output compatibility
 
-The development and version mismatch warnings SHALL go to stderr only and SHALL NOT
-change any command's stdout, `--json` output or exit code.
+The development warning SHALL go to stderr only and SHALL NOT change any command's
+stdout, `--json` output or exit code.
 
 #### AC-012.1 — JSON output stays valid
 
-- **Given:** a project with a version mismatch
+- **Given:** a project set up with the four required keys
 - **When:** a command runs with `--json`
-- **Then:** stdout parses as JSON without the warnings, and the exit code is the same
-  as without the warnings
+- **Then:** stdout parses as JSON without the warning
 
-**Verification:** Tests: `test_json_command_keeps_warning_out_of_stdout` in
-`cli/tests/test_cli_bootstrap.py` and
-`test_warning_leaves_stdout_json_and_exit_code_unchanged` in
-`cli/tests/test_version_mismatch_warning.py`.
-
-#### AC-012.2 — Version lookup failure
-
-- **Given:** the project layout or the installed version cannot be resolved
-- **When:** a command runs
-- **Then:** no version mismatch warning is written and the command proceeds normally
-
-**Verification:** Test: `test_lookup_error_is_swallowed_and_command_proceeds` in
-`cli/tests/test_version_mismatch_warning.py`.
+**Verification:** Test: `test_json_command_keeps_warning_out_of_stdout` in
+`cli/tests/test_cli_bootstrap.py`.
 
 Performance, accessibility and privacy requirements do not apply: the checks read
 only local files, and no run-time target was agreed.
 
 ## Configuration Requirements
 
-**Repository marker** (REQ-002, REQ-004, REQ-009)
-- **What must exist:** the marker identifying the project directory and the
-  scaffold framework version.
-- **Where it lives:** root `.ai-team.toml`.
-- **Constraints:** the project directory is a usable relative directory name;
-  `[init] tools` is not read; the framework version is compared exactly with the
-  installed distribution version.
-- **Missing-value behaviour:** record an actionable finding and continue every
-  check that can still be evaluated safely from repository conventions. The
-  version mismatch warning is skipped.
+**Repository marker** (REQ-004, REQ-013)
+- **What must exist:** the marker holding the four required keys of S-011:
+  `[project] dir`, `[tracker] dir`, `[git] integration_branch` and
+  `[git] release_branch`.
+- **Where it lives:** `.ai-team.toml` at the project root, written by `/ai-team:setup`.
+- **Constraints:** as S-011 Interfaces states for each key; the `[init]` table is not
+  read.
+- **Missing-value behaviour:** a finding per missing marker or missing or invalid key,
+  with `/ai-team:setup` as the fix; checks that need the missing value are reported as
+  not completed, and every other check runs. No default is used.
 
 **Root project guidance** (REQ-008)
 - **What must exist:** root project guidance.
@@ -533,13 +462,10 @@ only local files, and no run-time target was agreed.
 
 ## Assumptions and Dependencies
 
-- **The installed distribution carries its own version and project scaffold.**
-  REQ-004, REQ-005 and REQ-009 compare against them. If the version cannot be read,
-  the mismatch warning is skipped (AC-012.2).
 - **S-006 owns the tracker** location and the allowed `status` values that REQ-006
   and REQ-007 check against.
-- **S-009 owns the project scaffold** and `init`, whose plain and `--update-skills`
-  runs are the suggested fixes for missing directories.
+- **S-011 owns the project skeleton and the required keys**, and its `/ai-team:setup`
+  is the suggested fix for missing directories and keys.
 - **git is available** to tell whether an in-repository tracker folder is ignored
   (REQ-006).
 - **The GitHub issues URL** in the development warning stays valid; it changes only
@@ -547,15 +473,15 @@ only local files, and no run-time target was agreed.
 
 ## Success Criteria
 
-1. `check-layout` on a project just created by `ai-team init` prints the clean result
-   and exits 0 (REQ-005, REQ-011).
+1. `check-layout` on a project just set up by `/ai-team:setup` prints the clean result
+   and exits 0 (REQ-005, REQ-011, REQ-013).
 2. On a repository with problems at every level, one run reports all of them, in
    level-then-path order, each with a suggested fix, and exits 1 (REQ-005–REQ-011).
 3. No file or directory changes during any `check-layout` run (REQ-003).
 4. Every CLI run writes the development warning once to stderr, and `--json` output
-   parses unchanged with either warning present (REQ-001, REQ-012).
-5. Inside a project recorded with a different framework version, every command
-   except `init` prints the version mismatch warning naming both versions (REQ-002).
+   parses unchanged with the warning present (REQ-001, REQ-012).
+5. A missing marker and each missing or invalid required key is a finding with
+   `/ai-team:setup` as its fix (REQ-013).
 
 ## Implementation Order
 
@@ -567,6 +493,7 @@ only local files, and no run-time target was agreed.
 | 4 | Update user and generated command documentation, then verify the complete CLI test, lint, scaffold-sync, and build checks. | Phases 1-3 |
 | 5 | Add the version mismatch warning, and move the level 1 Codex skill path to `.agents/skills/` with the legacy-folder finding (CR-002). | Phases 1-4 |
 | 6 | Drop tool selection: level 1 expects the Claude agent and skill directories and loses the legacy Codex finding; level 3 requires root `AGENTS.md` only (CR-007). | Phases 1-5 |
+| 7 | Settings without defaults (S-011): marker and key findings, level 1 without the agent and skill directories, and no version mismatch warning or level 4. | Phases 1-6 |
 
 ## Open Questions
 
@@ -590,3 +517,4 @@ None.
 | 2026-11-01 | REQ-005 and AC-005.2: level 1 no longer reports a missing `docs/coding_guidelines.md` in the project directory and does not check for a coding guidelines file; AC-005.2 is rewritten as "Coding guidelines not checked" and its two tests are replaced by `test_level_1_reports_no_finding_for_coding_guidelines_outside_the_project_directory`. Version bumped to 0.6. Driven by B-039 (product owner decision, 2026-11-01). | S-009 REQ-016 no longer scaffolds the file; the coding guidelines are the document the project guidance names (default `docs/development/coding_guidelines.md`, rule owned by `ai-process/guidelines/coding_standards.md`), so the finding was false for projects keeping them there. | B-039 implements it |
 | 2026-11-02 | Migrated to the 0.19.0 spec template. Alternatives Considered moves to a top-level section unchanged; the check levels, the components behind them and the stderr warnings are described in `docs/development/architecture.md`. Architecture (Design Principles, System Diagram, Responsibility Separation) is removed. Each Design Principle was already a requirement or its rationale, so no requirement changes and the version is unchanged. Driven by T-187. | The 0.19.0 spec template has no Architecture section and requires a top-level Alternatives Considered: a spec describes what the product does, and the architecture documents and ADRs describe how it is built (#64). | T-187 |
 | 2026-11-29 | spec-truth reconciliation — PASS | MVP exit: every named Verification test exists and the full suite passes on dev-agent 88a20c06; interface contracts and inspections hold | none |
+| 2026-12-04 | Pending: cross-spec amendment for S-011, approved with S-011 at its Gate 1. Retired REQ-002 (version mismatch warning) with AC-002.1–AC-002.4, REQ-009 (level 4) with AC-009.1 and AC-009.2, and AC-012.2 (version lookup failure); identifiers not reused. REQ-004 and AC-004.2: no default conventions; a missing or faulty marker or key is a finding and the checks that need the value are not completed. REQ-005, AC-005.1, AC-005.3 and AC-005.4: level 1 expects the project directory and its `specs/`, `decisions/` and `docs/` only, not `.claude/agents/` or `.claude/skills/`, and suggests `/ai-team:setup`. Added REQ-013 (marker and key findings) with AC-013.1 and AC-013.2: a missing marker and each missing or invalid required key is a finding; a leftover `framework_version` is ignored. REQ-012 and AC-012.1 cover the development warning only. Purpose, Users and Journeys, Alternatives Considered, Interfaces (levels 1–3, no version warning, the four keys consumed), Workflow, the Repository marker configuration, Assumptions, Success Criteria 1, 4 and 5 and Implementation Order phase 7 follow. Version bumped to 0.7. | S-011 removes `ai-team init`, `[init] framework_version` and the CLI's setting defaults: the agents and skills come from the plugin, and `/ai-team:setup` records the four required keys. | The S-011 task plan |
