@@ -68,6 +68,17 @@ these answers record the setup that already exists.
   local version) and publishes a GitHub Release with the wheel, the sdist and
   `cli/docs/commands.md`, with generated release notes.
 
+- **Plugin distribution (S-011, pending Gate 1; ADR-005).** No new tool and no new
+  job: S-010's two checks stay. The `lint` job's plugin step keeps its JSON and
+  `bash -n` checks; the plugin structure tests (agents, skill folders, the setup
+  skill's skeleton) and the session-start check's tests are pytest tests in
+  `cli/tests/`, run by the `test` job, which already has `bash` and `git`.
+  `claude plugin validate` is not run in CI, whose container has no Claude Code; the
+  maintainer runs it before a release. The release job is unchanged: the wheel simply
+  holds no agents or skills, and the plugin version must equal the `2.0.0` tag.
+  `cli/scripts/gen_docs.sh` is unchanged; it is rerun after `init` is removed and the
+  `check-layout` help changes.
+
 ## Command reference generation
 
 - **Generator.** `cli/scripts/gen_docs.sh` wraps Typer's built-in `utils docs`

@@ -160,3 +160,169 @@ Every rule that treats S-000 differently from other specs is keyed on the ID
     of every agent definition.
   - Rendering placeholders in the generator (CR-003): the project folder and
     integration branch are known only when `init` runs.
+
+### Plugin distribution and required settings (S-011, pending Gate 1)
+
+Design for S-011 and its pending S-003, S-006 and S-000 amendments, decided before
+Gate 1. Nothing here binds other work until S-011 is approved; if S-011 is
+withdrawn, this section and ADR-005 are removed. Once S-011 is built, its tasks
+replace the Components table, the diagram and the bullets of How they fit together,
+the S-003 bullets on resolution, level 4 and the version warning, the S-006 tracker
+default, and the Init sources (S-009) section above with what this section describes.
+
+**Where things live (ADR-005).**
+
+| Part | Path | Component |
+|---|---|---|
+| The four agents | `plugin/agents/<role>.md` | Team definition text, delivered by the Plugin |
+| The Team definition skills | `plugin/skills/<name>/SKILL.md` | Team definition text, delivered by the Plugin |
+| The plugin's own skills | `plugin/skills/board/`, `plugin/skills/changes/`, `plugin/skills/setup/` | Plugin |
+| Project skeleton | `plugin/skills/setup/assets/project/` (`AGENTS.md`, `.gitignore`, `specs/.gitkeep`, `decisions/.gitkeep`, `docs/.gitkeep`) | Plugin |
+| Root guidance template | `plugin/skills/setup/assets/root/AGENTS.md` | Plugin |
+| Manifest, launcher, session check, board | `plugin/.claude-plugin/plugin.json`, `plugin/bin/ai-team`, `plugin/hooks/` | Plugin |
+| Artifact templates | `cli/src/ai_team/templates/` (unchanged) | CLI |
+
+- The files move with `git mv`, so their history follows them. Claude Code finds
+  `agents/` and `skills/` at the plugin root by convention: `plugin.json` gains no
+  path fields, only the 2.0.0 version and a description that names the agents and
+  skills.
+- `cli/src/ai_team/init/` (the package and its `sources/`), `commands/init.py`,
+  `core/tool_paths.py` and the placeholder constants and `render_placeholders` of
+  `core/config.py` are deleted. `render.py` is the console helper module and stays.
+  The wheel then holds `ai_team/templates/` and no Markdown outside it; `pyproject.toml`
+  needs no change, because it includes `src/ai_team/**`.
+
+**The setup skill.** `/ai-team:setup` is procedure text with assets and no script and
+no CLI command (S-011 Alternatives). It works in this order, so nothing is written
+before every answer is in:
+
+1. Stop outside a git repository (`git rev-parse --show-toplevel` fails).
+2. Run `ai-team check-layout` at the repository root and read the marker and key
+   findings (S-003 REQ-013) to learn which of the four keys are missing, empty or
+   invalid. The CLI is the one owner of what a valid value is; the skill states the
+   constraints to the product owner but does not judge values itself.
+3. Ask for those keys only; record the answers in `.ai-team.toml` with the Edit tool
+   (Write when the file is missing), keeping every other table and key. A key left
+   unanswered is not written.
+4. Write the skeleton into `[project] dir` (skipped when that key stays missing).
+   Each asset is rendered with
+   `sed 's|{{project_dir}}|<dir>|g' <asset>`; a missing file is written from that
+   output, an existing one is compared with `diff -u <project file> -` on that output,
+   left alone when identical, and replaced only on a yes. Writing and comparing the
+   same rendered bytes is what makes "identical" and "byte for byte" exact.
+5. Add the tracker rule to the root `.gitignore` when `[tracker] dir` lies inside the
+   repository and `git check-ignore -q <dir>` fails; never create the tracker folder.
+6. Offer the root `AGENTS.md` template only when the file is missing.
+7. Run `ai-team check-layout` again and report each key recorded, each file written,
+   replaced or kept, any key still missing, and the remaining findings.
+
+Only `assets/project/AGENTS.md` holds a placeholder (`{{project_dir}}`). The skill
+reads its assets from its own base directory, which Claude Code gives it.
+
+**Settings with no defaults (CLI).**
+
+- `core/config.py` owns the four required keys as one table: for each, its
+  `[<table>] <key>` name, what it is for (the sentence the error prints) and its
+  validator. `[project] dir` uses `is_valid_project_dir` and the git keys
+  `is_valid_branch_name`, both unchanged; `[tracker] dir` is valid when it is a
+  non-empty string. `DEFAULT_INTEGRATION_BRANCH`, `DEFAULT_RELEASE_BRANCH`,
+  `DEFAULT_PROJECT_DIR` and `DEFAULT_TRACKER_DIR` are deleted. Optional settings
+  (`[test] baseline`) keep their readers.
+- Errors are one hierarchy in `core/config.py`, with no Typer dependency:
+  `ProjectSettingError` with `MarkerNotFound` (no `.ai-team.toml`, REQ-014),
+  `SettingMissing` (a key missing, empty or invalid, with which of the two,
+  REQ-013) and `ProjectFolderMissing` (REQ-015). Each builds the stderr message the
+  S-011 contract asks for, for example
+  ``Error: [git] release_branch is missing in .ai-team.toml. It names the branch the
+  integration branch merges into after the Gate 5 sign-off, which this command needs.
+  Ask the product owner for it and record it in .ai-team.toml, or run /ai-team:setup.``
+  `DevelopmentWarningGroup.invoke` in `cli.py` catches `ProjectSettingError` where it
+  catches `ProjectRootNotFound` today, prints the message to stderr and exits 1.
+- The locator (`core/locator.py`) finds only the marker: the explicit root,
+  `AI_TEAM_ROOT`, or the nearest `.ai-team.toml` walking up from the working
+  directory. The first marker found is the project, so a missing project folder never
+  sends the search to a parent marker (REQ-015). The folder-name search is deleted.
+- `ProjectRoot` keeps its field names but resolves each group on first use and
+  caches it: `project_dir`, `specs`, `decisions` and `docs` need a valid
+  `[project] dir` whose folder exists; `tracker`, `tasks`, `bugs` and
+  `change_requests` need `[tracker] dir`; `integration_branch` and `release_branch`
+  become properties that need their key. `resolve_tracker_dir` takes the value and
+  raises `SettingMissing` instead of using a default.
+- Each command declares the keys it needs at its start, before it reads, prints or
+  writes anything: `project_root(*needs)` in `commands/_shared.py` touches every
+  declared group, so a missing key fails the command before any output (REQ-021).
+  The lazy properties are the safety net for a group a command forgot to declare.
+  What each command declares:
+
+  | Command | Needs |
+  |---|---|
+  | `spec new`, `spec` transitions, `adr new`, `list specs`, `list adrs`, `show` of an `S-`/`ADR-` ID | `[project] dir` |
+  | `task`, `bug`, `change-request` commands without `--branch`, `list` of work items, `show` of a `T-`/`B-`/`CR-` ID, `next`, `log`, `stage`, `plan activate`, `tracker path` | `[tracker] dir` |
+  | `task start --branch`, `bug start --branch` | `[tracker] dir`, `[git] integration_branch` |
+  | `review-package` | `[tracker] dir`, `[git] integration_branch` |
+  | `validate` | `[project] dir`, `[tracker] dir` |
+  | `status`, `report` | `[project] dir`, `[tracker] dir`, `[git] release_branch` |
+  | `check-layout` | none: it reports a missing marker or key as a finding (S-003 REQ-013) |
+
+  A `show` or `log` whose ID kind is not known before the lookup declares both
+  folder keys. `--help` and `--version` resolve nothing.
+- The root callback no longer resolves the project: the version mismatch warning and
+  `VERSION_MISMATCH_WARNING` are deleted, so only commands that need the project
+  locate it.
+- `check-layout` (`core/layout.py`) reads the marker with the non-raising validators
+  of `core/config.py` and turns each missing marker or missing, empty or invalid key
+  into a level 1 finding with `/ai-team:setup` as the fix; a check whose input is
+  missing is reported as not completed (REQ-010). Its repository root is the nearest
+  marker, else the git top level, else the working directory. Level 1 expects the
+  project folder and the constant `SKELETON_FOLDERS = ("specs", "decisions", "docs")`
+  instead of reading the packaged scaffold; level 4, `LayoutContract`'s version
+  fields and the `.claude/` expectations are deleted.
+
+**Session-start check.** `plugin/hooks/session-start.sh` stops reading
+`framework_version`. It lists the names the plugin ships at run time (the stems of
+`$plugin_root/agents/*.md` and the folder names of `$plugin_root/skills/*/`) and checks
+`$root/.claude/agents/<name>.md` and `$root/.claude/skills/<name>/`, so the notice
+needs no list of its own. It prints one note naming the folder or folders found; the
+PATH and uv notes are unchanged.
+
+**Tests.**
+
+- The tests over plugin files stay in `cli/tests/`, so the `test` job's
+  `uv run pytest` runs them and S-010 keeps its two checks. `cli/tests/source_paths.py`
+  becomes `plugin_paths.py`, the one place that knows the plugin root
+  (`Path(__file__).parents[2] / "plugin"`). `test_skill_frontmatter_closure.py`,
+  `test_using_ai_team_skill.py` and `test_status_report_invocation.py` read through
+  it; `test_init_scaffolds.py` becomes the plugin structure test (AC-001.1, AC-002.1,
+  AC-008.1), which also asserts that `SKELETON_FOLDERS` equals the folders of
+  `assets/project/`, so level 1 and the setup skill cannot disagree.
+- The tests of `init`, the export, placeholder rendering, the version warning and
+  level 4 are deleted with the requirements they verify (`test_init*.py`,
+  `test_cr003_*.py`, `test_version_mismatch_warning.py`, `test_tool_paths.py`, and
+  the matching cases in `test_configurable_project_settings.py` and `test_layout.py`).
+- Testability seam: a fixture builder in `cli/tests/` (`make_project(root, *,
+  project_dir, tracker_dir, integration_branch, release_branch, omit=())`) writes
+  `.ai-team.toml` and the skeleton folders. It replaces `init` and the bare `ai-team/`
+  folders the tests use for setup today, and `omit` gives the missing-key cases. It
+  lands with the locator change, because that change breaks every test that relies on
+  the folder-name search.
+- Testability seam: the session-start check reads `CLAUDE_PROJECT_DIR` and `PATH`
+  only, so its integration tests run the script with `bash` against a fixture project,
+  a `PATH` holding a stub `uvx` and the system tools, and no other `ai-team`.
+
+**Demonstrations.** A plugin under test is loaded from the work branch with
+`claude --plugin-dir <checkout>/plugin`. Its launcher downloads the release wheel of
+the plugin's version, which does not exist before the release, so the CLI built from
+the branch is installed on the `PATH` (for example `uv tool install <checkout>/cli`);
+the launcher's own rule lets a user-installed `ai-team` run first, and the session
+check's note about it is expected during a demonstration.
+
+**Seams and deferred decisions.**
+
+- Bare skill names resolving to the plugin's namespaced skills depend on Claude Code
+  (S-011 Assumptions). No code seam: the names are text, and the REQ-003
+  demonstration is the check; if resolution changes, the text switches to
+  `ai-team:<name>`.
+- Deferred: a CLI command that sets a key (S-011 REQ-019). The key table in
+  `core/config.py` is where it would take its names and validators.
+- Deferred: `claude plugin validate` in CI. The CI container has no Claude Code, and
+  no criterion needs it; the maintainer runs it before a release.
