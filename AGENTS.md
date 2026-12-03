@@ -74,7 +74,7 @@ The rules and the text the framework ships change through direct pull requests.
 
 | What the change touches | Path |
 |---|---|
-| Python code under `cli/src/ai_team/` (commands, tracker, validation, generator logic) and its tests | The full ai-team process: a spec or change-request in `docs/ai-team/`, Feature Architecture, a task plan through Gate 2, and the development loop. The change-request may need no spec amendment when no approved spec owns the behaviour |
+| Python code under `cli/src/ai_team/` (commands, tracker, validation, generator logic) and its tests, and the plugin's code (`plugin/bin/`, `plugin/hooks/`) | The full ai-team process: a spec or change-request in `docs/ai-team/`, Feature Architecture, a task plan through Gate 2, and the development loop. The change-request may need no spec amendment when no approved spec owns the behaviour |
 | `ai-process/`, `guides/`, the text of agents, skills and templates under `cli/src/ai_team/`, `cli/docs/`, `docs/development/`, the README and its diagrams | A direct pull request into `dev-agent` from a short-lived branch (`chore/<slug>`, `docs/<slug>` or `fix/<slug>`), with no spec, task or bug. `ai-process/` changes first, then what implements it, and the generated docs are regenerated in the same pull request |
 | Both: a rule that needs CLI support | Split it. The rule text lands first by direct pull request, then the CLI change goes through the process |
 | Review comments on an open pull request | Commit the fix on that pull request's branch |
