@@ -11,7 +11,7 @@ author: "[Author name or agent role]"
 
 <!--
 Describe what the product does: observable requirements, interfaces, and
-measurable outcomes. Make no technology choice and record no implementation
+outcomes with a repeatable check. Make no technology choice and record no implementation
 design; the architecture documents and ADRs own those. Fill this draft with the
 new-spec skill, which carries the section recipes and the pre-submission
 checklist.
@@ -73,9 +73,12 @@ checklist.
 
 <!-- One obligation per REQ, using SHALL or MUST and EARS where useful.
   Each AC-NNN.M belongs to REQ-NNN. Give concrete conditions and expected
-  outcomes; include applicable success, rejection, boundary, and recovery cases.
-  Verification names a test, inspection, or demonstration, as the new-task
-  skill's Verification Methods define them.
+  outcomes; include the success case and each rejection or recovery a user
+  sees (boundary cases of one rule are unit tests, not scenarios).
+  Verification names one of: a test with its scope (unit, integration or
+  journey), an inspection (including a design inspection of code), a
+  demonstration, or the project's own tests, as the new-task skill's
+  Verification Methods define them.
   State in full only what the coming increment builds. Record a requirement
   that is decided but not needed yet as deferred: a heading ending in
   " (deferred)" and one "**Deferred:**" paragraph stating the intent, with no
@@ -121,7 +124,7 @@ checklist.
 
 ## Success Criteria
 
-<!-- Measurable overall outcomes linked to REQ identifiers; these complement,
+<!-- Overall outcomes with a repeatable check, linked to REQ identifiers; these complement,
   rather than replace, the per-requirement acceptance scenarios above. -->
 
 [TODO] List the observable outcomes and how success will be measured.

@@ -30,10 +30,14 @@ Name the source requirements and acceptance scenarios this task covers.
   3. Unwanted-behaviour    — IF [fault] THEN THE SYSTEM SHALL [outcome]
   4. State-driven          — WHILE [state] THE SYSTEM SHALL [outcome]
   5. Optional              — WHERE [feature included] THE SYSTEM SHALL [outcome]
+  Patterns 1 and 4 need a named state the test can set or wait on: "shall
+  always" or "while" over an unnamed moment cannot be tested. A criterion
+  states a count, an order of events or a state, never a duration, and is
+  about the product, never about a test or a helper.
 
 Examples:
   AC-1: WHEN the user submits valid credentials THE SYSTEM SHALL
-        redirect to /dashboard within 200ms.
+        redirect to /dashboard before it shows any other page.
   AC-2: IF the password is incorrect THEN THE SYSTEM SHALL return 401
         and display "Invalid credentials".
   AC-3: The system shall log every authentication attempt with user id
@@ -68,7 +72,8 @@ must be produced by a task listed under Dependencies, or already exist. -->
 independently of the other lines; a line that needs another directory changes
 into it on that line (`cd <dir> && <command>`).
 Method (chosen during planning; see the new-task skill's Verification Methods):
-a test task keeps the command block. An inspection task replaces it with an
+a test task keeps the command block and names its scope (unit, integration or
+journey). An inspection task replaces it with an
 `Inspection:` line, one bullet per acceptance criterion to check, and one per
 reference: the source spec, each accepted ADR it must agree with, and S-000 when
 it exists. A demonstration task replaces it with a `Demonstration:` line, the
