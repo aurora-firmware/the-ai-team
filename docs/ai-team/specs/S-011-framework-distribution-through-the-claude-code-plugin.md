@@ -732,7 +732,9 @@ stdout, also with `--json`, and SHALL leave every file unchanged.
 2. **The plugin holds the agents and skills** — they move into `plugin/`, the CLI
    package ships none, and `ai-team init` is removed. Depends on phase 1, since without
    `init` only the setup skill or a hand-written marker records the keys. Observable:
-   the REQ-001 and REQ-002 tests pass.
+   the REQ-001 and REQ-002 tests pass, and the CI plugin check (manifest JSON, hook
+   script syntax and, where the Claude Code CLI is available, `claude plugin validate`)
+   passes.
 3. **The setup skill and the session-start notice** — `/ai-team:setup` with its skeleton
    and root template assets, and the hook notice. Depends on phase 2. Observable: the
    REQ-017 tests pass and the setup skill passes its inspection.
