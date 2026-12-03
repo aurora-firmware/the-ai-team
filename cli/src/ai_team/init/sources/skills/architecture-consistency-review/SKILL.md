@@ -43,6 +43,8 @@ For each binding artifact, decide whether the change contradicts it: it asserts 
 
 For a feature spec, also check its readiness: requirement completeness, consistent terminology, feasibility, mutually compatible constraints, assumptions, acceptance coverage, resolved behavioural and feasibility questions, and precise public contract references. Apply the `new-spec` authoring contract, including its content-boundary rule: a spec that makes a technology choice or records implementation design has a readiness gap.
 
+For a new or amended spec, check each acceptance scenario's verification too: the criterion is repeatable as worded, and its method fits the claim, as `new-task`'s Verification Methods describe. A duration, a universal, a negative, a fact about the host, what a model decides or a rule about the tests, written as a loop test, is a readiness gap. Record it with the AC identifier, the form it takes, and the repeatable forms the Planner may offer the product owner.
+
 ### Step 4: Check Against S-000
 
 When an approved S-000 exists, confirm that a new or changed spec stays within S-000's purpose and respects each component's boundary and responsibility. When a spec needs something S-000 does not cover, report it as either an S-000 amendment or a spec cut back to scope, naming which.
@@ -111,6 +113,7 @@ Binding set checked: <count> accepted ADRs, <count> approved specs
 
 Findings:
 - <artifact>: <the contradiction and which statement is authoritative>
+- <spec>: <AC identifier>: <criterion not repeatable or method not fitting the claim, the form it takes, and the repeatable forms to offer>
 
 Corrections routed:
 - <artifact>: <Planner draft revision | Planner approved-spec amendment | Planner follow-up task | Architect ADR amendment or supersession (commit) | escalation>

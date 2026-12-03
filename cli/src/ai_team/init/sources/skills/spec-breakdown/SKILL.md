@@ -51,7 +51,7 @@ When they do not (work approved before that pass existed), stop and return `Resu
 Read the specification and the architecture documents, and list every distinct unit of work: something that produces a single testable outcome.
 A deferred requirement (heading ending in ` (deferred)`) gets no unit of work.
 
-**Vertical slices.** Plan working paths through the components, not one component layer after another: each unit, or a short chain of dependent units, ends with behaviour a user or a test can exercise end to end. When the plan's tasks are complete, the product runs and every journey the spec's specified requirements serve can be demonstrated on `{{integration_branch}}`, by its acceptance tests or a demonstration task.
+**Vertical slices.** Plan working paths through the components, not one component layer after another: each unit, or a short chain of dependent units, ends with behaviour a user or a test can exercise end to end. When the plan's tasks are complete, the product runs and every journey the spec's specified requirements serve can be demonstrated on `{{integration_branch}}`, by its tests or a demonstration task.
 In the MVP phase, when nothing runs yet, the first slice is the walking skeleton: the thinnest path through the MVP components that completes one MVP use case.
 A task that builds one side of a seam the architecture documents record keeps to that seam's interface; no other task relies on what sits behind it, and no task relies on a deferred decision.
 Tasks follow the architecture documents and the ADRs. A task never chooses a technology or a design the architecture has not decided; a gap found while planning goes back to the Architect through Step 0a.
@@ -66,7 +66,7 @@ Maximize independence — units that touch different files should not depend on 
 For each unit, invoke `new-task` with every input it lists, filled from the plan:
 - `title` (starting with a verb: Implement, Add, Create, Fix), `priority`, `assigned-role` (the intended owner, or `unassigned`), `description`, `source-requirements`, `acceptance-criteria` and `interfaces`;
 - `dependencies` from Step 2, and `files-to-touch`;
-- `verification`, with the method chosen by `new-task`'s rule for choosing the method;
+- `verification`, with the method chosen by `new-task`'s rule for choosing the method and, for a test, its scope, as the feature architecture confirmed them;
 - `spec`: the ID of the spec or change-request whose requirements the task implements. A task that implements an amendment this plan makes to another approved spec carries that other spec's ID;
 - `plan`: the ID of the spec or change-request being decomposed, for every task;
 - `status`: `planned`.
@@ -74,13 +74,16 @@ For each unit, invoke `new-task` with every input it lists, filled from the plan
 The plan adds these rules to the inputs:
 - **Regeneration** — a task regenerates the generated files its own change affects and lists them in `files-to-touch`. A plan never ends with a separate "regenerate everything" task.
 - **Command reference** — a task that changes a command's arguments, options or help text lists the project's generated command reference, named in its guidance, in `files-to-touch`.
+- **Criteria, not copies** — a task's acceptance criteria are the spec's criteria it covers. A criterion one task proves is not proven again by the next; a later task that relies on it names the task that proves it.
+- **The project's own tests** — a criterion whose Verification names the project's own tests gets no task.
+- **Not repeatable** — an approved criterion that cannot be verified by a loop test, an inspection or a demonstration gets no task that works around it (no wall-clock test, no sleep). Name it in the final response; Gate 2 takes it to the product owner.
 - **Documentation and tests** — when the spec changes user-facing behavior, commands, templates, guides, or workflow expectations, the documentation and test updates are tasks or acceptance criteria of this plan, not prerequisites. When none are needed, add no placeholder task.
 
 Never invent product behavior during decomposition; unresolved behavior goes back to the product owner.
 
 ### Step 4: Validate the Plan
 
-- **Coverage:** map every feature-spec REQ and AC that is not deferred to at least one task and its verification; use section-based coverage for change-requests. For the bootstrap spec, a requirement that is already true needs no task (Step 0).
+- **Coverage:** map every feature-spec REQ and AC that is not deferred, and not verified by the project's own tests, to at least one task and its verification; use section-based coverage for change-requests. For the bootstrap spec, a requirement that is already true needs no task (Step 0).
 - **Running product:** when every task is complete, the journeys the specified requirements serve can be demonstrated.
 - **Isolation:** if two tasks modify the same file, add a dependency between them, in the `depends-on` frontmatter field (`ai-team task new --depends-on`): the loop reads only that field.
 - **Atomicity:** split any task that cannot be completed in a single agent pass.

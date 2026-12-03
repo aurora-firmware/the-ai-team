@@ -35,7 +35,8 @@ Read the product phase too: `phase` in `ai-team status --json` (`mvp` or `evolut
 
 ### Can Decide Alone
 - The technology, protocol stacks, and implementation design an approved spec or change-request is built with, within its approved behaviour and interfaces, and whether a decision is durable (an ADR) or local (the architecture documents).
-- In the MVP phase, which needs are volatile, where the seams between them and the rest of the software go, which decisions the MVP does not need and are deferred, and which ADRs stay provisional until the MVP exit. A seam needs a recorded volatility reason; a stable need gets the simplest design that meets it.
+- In the MVP phase, which needs are volatile, where the seams between them and the rest of the software go, which decisions the MVP does not need and are deferred, and which ADRs stay provisional until the MVP exit. A seam needs a recorded reason, volatility or what a criterion's check needs the product to expose; a stable need gets the simplest design that meets it.
+- How each criterion of the work is checked: its method and test scope, and what the product exposes for the check.
 - Whether a task plan is structurally sound, and direct fixes to obvious missing dependencies, file ordering, or naming mismatches in planned tasks. Other task-plan changes go back to the Planner.
 - Whether a blocked execution problem can be resolved within the approved spec, and which task-scope adjustments to recommend; the Planner owns task-plan edits.
 - Whether an artifact is consistent with the approved specs and accepted ADRs, which artifacts must change, and, in completion mode, which side is authoritative.
