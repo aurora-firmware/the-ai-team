@@ -32,7 +32,7 @@ Read `.ai-team.toml` at the repository root for the value before the first use o
 Never assume a value: no default applies, and a branch or folder that happens to exist is not a value.
 When the key is missing or empty:
 
-- **In the main session:** ask the product owner for the value, then record the answer with `ai-team init --no-interactive --project-dir <value>`, `--integration-branch <value>` or `--release-branch <value>`, so it is not asked again.
+- **In the main session:** ask the product owner for the value, then record the answer under its key in `.ai-team.toml`, so it is not asked again.
 - **As a subagent:** stop before the step that needs the value and return `Result: BLOCKED` with `Next Owner: Product Owner`, naming the missing key. The caller asks the product owner.
 
 ## Procedure

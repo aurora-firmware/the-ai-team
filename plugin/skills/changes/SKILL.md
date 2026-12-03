@@ -1,7 +1,6 @@
 ---
 name: changes
 description: List the ai-team items this session changed. Run only when the product owner types /ai-team:changes.
-disable-model-invocation: true
 ---
 
 # ai-team changes
