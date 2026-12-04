@@ -13,8 +13,6 @@ import tomli_w
 import typer
 
 from ai_team.core.config import (
-    DEFAULT_INTEGRATION_BRANCH,
-    DEFAULT_RELEASE_BRANCH,
     is_valid_branch_name,
     is_valid_project_dir,
     marker_integration_branch,
@@ -24,7 +22,7 @@ from ai_team.core.config import (
     render_placeholders,
 )
 from ai_team.core.tool_paths import EXPORT_IGNORED_NAMES, EXPORT_PATHS
-from ai_team.core.tracker import DEFAULT_TRACKER_DIR, resolve_tracker_dir
+from ai_team.core.tracker import resolve_tracker_dir
 
 NAME = "init"
 app = typer.Typer(
@@ -34,6 +32,9 @@ app = typer.Typer(
 )
 
 _SUGGESTED_PROJECT_DIR = "ai-team"
+_SUGGESTED_INTEGRATION_BRANCH = "dev-agent"
+_SUGGESTED_RELEASE_BRANCH = "main"
+_SUGGESTED_TRACKER_DIR = ".ai-team/tracker"
 
 _ROOT_GUIDANCE_FILES = ["AGENTS.md"]
 
@@ -71,8 +72,8 @@ def _tracker_ignore_rule(tracker_dir: str) -> str | None:
     configured = Path(tracker_dir).expanduser()
     if configured.is_absolute():
         return None
-    if tracker_dir == DEFAULT_TRACKER_DIR:
-        return f"/{Path(DEFAULT_TRACKER_DIR).parts[0]}/"
+    if tracker_dir == _SUGGESTED_TRACKER_DIR:
+        return f"/{Path(_SUGGESTED_TRACKER_DIR).parts[0]}/"
     return f"/{configured.as_posix().strip('/')}/"
 
 
@@ -106,13 +107,13 @@ def _upgraded_marker(
             "git",
             "integration_branch",
             integration_branch,
-            marker_integration_branch(existing) or DEFAULT_INTEGRATION_BRANCH,
+            marker_integration_branch(existing) or _SUGGESTED_INTEGRATION_BRANCH,
         ),
         (
             "git",
             "release_branch",
             release_branch,
-            marker_release_branch(existing) or DEFAULT_RELEASE_BRANCH,
+            marker_release_branch(existing) or _SUGGESTED_RELEASE_BRANCH,
         ),
     ]
     if is_skills_updated:
@@ -359,7 +360,7 @@ def _ensure_tracker(target_root: Path, tracker_dir: str, dry_run: bool) -> None:
     The real run reports ``CREATED`` and ``UPDATED`` for the same cases its dry
     run reports ``WOULD CREATE`` and ``WOULD UPDATE``.
     """
-    tracker = resolve_tracker_dir(target_root)
+    tracker = resolve_tracker_dir(target_root, tracker_dir)
     ignore_rule = _tracker_ignore_rule(tracker_dir)
     gitignore = target_root / ".gitignore"
     existing = (
@@ -562,12 +563,12 @@ def init_command(
     integration_branch = (
         integration_branch
         or marker_integration_branch(existing_marker)
-        or DEFAULT_INTEGRATION_BRANCH
+        or _SUGGESTED_INTEGRATION_BRANCH
     )
     release_branch = (
         release_branch
         or marker_release_branch(existing_marker)
-        or DEFAULT_RELEASE_BRANCH
+        or _SUGGESTED_RELEASE_BRANCH
     )
     if not is_valid_project_dir(project_dir):
         typer.echo(
@@ -587,7 +588,9 @@ def init_command(
         "integration_branch": integration_branch,
         "release_branch": release_branch,
     }
-    tracker_dir = existing_marker.get("tracker", {}).get("dir") or DEFAULT_TRACKER_DIR
+    tracker_dir = (
+        existing_marker.get("tracker", {}).get("dir") or _SUGGESTED_TRACKER_DIR
+    )
 
     sources = resources.files("ai_team.init") / "sources"
     with resources.as_file(sources) as sources_path:

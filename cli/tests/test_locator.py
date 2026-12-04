@@ -117,7 +117,7 @@ def test_missing_project_folder_raises_without_using_a_parent_marker_ac_3(tmp_pa
     (child / "docs" / "ai-team").rmdir()
 
     with pytest.raises(ProjectFolderMissing) as exc_info:
-        find_project_root(child)
+        find_project_root(child).project_dir
 
     assert "docs/ai-team" in str(exc_info.value)
     assert "/ai-team:setup" in str(exc_info.value)

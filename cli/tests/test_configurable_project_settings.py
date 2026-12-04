@@ -365,10 +365,10 @@ def test_check_layout_rejects_parent_escape_in_project_dir(tmp_path):
     assert contract.project_dir is None
 
 
-def test_is_valid_tracker_dir_accepts_only_a_non_empty_string():
+def test_is_valid_tracker_dir_accepts_only_a_string_with_text():
     assert is_valid_tracker_dir(".ai-team/tracker")
     assert is_valid_tracker_dir("/var/tracker")
-    assert is_valid_tracker_dir("   ")
+    assert not is_valid_tracker_dir("   ")
     assert not is_valid_tracker_dir("")
     assert not is_valid_tracker_dir(None)
     assert not is_valid_tracker_dir(3)

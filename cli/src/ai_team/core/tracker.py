@@ -6,8 +6,8 @@ folder per repository. Lifecycle state is the frontmatter ``status`` field;
 no folder or filename encodes it.
 
 Provides:
-  - ``resolve_tracker_dir(repo)`` — the tracker folder configured by
-    ``[tracker] dir`` in ``.ai-team.toml`` (default ``.ai-team/tracker``).
+  - ``resolve_tracker_dir(repo, value)`` — the tracker folder ``[tracker] dir``
+    names, or ``SettingMissing`` when the value is missing or invalid.
     Relative paths resolve against the project's folder in the repository's
     main working tree so that every git worktree shares one tracker.
   - ``TASK_STATUSES``, ``BUG_STATUSES``, ``CHANGE_REQUEST_STATUSES`` — the
@@ -15,16 +15,20 @@ Provides:
   - ``iter_items(folder)`` / ``find_item(folder, item_id)`` — enumerate and
     look up work-item files.
 
-This module has no Typer dependency and does not import the locator.
+This module has no Typer dependency and does not import the locator; it uses
+``core.config`` for the setting error.
 """
 
 from __future__ import annotations
 
 import subprocess
-import tomllib
 from pathlib import Path
 
-DEFAULT_TRACKER_DIR = ".ai-team/tracker"
+from ai_team.core.config import (
+    TRACKER_DIR_SETTING,
+    SettingMissing,
+    is_valid_tracker_dir,
+)
 
 TASK_STATUSES = (
     "planned",
@@ -36,22 +40,6 @@ TASK_STATUSES = (
 )
 BUG_STATUSES = ("open", "in-progress", "blocked", "resolved")
 CHANGE_REQUEST_STATUSES = ("pending", "approved", "rejected")
-
-
-def _toml_tracker_dir(repo: Path) -> str | None:
-    """Return the ``[tracker] dir`` value from ``repo/.ai-team.toml``, if any."""
-    toml_path = repo / ".ai-team.toml"
-    if not toml_path.is_file():
-        return None
-    try:
-        with toml_path.open("rb") as fh:
-            data = tomllib.load(fh)
-    except OSError, tomllib.TOMLDecodeError:
-        return None
-    value = data.get("tracker", {}).get("dir")
-    if isinstance(value, str) and value.strip():
-        return value.strip()
-    return None
 
 
 def _git(repo: Path, *args: str) -> str | None:
@@ -92,17 +80,23 @@ def _project_offset(repo: Path) -> Path:
     return Path(prefix.strip()) if prefix else Path()
 
 
-def resolve_tracker_dir(repo: Path) -> Path:
+def resolve_tracker_dir(repo: Path, value: object) -> Path:
     """Return the absolute tracker folder for the project rooted at *repo*.
 
-    *repo* is the folder holding ``.ai-team.toml``. Absolute and ``~`` paths
+    *repo* is the folder holding ``.ai-team.toml`` and *value* its
+    ``[tracker] dir``; there is no default, so a missing or invalid value
+    raises ``SettingMissing``. Absolute and ``~`` paths
     are used as given. Relative paths resolve against the same folder in the
     repository's main working tree, so a Developer in a linked worktree and a
     loop in the main checkout read and write the same tracker, and a project
     that lives in a subfolder of its git repository keeps its tracker beside
     its ``.ai-team.toml``.
     """
-    configured = Path(_toml_tracker_dir(repo) or DEFAULT_TRACKER_DIR).expanduser()
+    if not is_valid_tracker_dir(value):
+        raise SettingMissing(
+            TRACKER_DIR_SETTING, is_invalid=value is not None and value != ""
+        )
+    configured = Path(value.strip()).expanduser()
     if configured.is_absolute():
         return configured
     return main_worktree(repo) / _project_offset(repo) / configured
