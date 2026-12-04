@@ -8,6 +8,7 @@ from typer.testing import CliRunner
 
 from ai_team.cli import app
 from ai_team.core.models import parse_spec
+from tests.project_fixtures import make_project
 from tests.spec_fixtures import EXPORT_REQUIREMENT, SPEC_SECTIONS, feature_spec_body
 
 
@@ -18,8 +19,7 @@ def _write_spec(
     status: str = "approved",
     spec_id: str = "S-001",
 ) -> Path:
-    path = root / "ai-team/specs" / f"{spec_id}-export.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path = make_project(root) / "specs" / f"{spec_id}-export.md"
     path.write_text(
         f"---\nid: {spec_id}\ntitle: Export\nversion: '0.1'\nstatus: {status}\n"
         f"created: 2026-10-25\nauthor: planner\n---\n\n{body}\n"
@@ -37,7 +37,7 @@ def _validate(monkeypatch, root: Path) -> tuple[int, list[dict[str, str]]]:
 
 
 def test_cli_generates_feature_spec_and_system_overview(monkeypatch, tmp_path):
-    (tmp_path / "ai-team/specs").mkdir(parents=True)
+    make_project(tmp_path)
     monkeypatch.chdir(tmp_path)
     runner = CliRunner()
     feature = runner.invoke(app, ["spec", "new", "Export", "--json"])

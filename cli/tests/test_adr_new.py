@@ -7,10 +7,7 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from ai_team.core.models import parse_adr
-
-
-def _mkdir(path: Path) -> None:
-    path.mkdir(parents=True, exist_ok=True)
+from tests.project_fixtures import make_project
 
 
 def test_adr_new_creates_decision_with_defaults_and_prints_absolute_path(
@@ -19,7 +16,7 @@ def test_adr_new_creates_decision_with_defaults_and_prints_absolute_path(
     """`ai-team adr new` creates one decision file and echoes its absolute path."""
     from ai_team.cli import app
 
-    _mkdir(tmp_path / "ai-team" / "decisions")
+    make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(app, ["adr", "new", "Use event bus"])
@@ -44,7 +41,7 @@ def test_adr_new_supports_custom_flags_and_json_output(monkeypatch, tmp_path):
     """`adr new --json` emits id/path and writes frontmatter from supplied flags."""
     from ai_team.cli import app
 
-    _mkdir(tmp_path / "ai-team" / "decisions")
+    make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(
@@ -83,7 +80,7 @@ def test_adr_new_refuses_to_overwrite_when_allocated_path_exists(monkeypatch, tm
     from ai_team.cli import app
 
     decisions = tmp_path / "ai-team" / "decisions"
-    _mkdir(decisions)
+    make_project(tmp_path)
 
     existing = decisions / "ADR-001-use-event-bus.md"
     existing.write_text("existing bytes\n", encoding="utf-8")
@@ -101,7 +98,7 @@ def test_adr_new_fills_the_heading_with_id_and_title(monkeypatch, tmp_path):
     """`adr new` replaces the template heading placeholder with the ADR id and title."""
     from ai_team.cli import app
 
-    _mkdir(tmp_path / "ai-team" / "decisions")
+    make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(app, ["adr", "new", "Use event bus"])

@@ -7,11 +7,12 @@ from typer.testing import CliRunner
 
 from ai_team.commands._shared import OVERVIEW_HINT, hint_missing_overview
 from ai_team.core.locator import find_project_root
+from tests.project_fixtures import make_project
 
 
 @pytest.fixture
 def project(monkeypatch, tmp_path):
-    (tmp_path / "ai-team" / "specs").mkdir(parents=True)
+    make_project(tmp_path)
     monkeypatch.chdir(tmp_path)
     return tmp_path
 
@@ -107,8 +108,6 @@ def test_report_prints_no_hint_when_s_000_exists(project):
 
 def test_hint_is_printed_even_when_config_file_is_present(project):
     from ai_team.cli import app
-
-    (project / ".ai-team.toml").write_text("", encoding="utf-8")
 
     result = CliRunner().invoke(app, ["validate", "--json"])
 
@@ -213,8 +212,6 @@ def test_spec_new_prints_no_hint_when_s_000_exists(project):
 def test_adr_new_prints_hint_to_stderr_and_stdout_is_only_the_path(project):
     from ai_team.cli import app
 
-    (project / "ai-team" / "decisions").mkdir()
-
     result = CliRunner().invoke(app, ["adr", "new", "Use queues"])
 
     assert result.exit_code == 0
@@ -226,7 +223,6 @@ def test_adr_new_prints_hint_to_stderr_and_stdout_is_only_the_path(project):
 def test_adr_new_prints_no_hint_when_s_000_exists(project):
     from ai_team.cli import app
 
-    (project / "ai-team" / "decisions").mkdir()
     _add_overview(project)
 
     result = CliRunner().invoke(app, ["adr", "new", "Use queues"])

@@ -6,11 +6,13 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from tests.project_fixtures import make_project
+
 
 @pytest.fixture(autouse=True)
 def _project_dir(tmp_path):
     """The locator needs the project directory; work items live in the tracker."""
-    (tmp_path / "ai-team").mkdir(exist_ok=True)
+    make_project(tmp_path)
 
 
 TASK_TEMPLATE = """\
@@ -74,7 +76,7 @@ def test_report_writes_default_dated_file_and_creates_reports_dir(
     """`ai-team report` writes to ai-team/docs/reports/progress-report-YYYY-MM-DD.md."""
     from ai_team.cli import app
 
-    (tmp_path / "ai-team").mkdir(exist_ok=True)
+    make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(app, ["report"])

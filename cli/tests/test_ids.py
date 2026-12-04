@@ -18,14 +18,13 @@ from ai_team.core.ids import (
     overview_exists,
 )
 from ai_team.core.locator import ProjectRoot
+from tests.project_fixtures import make_project
 
 
 def make_project_root(tmp_path: Path) -> ProjectRoot:
     """Create the minimal artifact tree and return a matching ProjectRoot."""
-    project_dir = tmp_path / "ai-team"
-    (project_dir / "specs" / "archive").mkdir(parents=True)
-    (project_dir / "decisions").mkdir(parents=True)
-    (project_dir / "docs").mkdir(parents=True)
+    project_dir = make_project(tmp_path)
+    (project_dir / "specs" / "archive").mkdir()
     root = ProjectRoot._from_repo_and_project_dir_name(tmp_path, "ai-team")
     root.tasks.mkdir(parents=True)
     root.bugs.mkdir(parents=True)
