@@ -30,6 +30,15 @@ It is the one judge of a valid value: with a `.ai-team.toml`, it names each of t
 With no `.ai-team.toml`, it reports only the missing file and names no key: then all four keys need an answer.
 Do not judge a value yourself.
 
+When it reports `.ai-team.toml` as invalid, the file exists but does not parse, and no key can be read from it. Repair it with the product owner before Step 3:
+
+1. Show the finding (the parser's reason names the line and column) and the lines of the file around that place.
+2. Ask the product owner how those lines should read. Do not guess a correction, and never rewrite or replace the file.
+3. Show the edit that applies their answer as a diff, and make it with the Edit tool only on a yes, changing no other line.
+4. Run `ai-team check-layout` again. While it still reports the file invalid, go back to 1. When the product owner gives no correction or says no, write nothing at all and go to Step 7.
+
+Once the file parses, the findings name the keys that need an answer, as above.
+
 | Key | Constraint to state when asking |
 |---|---|
 | `[project] dir` | A relative path inside the repository, any depth, no `..`. Holds the specs, ADRs and ai-team docs |
@@ -89,4 +98,5 @@ Run `ai-team check-layout` once more. Report:
 
 - Only the keys that were missing, empty or invalid were asked about, and only the product owner's values were recorded.
 - No file was replaced without a yes, and no identical file was asked about.
+- A `.ai-team.toml` that did not parse was changed only by the edit the product owner gave and agreed to.
 - No file was written that the steps do not name, other than the Step 4 scratch files, which are deleted.
