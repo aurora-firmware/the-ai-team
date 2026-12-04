@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib.resources as resources
 import shutil
 import subprocess
 from pathlib import Path
@@ -12,6 +11,8 @@ from typer.testing import CliRunner
 
 from ai_team.cli import app
 from ai_team.core.layout import (
+    SKELETON_FOLDERS,
+    STARTER_GUIDANCE_PLACEHOLDERS,
     LayoutContract,
     LayoutFinding,
     check_layout,
@@ -20,7 +21,6 @@ from ai_team.core.layout import (
     check_level_3,
     resolve_layout,
 )
-from ai_team.core.tool_paths import EXPORT_PATHS
 from tests.project_fixtures import make_project
 
 
@@ -42,20 +42,6 @@ def _write_marker(
         + f'\n[init]\n{tools_line}framework_version = "0.1.0"\n',
         encoding="utf-8",
     )
-
-
-def _create_current_scaffold(repo: Path) -> None:
-    scaffold_root = resources.files("ai_team.init").joinpath("sources")
-    exports = [("project", "ai-team")]
-    exports.extend((subfolder, destination) for subfolder, destination in EXPORT_PATHS)
-    for source_name, destination_name in exports:
-        source = scaffold_root.joinpath(source_name)
-        for entry in source.rglob("*"):
-            if entry.is_dir():
-                (repo / destination_name / entry.relative_to(source)).mkdir(
-                    parents=True, exist_ok=True
-                )
-        (repo / destination_name).mkdir(parents=True, exist_ok=True)
 
 
 def _snapshot(repo: Path) -> list[tuple[str, bool, bytes | None]]:
@@ -266,11 +252,10 @@ def test_a_missing_tracker_dir_stops_the_tracker_checks_only_ac_3(
     assert any(f.level == 3 and f.path == "AGENTS.md" for f in findings)
 
 
-def test_check_layout_passes_with_the_four_keys_and_the_skeleton_ac_4(
+def test_check_layout_passes_with_the_four_keys_and_the_skeleton_ac_3(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _write_marker(tmp_path)
-    _create_current_scaffold(tmp_path)
     _write(tmp_path / "AGENTS.md", _VALID_GUIDANCE)
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("AI_TEAM_ROOT", raising=False)
@@ -319,43 +304,31 @@ def test_check_layout_checks_the_nearest_marker_above_a_nested_directory_ac_5(
     assert _repository_root(nested) == tmp_path.resolve()
 
 
-def test_level_1_reports_every_missing_current_scaffold_directory_and_allows_extra(
+def test_level_1_reports_each_missing_skeleton_folder_and_allows_extra_ac_1(
     tmp_path: Path,
 ) -> None:
     _write_marker(tmp_path)
-    _create_current_scaffold(tmp_path)
     shutil.rmtree(tmp_path / "ai-team" / "specs")
-    shutil.rmtree(tmp_path / ".claude" / "agents")
+    shutil.rmtree(tmp_path / "ai-team" / "docs")
     (tmp_path / "ai-team" / "extra").mkdir()
     contract, resolution_findings = resolve_layout(tmp_path)
 
     findings = check_level_1(contract)
 
     assert resolution_findings == []
+    assert SKELETON_FOLDERS == ("specs", "decisions", "docs")
     assert {finding.path for finding in findings} == {
         "ai-team/specs",
-        ".claude/agents",
+        "ai-team/docs",
     }
     assert all(finding.level == 1 for finding in findings)
-    assert all(finding.problem and finding.suggested_fix for finding in findings)
-
-
-def test_level_1_reports_missing_claude_skills(tmp_path: Path) -> None:
-    _write_marker(tmp_path)
-    _create_current_scaffold(tmp_path)
-    shutil.rmtree(tmp_path / ".claude" / "skills")
-    contract, _ = resolve_layout(tmp_path)
-
-    findings = check_level_1(contract)
-
-    assert ".claude/skills" in {finding.path for finding in findings}
+    assert all("/ai-team:setup" in finding.suggested_fix for finding in findings)
 
 
 def test_level_1_reports_no_finding_for_coding_guidelines_outside_the_project_directory(
     tmp_path: Path,
 ) -> None:
     _write_marker(tmp_path)
-    _create_current_scaffold(tmp_path)
     contract, _ = resolve_layout(tmp_path)
     without_file = check_level_1(contract)
     guidelines = tmp_path / "docs" / "development" / "coding_guidelines.md"
@@ -368,43 +341,10 @@ def test_level_1_reports_no_finding_for_coding_guidelines_outside_the_project_di
     assert with_file == []
 
 
-def test_level_1_does_not_require_bare_tool_roots(tmp_path: Path) -> None:
-    _write_marker(tmp_path)
-    _create_current_scaffold(tmp_path)
-    contract, _ = resolve_layout(tmp_path)
-
-    assert check_level_1(contract) == []
-    assert not (tmp_path / ".claude" / "settings.json").exists()
-
-
-@pytest.mark.parametrize(
-    "init_table",
-    [
-        "",
-        '[init]\ntools = "claude"\n',
-        '[init]\ntools = ["bogus", 3]\n',
-        "[init]\ntools = []\n",
-    ],
-)
-def test_level_1_expects_claude_folders_whatever_init_tools_holds(
-    tmp_path: Path, init_table: str
-) -> None:
-    make_project(tmp_path)
-    marker = tmp_path / ".ai-team.toml"
-    marker.write_text(marker.read_text(encoding="utf-8") + init_table, encoding="utf-8")
-    contract, resolution_findings = resolve_layout(tmp_path)
-
-    findings = check_level_1(contract)
-
-    assert not [f for f in resolution_findings if "tools" in f.problem]
-    assert {".claude/agents", ".claude/skills"} <= {f.path for f in findings}
-
-
-def test_marker_listing_codex_reports_nothing_about_codex_folders_or_claude_md(
+def test_marker_listing_codex_reports_nothing_about_codex_folders_or_claude_md_ac_2(
     tmp_path: Path,
 ) -> None:
     _write_marker(tmp_path, leftover_tools=("claude", "codex"))
-    _create_current_scaffold(tmp_path)
     _write(tmp_path / "AGENTS.md", _VALID_GUIDANCE)
     legacy_skill = tmp_path / ".codex" / "skills" / "tdd"
     legacy_skill.mkdir(parents=True)
@@ -412,6 +352,8 @@ def test_marker_listing_codex_reports_nothing_about_codex_folders_or_claude_md(
     findings = check_layout(tmp_path)
 
     reported = " ".join(f"{f.path} {f.problem}" for f in findings)
+    assert not (tmp_path / ".claude").exists()
+    assert ".claude" not in reported
     assert ".codex" not in reported
     assert ".agents" not in reported
     assert "CLAUDE.md" not in reported
@@ -538,7 +480,6 @@ def test_level_2_reports_invalid_status_values_with_actionable_fix(
 
 def test_level_1_does_not_report_legacy_work_item_folders(tmp_path: Path) -> None:
     _write_marker(tmp_path)
-    _create_current_scaffold(tmp_path)
     _write(tmp_path / "ai-team" / "tasks" / "pending" / "T-001-old.md", "legacy")
     (tmp_path / "ai-team" / "bugs" / "open").mkdir(parents=True)
     contract, _ = resolve_layout(tmp_path)
@@ -552,7 +493,6 @@ def test_level_1_reports_tracker_inside_repository_that_git_does_not_ignore(
     import subprocess
 
     _write_marker(tmp_path)
-    _create_current_scaffold(tmp_path)
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     contract, _ = resolve_layout(tmp_path)
 
@@ -676,12 +616,18 @@ def test_level_3_requires_agents_md_even_when_init_tools_is_missing(
     assert findings[0].suggested_fix
 
 
-def test_level_3_reports_each_missing_or_placeholder_contract_section(
+def _placeholder_guidance() -> str:
+    return "# Guidance\n\n" + "".join(
+        f"## {heading}\n\n" + "\n".join(sorted(lines)) + "\n\n"
+        for heading, lines in STARTER_GUIDANCE_PLACEHOLDERS.items()
+    )
+
+
+def test_level_3_reports_each_placeholder_contract_section_ac_4(
     tmp_path: Path,
 ) -> None:
     _write_marker(tmp_path)
-    starter = resources.files("ai_team.init").joinpath("sources", "root", "AGENTS.md")
-    _write(tmp_path / "AGENTS.md", starter.read_text(encoding="utf-8"))
+    _write(tmp_path / "AGENTS.md", _placeholder_guidance())
     contract, _ = resolve_layout(tmp_path)
 
     findings = check_level_3(contract)
@@ -698,6 +644,55 @@ def test_level_3_reports_each_missing_or_placeholder_contract_section(
         assert heading in combined
     assert all(finding.level == 3 for finding in findings)
     assert all("placeholder" in finding.problem.lower() for finding in findings)
+
+
+def test_level_3_placeholder_sets_hold_the_starter_content_lines_ac_4() -> None:
+    assert list(STARTER_GUIDANCE_PLACEHOLDERS) == [
+        "Build and Install",
+        "Test",
+        "Run",
+        "Lint and Format",
+        "Key Conventions",
+    ]
+    assert (
+        "# Replace with the command agents should run to execute the test suite."
+        in STARTER_GUIDANCE_PLACEHOLDERS["Test"]
+    )
+    assert all(
+        isinstance(lines, frozenset) and lines
+        for lines in STARTER_GUIDANCE_PLACEHOLDERS.values()
+    )
+
+
+def test_level_3_accepts_a_section_with_one_line_beyond_the_placeholder_ac_4(
+    tmp_path: Path,
+) -> None:
+    _write_marker(tmp_path)
+    guidance = _placeholder_guidance().replace(
+        "## Test\n\n", "## Test\n\nuv run pytest\n"
+    )
+    _write(tmp_path / "AGENTS.md", guidance)
+    contract, _ = resolve_layout(tmp_path)
+
+    findings = check_level_3(contract)
+
+    assert not any("'Test'" in finding.problem for finding in findings)
+    assert len(findings) == 4
+
+
+def test_level_3_reports_an_empty_section_as_placeholder_ac_4(
+    tmp_path: Path,
+) -> None:
+    _write_marker(tmp_path)
+    guidance = _VALID_GUIDANCE.replace("Run `uv run pytest` from `cli/`.\n", "")
+    _write(tmp_path / "AGENTS.md", guidance)
+    contract, _ = resolve_layout(tmp_path)
+
+    findings = check_level_3(contract)
+
+    assert len(findings) == 1
+    assert "'Test'" in findings[0].problem
+    assert "placeholder" in findings[0].problem.lower()
 
 
 def test_level_3_reports_missing_section_without_executing_guidance_commands(
@@ -762,46 +757,3 @@ def test_check_layout_returns_ordered_findings_without_modifying_repository(
         for finding in findings
     )
     assert _snapshot(tmp_path) == before
-
-
-def test_level_1_reports_nothing_for_a_freshly_initialised_project(
-    tmp_path: Path,
-) -> None:
-    from typer.testing import CliRunner
-
-    from ai_team.cli import app
-
-    result = CliRunner().invoke(app, ["init", str(tmp_path), "--no-interactive"])
-    contract, _ = resolve_layout(tmp_path)
-
-    assert result.exit_code == 0
-    assert check_level_1(contract) == []
-
-
-def test_level_1_suggests_update_skills_for_a_missing_tool_directory(
-    tmp_path: Path,
-) -> None:
-    _write_marker(tmp_path)
-    _create_current_scaffold(tmp_path)
-    shutil.rmtree(tmp_path / ".claude" / "agents")
-    contract, _ = resolve_layout(tmp_path)
-
-    findings = check_level_1(contract)
-
-    fixes = {finding.path: finding.suggested_fix for finding in findings}
-    assert "ai-team init --update-skills" in fixes[".claude/agents"]
-
-
-def test_level_1_suggests_plain_init_for_a_missing_project_directory(
-    tmp_path: Path,
-) -> None:
-    _write_marker(tmp_path)
-    _create_current_scaffold(tmp_path)
-    shutil.rmtree(tmp_path / "ai-team" / "specs")
-    contract, _ = resolve_layout(tmp_path)
-
-    findings = check_level_1(contract)
-
-    fixes = {finding.path: finding.suggested_fix for finding in findings}
-    assert "--update-skills" not in fixes["ai-team/specs"]
-    assert "ai-team init" in fixes["ai-team/specs"]
