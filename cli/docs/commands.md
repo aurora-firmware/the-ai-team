@@ -22,7 +22,6 @@ $ ai-team [OPTIONS] COMMAND [ARGS]...
 * `bug`: Create and manage bug artifacts.
 * `change-request`: Create and manage change-request artifacts.
 * `check-layout`: Check the repository layout and report...
-* `init`: Scaffold an AI-team repository.
 * `list`: List tasks, bugs, specs, ADRs, and change...
 * `log`: Append a dated entry to a task or bug file.
 * `next`: Pick the next work item a loop works on.
@@ -283,33 +282,6 @@ $ ai-team check-layout [OPTIONS] COMMAND [ARGS]...
 
 **Options**:
 
-* `--help`: Show this message and exit.
-
-## `ai-team init`
-
-Scaffold an AI-team repository.
-
-**Usage**:
-
-```console
-$ ai-team init [OPTIONS] [PATH] COMMAND [ARGS]...
-```
-
-**Arguments**:
-
-* `[PATH]`: [default: .]
-
-**Options**:
-
-* `--force`
-* `--dry-run`
-* `--no-interactive`
-* `--create-root-guidance`
-* `--update-docs`: On an upgrade, update the ai-team docs without asking.
-* `--update-skills`: On an upgrade, update the agents and skills without asking.
-* `--project-dir TEXT`: Artifact folder, at any depth (default: the configured one, else &#x27;ai-team&#x27;).
-* `--integration-branch TEXT`: Branch work integrates into (default: the configured one, else &#x27;dev-agent&#x27;).
-* `--release-branch TEXT`: Branch the integration branch merges into after Gate 5 sign-off (default: the configured one, else &#x27;main&#x27;).
 * `--help`: Show this message and exit.
 
 ## `ai-team list`
