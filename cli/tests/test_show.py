@@ -232,5 +232,5 @@ def test_show_no_match_prints_not_found_with_searched_roots_and_exits_non_zero(
     assert str(tmp_path / ".ai-team" / "tracker" / "tasks") in stderr
     assert str(tmp_path / ".ai-team" / "tracker" / "bugs") in stderr
     assert str(tmp_path / ".ai-team" / "tracker" / "change-requests") in stderr
-    assert str(tmp_path / "ai-team" / "specs") in stderr
-    assert str(tmp_path / "ai-team" / "decisions") in stderr
+    assert str(tmp_path / "ai-team" / "specs") not in stderr
+    assert str(tmp_path / "ai-team" / "decisions") not in stderr

@@ -22,9 +22,17 @@ OVERVIEW_HINT = (
 )
 
 
-def project_root() -> ProjectRoot:
-    """Locate the project from the cwd."""
-    return find_project_root(Path.cwd())
+def project_root(*needs: str) -> ProjectRoot:
+    """Locate the project from the cwd and resolve the declared groups.
+
+    Each name in *needs* is a ``ProjectRoot`` group (``project_dir``, ``tracker``,
+    ``integration_branch``, ``release_branch``). Touching it here makes a missing
+    key fail the command before it reads, prints or writes anything (S-011 REQ-021).
+    """
+    root = find_project_root(Path.cwd())
+    for name in needs:
+        getattr(root, name)
+    return root
 
 
 def _json_value(value: object) -> object:

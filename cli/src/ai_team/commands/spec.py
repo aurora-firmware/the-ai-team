@@ -11,10 +11,13 @@ from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
 from slugify import slugify
 
-from ai_team.commands._shared import artifact_object_from_file, hint_missing_overview
+from ai_team.commands._shared import (
+    artifact_object_from_file,
+    hint_missing_overview,
+    project_root,
+)
 from ai_team.core.fs import ArtifactExists
 from ai_team.core.ids import OVERVIEW_ID, next_spec_id, overview_exists
-from ai_team.core.locator import find_project_root
 from ai_team.core.lock import LockTimeout, create_artifact_with_lock
 from ai_team.core.models import Spec
 from ai_team.core.templates import load_template
@@ -81,7 +84,7 @@ def new_spec(
             raise typer.Exit(code=2)
         title = DEFAULT_OVERVIEW_TITLE if overview else BOOTSTRAP_TITLE
     spec_title = title
-    root = find_project_root(Path.cwd())
+    root = project_root("project_dir")
     if not overview:
         hint_missing_overview(root)
 

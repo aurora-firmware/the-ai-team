@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 from datetime import date
-from pathlib import Path
 from typing import Literal
 
 import typer
 from slugify import slugify
 
-from ai_team.commands._shared import artifact_object_from_file, hint_missing_overview
+from ai_team.commands._shared import (
+    artifact_object_from_file,
+    hint_missing_overview,
+    project_root,
+)
 from ai_team.core.fs import ArtifactExists, write_artifact
 from ai_team.core.ids import next_adr_id
-from ai_team.core.locator import find_project_root
 from ai_team.core.models import Adr
 from ai_team.core.templates import load_template
 from ai_team.render import print_json
@@ -51,7 +53,7 @@ def new_adr(
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """Create a new ADR artifact from the bundled template."""
-    root = find_project_root(Path.cwd())
+    root = project_root("project_dir")
     hint_missing_overview(root)
     adr_id = next_adr_id(root)
     slug = slugify(title)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -34,13 +35,32 @@ app = typer.Typer(
 Kind = Literal["task", "bug", "change-request", "spec", "adr"]
 
 
-def _search_roots(root: ProjectRoot) -> list[tuple[Kind, Path]]:
+_FOLDER_KEYS = {"S-": ("project_dir",), "ADR-": ("project_dir",)}
+_FOLDER_KEYS |= {prefix: ("tracker",) for prefix in ("T-", "B-", "CR-")}
+
+
+def _needed_groups(identifier: str) -> tuple[str, ...]:
+    """Return the groups to resolve for *identifier*: both unless it is a whole ID."""
+    for prefix, groups in _FOLDER_KEYS.items():
+        if re.fullmatch(rf"{prefix}\d+", identifier, re.IGNORECASE):
+            return groups
+    return ("project_dir", "tracker")
+
+
+def _search_roots(
+    root: ProjectRoot, groups: tuple[str, ...]
+) -> list[tuple[Kind, Path]]:
+    candidates: list[tuple[Kind, str, str]] = [
+        ("task", "tracker", "tasks"),
+        ("bug", "tracker", "bugs"),
+        ("change-request", "tracker", "change_requests"),
+        ("spec", "project_dir", "specs"),
+        ("adr", "project_dir", "decisions"),
+    ]
     return [
-        ("task", root.tasks),
-        ("bug", root.bugs),
-        ("change-request", root.change_requests),
-        ("spec", root.specs),
-        ("adr", root.decisions),
+        (kind, getattr(root, attribute))
+        for kind, group, attribute in candidates
+        if group in groups
     ]
 
 
@@ -82,8 +102,9 @@ def default(
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """Show an artifact file by ID or slug fragment."""
-    root = project_root()
-    search_roots = _search_roots(root)
+    groups = _needed_groups(identifier)
+    root = project_root(*groups)
+    search_roots = _search_roots(root, groups)
     matches = _resolve_matches(identifier, search_roots)
     if not matches:
         searched = ", ".join(str(folder) for _, folder in search_roots)

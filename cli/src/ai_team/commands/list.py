@@ -100,7 +100,7 @@ def tasks(
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """List tasks from the tracker."""
-    root = project_root()
+    root = project_root("tracker")
     aliases = None if spec is None else spec_reference_aliases(root, spec)
     plan_aliases = None if plan is None else spec_reference_aliases(root, plan)
     objects = [
@@ -123,7 +123,7 @@ def bugs(
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """List bugs from the tracker."""
-    objects = _collect_by_status(project_root().bugs, state, parse_bug)
+    objects = _collect_by_status(project_root("tracker").bugs, state, parse_bug)
     _emit("Bugs", ["ID", "Title", "Status", "Severity"], objects, as_json)
 
 
@@ -133,7 +133,9 @@ def specs(
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """List specs from the project specs folder."""
-    objects = _collect_markdown_files(project_root().specs, state, parse_spec)
+    objects = _collect_markdown_files(
+        project_root("project_dir").specs, state, parse_spec
+    )
     _emit("Specs", ["ID", "Title", "Status", "Version"], objects, as_json)
 
 
@@ -143,7 +145,9 @@ def adrs(
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """List ADRs from the project decisions folder."""
-    objects = _collect_markdown_files(project_root().decisions, state, parse_adr)
+    objects = _collect_markdown_files(
+        project_root("project_dir").decisions, state, parse_adr
+    )
     _emit("ADRs", ["ID", "Title", "Status"], objects, as_json)
 
 
@@ -156,6 +160,6 @@ def change_requests(
 ) -> None:
     """List change requests from the tracker."""
     objects = _collect_by_status(
-        project_root().change_requests, state, parse_change_request
+        project_root("tracker").change_requests, state, parse_change_request
     )
     _emit("Change Requests", ["ID", "Title", "Status"], objects, as_json)
