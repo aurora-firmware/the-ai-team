@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from tests.project_fixtures import make_project
+
 
 def _git(cwd: Path, *args: str) -> None:
     subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True)
@@ -24,13 +26,10 @@ def _invoke_json(*args: str) -> object:
 
 @pytest.fixture
 def repo(monkeypatch, tmp_path) -> Path:
-    from ai_team.cli import app
-
     path = tmp_path / "repo"
     path.mkdir()
-    _git(path, "init", "-q", "-b", "main")
-    result = CliRunner().invoke(app, ["init", str(path), "--no-interactive"])
-    assert result.exit_code == 0, result.output
+    _git(path, *"init -q -b main".split())
+    make_project(path)
     monkeypatch.chdir(path)
     return path
 

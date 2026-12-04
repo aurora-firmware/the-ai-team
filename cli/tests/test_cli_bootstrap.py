@@ -19,6 +19,8 @@ import types
 import pytest
 from typer.testing import CliRunner
 
+from tests.project_fixtures import make_project
+
 DEVELOPMENT_WARNING = (
     "Warning: ai-team is under development. Please report issues at "
     "https://github.com/aurora-firmware/the-ai-team/issues"
@@ -64,7 +66,7 @@ def test_every_invocation_emits_development_warning_once(
     from ai_team.cli import app
 
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "ai-team").mkdir()
+    make_project(tmp_path)
 
     result = CliRunner().invoke(app, args)
 
@@ -77,7 +79,7 @@ def test_json_command_keeps_warning_out_of_stdout(monkeypatch, tmp_path):
     from ai_team.cli import app
 
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "ai-team").mkdir()
+    make_project(tmp_path)
 
     result = CliRunner().invoke(app, ["list", "tasks", "--json"])
 
