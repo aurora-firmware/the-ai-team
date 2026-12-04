@@ -25,7 +25,7 @@ ADR-003 is superseded; its surviving rule, that no skill sets `disable-model-inv
 - Installing or updating the plugin is how a project gets or updates its agents and skills; a plugin release ships the agents, skills and CLI of one version, so no version check between them is needed.
 - The CLI no longer packages, renders or exports text: `cli/src/ai_team/init/`, placeholder rendering and the export paths go, and the tests over agent and skill files read `plugin/`.
 - Agent and skill text cannot be rendered per project: it names project settings by the `using-ai-team` variables, and only the setup skill's skeleton assets hold a placeholder, which the setup skill fills.
-- Plugin agents get what Claude Code gives plugin agents: they ignore `permissionMode`, `hooks`, `mcpServers` and `initialPrompt`, and their bare skill names rely on Claude Code resolving them to the plugin's namespaced skills (S-011 Assumptions).
+- Plugin agents get what Claude Code gives plugin agents: they ignore `permissionMode`, `hooks`, `mcpServers` and `initialPrompt`. A bare skill name can resolve to another skill of that name, such as Claude Code's built-in `code-review` (found by the S-011 demonstration, T-227), so the agents preload their skills as `ai-team:<name>` and `using-ai-team` tells agents to invoke `ai-team:<name>` (S-011 Assumptions).
 - Projects set up with 1.x migrate once, in the breaking release 2.0.0; adding another agent tool later needs a new decision and a delivery route for that tool.
 
 ## Alternatives Considered
