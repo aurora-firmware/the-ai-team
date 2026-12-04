@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import importlib.resources as resources
 import re
 import subprocess
 import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass
-from importlib.resources.abc import Traversable
 from pathlib import Path
 
 from ai_team.core.config import (
@@ -17,7 +15,6 @@ from ai_team.core.config import (
     is_valid_tracker_dir,
 )
 from ai_team.core.locator import ProjectRoot
-from ai_team.core.tool_paths import EXPORT_IGNORED_NAMES, EXPORT_PATHS
 from ai_team.core.tracker import is_inside, resolve_tracker_dir
 from ai_team.core.validate import Finding as ArtifactFinding
 from ai_team.core.validate import validate_project
@@ -30,6 +27,42 @@ _GUIDANCE_HEADINGS = (
     "Lint and Format",
     "Key Conventions",
 )
+# Content lines of each section in the starter root AGENTS.md the setup skill
+# offers, as _content_lines reads them. A section holding only these is unfilled.
+STARTER_GUIDANCE_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "Build and Install": frozenset(
+        {
+            "# Replace with the command agents should run to install or build the project.",
+            "# Example: npm install / pip install -e . / cargo build",
+        }
+    ),
+    "Test": frozenset(
+        {
+            "# Replace with the command agents should run to execute the test suite.",
+            "# Example: npm test / uv run pytest / cargo test",
+        }
+    ),
+    "Run": frozenset(
+        {
+            "# Replace with the command agents should use to start the application locally.",
+            "# Example: npm start / uvicorn app:main / cargo run",
+        }
+    ),
+    "Lint and Format": frozenset(
+        {
+            "# Replace with the command agents should run to check code style.",
+            "# Example: npm run lint / uv run ruff check . / cargo clippy",
+        }
+    ),
+    "Key Conventions": frozenset(
+        {
+            "- Add project-specific coding standards, branch naming rules, or other norms",
+            "that agents must follow.",
+            "- Reference the coding guidelines (default `docs/development/coding_guidelines.md`) for detailed rules.",
+        }
+    ),
+}
+SKELETON_FOLDERS = ("specs", "decisions", "docs")
 _HEADING_PATTERN = re.compile(r"^##[ \t]+(.+?)[ \t]*#*[ \t]*$", re.MULTILINE)
 
 
@@ -57,6 +90,7 @@ class LayoutContract:
     tracker_dir_valid: bool
 
 
+_SETUP_FIX_SKELETON = "Run /ai-team:setup to create the missing project folders."
 _SETUP_FIX = "Run /ai-team:setup to write the missing settings to .ai-team.toml."
 
 _Key = tuple[str, str, Callable[[object], bool], str]
@@ -145,48 +179,10 @@ def resolve_layout(repo: Path) -> tuple[LayoutContract, list[LayoutFinding]]:
     )
 
 
-def _resource_directories(root: Traversable) -> list[Path]:
-    """Return directory paths below an importlib Traversable resource root."""
-
-    directories: list[Path] = []
-
-    def walk(node: Traversable, relative: Path) -> None:
-        for child in node.iterdir():
-            if child.is_dir() and child.name not in EXPORT_IGNORED_NAMES:
-                child_relative = relative / child.name
-                directories.append(child_relative)
-                walk(child, child_relative)
-
-    walk(root, Path())
-    return directories
-
-
 def _expected_directories(contract: LayoutContract) -> list[Path]:
-    scaffold_root = resources.files("ai_team.init").joinpath("sources")
-    expected: list[Path] = []
-    if contract.project_dir is not None:
-        expected.append(contract.project_dir)
-        expected.extend(
-            contract.project_dir / relative
-            for relative in _resource_directories(scaffold_root.joinpath("project"))
-        )
-    for scaffold_subfolder, destination in EXPORT_PATHS:
-        destination_root = contract.repo / destination
-        expected.append(destination_root)
-        expected.extend(
-            destination_root / relative
-            for relative in _resource_directories(
-                scaffold_root.joinpath(scaffold_subfolder)
-            )
-        )
-    return expected
-
-
-def _missing_directory_fix(contract: LayoutContract, path: Path) -> str:
-    """Suggest the init command that recreates a missing scaffold directory."""
-    if contract.project_dir is not None and path.is_relative_to(contract.project_dir):
-        return "Create the directory by restoring the current scaffold or rerunning 'ai-team init'."
-    return "Create the directory by restoring the current scaffold or running 'ai-team init --update-skills'."
+    if contract.project_dir is None:
+        return []
+    return [contract.project_dir / name for name in SKELETON_FOLDERS]
 
 
 def _not_completed(level: int, check: str, key: str) -> LayoutFinding:
@@ -241,7 +237,7 @@ def check_level_1(contract: LayoutContract) -> list[LayoutFinding]:
                     1,
                     display_path,
                     f"Required scaffold directory '{display_path}' is missing.",
-                    _missing_directory_fix(contract, path),
+                    _SETUP_FIX_SKELETON,
                 )
             )
     return sorted(findings, key=_sort_key)
@@ -351,14 +347,9 @@ def _content_lines(content: str) -> set[str]:
     }
 
 
-def _starter_guidance_sections(filename: str) -> dict[str, str]:
-    starter = resources.files("ai_team.init").joinpath("sources", "root", filename)
-    return _markdown_sections(starter.read_text(encoding="utf-8"))
-
-
-def _is_placeholder_section(content: str, starter_content: str) -> bool:
+def _is_placeholder_section(content: str, placeholder_lines: frozenset[str]) -> bool:
     content_lines = _content_lines(content)
-    return not content_lines or content_lines <= _content_lines(starter_content)
+    return not content_lines or content_lines <= placeholder_lines
 
 
 def check_level_3(contract: LayoutContract) -> list[LayoutFinding]:
@@ -378,7 +369,6 @@ def check_level_3(contract: LayoutContract) -> list[LayoutFinding]:
 
     try:
         content = path.read_text(encoding="utf-8")
-        starter_sections = _starter_guidance_sections(filename)
     except (OSError, UnicodeError) as exc:
         return [
             _finding(
@@ -401,7 +391,9 @@ def check_level_3(contract: LayoutContract) -> list[LayoutFinding]:
                     f"Add a '## {heading}' section containing project-specific guidance.",
                 )
             )
-        elif _is_placeholder_section(sections[heading], starter_sections[heading]):
+        elif _is_placeholder_section(
+            sections[heading], STARTER_GUIDANCE_PLACEHOLDERS[heading]
+        ):
             findings.append(
                 _finding(
                     3,
