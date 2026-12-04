@@ -12,11 +12,13 @@ from ai_team.core.config import (
     integration_branch,
     is_valid_branch_name,
     is_valid_project_dir,
+    is_valid_tracker_dir,
     release_branch,
     render_placeholders,
 )
 from ai_team.core.layout import check_level_2, resolve_layout
 from ai_team.core.locator import find_project_root
+from tests.project_fixtures import make_project
 
 SCAFFOLDS = Path(__file__).resolve().parents[1] / "src/ai_team/init/sources"
 ROOT_GUIDANCE_SOURCE = SCAFFOLDS / "root/AGENTS.md"
@@ -251,12 +253,20 @@ def test_check_layout_level_2_checks_artifacts_inside_nested_dir(tmp_path):
 
 
 def test_check_layout_rejects_parent_escape_in_project_dir(tmp_path):
-    (tmp_path / ".ai-team.toml").write_text(
-        '[project]\ndir = "../outside"\n[init]\ntools = ["claude"]\n',
-        encoding="utf-8",
-    )
+    make_project(tmp_path, project_dir="../outside")
 
     contract, findings = resolve_layout(tmp_path)
 
-    assert any("[project].dir" in f.problem for f in findings)
-    assert contract.project_dir == tmp_path.resolve() / "ai-team"
+    assert [(f.level, f.path) for f in findings] == [(1, ".ai-team.toml")]
+    assert "[project] dir" in findings[0].problem
+    assert "/ai-team:setup" in findings[0].suggested_fix
+    assert contract.project_dir is None
+
+
+def test_is_valid_tracker_dir_accepts_only_a_non_empty_string():
+    assert is_valid_tracker_dir(".ai-team/tracker")
+    assert is_valid_tracker_dir("/var/tracker")
+    assert not is_valid_tracker_dir("")
+    assert not is_valid_tracker_dir("   ")
+    assert not is_valid_tracker_dir(None)
+    assert not is_valid_tracker_dir(3)

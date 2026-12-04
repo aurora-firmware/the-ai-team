@@ -3,19 +3,33 @@
 from __future__ import annotations
 
 import os
+import subprocess
 from pathlib import Path
 
 import typer
 
 from ai_team.core.layout import LayoutFinding
 from ai_team.core.layout import check_layout as run_layout_checks
-from ai_team.core.locator import DEFAULT_PROJECT_DIR
 
 NAME = "check-layout"
 app = typer.Typer(
     help="Check the repository layout and report actionable findings.",
     invoke_without_command=True,
 )
+
+
+def _git_top_level(cwd: Path) -> Path | None:
+    try:
+        completed = subprocess.run(
+            ["git", "-C", str(cwd), "rev-parse", "--show-toplevel"],
+            check=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+    except OSError, subprocess.CalledProcessError:
+        return None
+    return Path(completed.stdout.strip()).resolve()
 
 
 def _repository_root(cwd: Path) -> Path:
@@ -25,11 +39,9 @@ def _repository_root(cwd: Path) -> Path:
 
     cwd = cwd.resolve()
     for candidate in (cwd, *cwd.parents):
-        if (candidate / ".ai-team.toml").exists() or (
-            candidate / DEFAULT_PROJECT_DIR
-        ).is_dir():
+        if (candidate / ".ai-team.toml").exists():
             return candidate
-    return cwd
+    return _git_top_level(cwd) or cwd
 
 
 def _sort_key(finding: LayoutFinding) -> tuple[int, str, str, str]:
