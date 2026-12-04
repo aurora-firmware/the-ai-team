@@ -46,7 +46,7 @@ Do not judge a value yourself.
 
 Skip this step when `[project] dir` is missing. Otherwise, for every file under `${CLAUDE_SKILL_DIR}/assets/project/` (hidden files included), the target is the same path under the `[project] dir` folder:
 
-1. Render the asset with `sed 's|{{project_dir}}|<dir>|g' <asset>`, `<dir>` being the `[project] dir` value.
+1. Render the asset with `sed 's|{\{2\}project_dir}\{2\}|<dir>|g' <asset>` (the pattern matches the asset's double-brace `project_dir` placeholder), `<dir>` being the `[project] dir` value.
 2. A target that is missing: write it from that output, without a question, creating its folders.
 3. A target that exists: compare it with `<rendered output> | diff -u <target> -`.
    - No difference: leave it, without a question.
