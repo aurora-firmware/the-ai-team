@@ -326,9 +326,12 @@ PATH and uv notes are unchanged.
 - Testability seam: a fixture builder in `cli/tests/` (`make_project(root, *,
   project_dir, tracker_dir, integration_branch, release_branch, omit=())`) writes
   `.ai-team.toml` and the skeleton folders. It replaces `init` and the bare `ai-team/`
-  folders the tests use for setup today, and `omit` gives the missing-key cases. It
-  lands with the locator change, because that change breaks every test that relies on
-  the folder-name search.
+  folders the tests use for setup today, and `omit` gives the missing-key cases. Its
+  keyword arguments may default to the values the tests assert today (`ai-team`,
+  `.ai-team/tracker`, `dev-agent`, `main`): they are test values the builder always
+  writes into the marker, so no product default is exercised. It lands before the
+  locator change, because that change breaks every test that relies on the
+  folder-name search.
 - Testability seam: the session-start check reads `CLAUDE_PROJECT_DIR` and `PATH`
   only, so its integration tests run the script with `bash` against a fixture project,
   a `PATH` holding a stub `uvx` and the system tools, and no other `ai-team`.
@@ -336,9 +339,17 @@ PATH and uv notes are unchanged.
 **Demonstrations.** A plugin under test is loaded from the work branch with
 `claude --plugin-dir <checkout>/plugin`. Its launcher downloads the release wheel of
 the plugin's version, which does not exist before the release, so the CLI built from
-the branch is installed on the `PATH` (for example `uv tool install <checkout>/cli`);
-the launcher's own rule lets a user-installed `ai-team` run first, and the session
-check's note about it is expected during a demonstration.
+the branch is installed into a scratch folder and put first on the `PATH` of the
+demonstration's `claude` process only (for example
+`UV_TOOL_DIR=/tmp/<demo>/tools UV_TOOL_BIN_DIR=/tmp/<demo>/bin uv tool install <checkout>/cli`,
+then `PATH=/tmp/<demo>/bin:$PATH claude --plugin-dir <checkout>/plugin`). The
+launcher's own rule lets that `ai-team` run first, and the session check's note about
+it is expected during a demonstration. It is never installed into the user's own tool
+folder: a user-installed `ai-team` also runs first in every other session, including
+the loop that runs the demonstration, and uninstalling it afterwards would remove one
+the user installed. When the marketplace release of the plugin is also installed, the
+demonstration records which plugin the listed `ai-team:` agents and skills come from,
+or disables the installed one for the session.
 
 **Seams and deferred decisions.**
 
