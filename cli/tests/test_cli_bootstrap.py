@@ -245,4 +245,5 @@ def test_missing_project_root_prints_clean_error_and_exits_1(monkeypatch, tmp_pa
 
     assert result.exit_code == 1
     assert result.exception is None or isinstance(result.exception, SystemExit)
-    assert "ai-team init" in result.stderr
+    assert ".ai-team.toml" in result.stderr
+    assert "/ai-team:setup" in result.stderr
