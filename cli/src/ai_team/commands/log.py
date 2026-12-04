@@ -65,7 +65,7 @@ def default(
         typer.echo("The entry text is empty.", err=True)
         raise typer.Exit(code=1)
 
-    kind, path = find_work_item(project_root(), item_id)
+    kind, path = find_work_item(project_root("tracker"), item_id)
     heading = append_entry(
         path, kind, entry, text, suffix=" (re-review)" if re_review else ""
     )

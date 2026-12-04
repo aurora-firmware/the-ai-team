@@ -3,6 +3,7 @@
 Covers S-011 REQ-021 (AC-021.1) and REQ-013.
 """
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -141,3 +142,40 @@ def test_show_slug_fragment_with_an_id_prefix_searches_every_folder_req_021(
     monkeypatch.chdir(tmp_path)
     result = runner.invoke(app, ["show", "b-tree", "--json"])
     assert result.exit_code == 0
+
+
+def test_task_start_branch_without_integration_branch_changes_nothing_ac_1(
+    tmp_path, monkeypatch
+):
+    _committed_project(tmp_path, "git.integration_branch")
+    monkeypatch.chdir(tmp_path)
+    created = runner.invoke(app, ["task", "new", "X", "--status", "pending", "--json"])
+    assert created.exit_code == 0, created.stderr
+    path = Path(json.loads(created.stdout)["path"])
+    before = path.read_text(encoding="utf-8")
+    branches = _git(tmp_path, "branch", "--list")
+    task_id = json.loads(created.stdout)["id"]
+    result = runner.invoke(app, ["task", "start", task_id, "--branch"])
+    assert result.exit_code == 1
+    assert "[git] integration_branch" in result.stderr
+    assert _git(tmp_path, "branch", "--list") == branches
+    assert path.read_text(encoding="utf-8") == before
+
+
+def test_task_new_json_without_tracker_dir_creates_no_file_ac_2(tmp_path, monkeypatch):
+    make_project(tmp_path, omit=["tracker.dir"])
+    before = _files(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(app, ["task", "new", "X", "--json"])
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert _files(tmp_path) == before
+
+
+def test_tracker_path_without_tracker_dir_names_the_key_ac_3(tmp_path, monkeypatch):
+    make_project(tmp_path, omit=["tracker.dir"])
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(app, ["tracker", "path"])
+    assert result.exit_code == 1
+    assert "[tracker] dir" in result.stderr
+    assert result.stdout == ""

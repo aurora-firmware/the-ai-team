@@ -23,6 +23,7 @@ from ai_team.commands._shared import (
 )
 from ai_team.core.fs import ArtifactExists, read_artifact, update_status
 from ai_team.core.ids import next_task_id
+from ai_team.core.locator import ProjectRoot
 from ai_team.core.lock import LockTimeout, create_artifact_with_lock
 from ai_team.core.models import Task
 from ai_team.core.templates import load_template
@@ -40,8 +41,7 @@ TaskStatus = Literal[
 NewTaskStatus = Literal["planned", "pending"]
 
 
-def _find_task_or_exit(task_id: str) -> Path:
-    root = project_root()
+def _find_task_or_exit(root: ProjectRoot, task_id: str) -> Path:
     path = find_item(root.tasks, task_id)
     if path is None:
         typer.echo(f"Task '{task_id}' not found in {root.tasks}", err=True)
@@ -66,7 +66,8 @@ def _transition_task(
 
     A *new_status* of None unblocks: it restores the status recorded by `block`.
     """
-    path = _find_task_or_exit(task_id)
+    root = project_root("tracker", *(("integration_branch",) if branch else ()))
+    path = _find_task_or_exit(root, task_id)
     task, _ = read_artifact(path, "task")
     if new_status is None:  # unblock: restore the status held before `block`
         if task.status != "blocked":
@@ -87,7 +88,7 @@ def _transition_task(
         raise typer.Exit(code=1)
 
     if branch:
-        fields = create_work_branch(project_root(), path, "task")
+        fields = create_work_branch(root, path, "task")
         set_fields(path, "task", {**fields, "stage": "implement"})
     if work_log_text is not None:
         append_work_log_entry(path, "task", work_log_text)
@@ -121,7 +122,7 @@ def new_task(
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """Create a new task in the tracker from the bundled template."""
-    root = project_root()
+    root = project_root("tracker")
     hint_missing_overview(root)
 
     def build(task_id: str) -> tuple[Path, Task, str]:

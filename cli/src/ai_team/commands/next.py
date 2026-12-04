@@ -14,7 +14,7 @@ app = typer.Typer(help="Pick the next work item a loop works on.")
 
 
 def _emit_next(kind: str, as_json: bool) -> None:
-    root = project_root()
+    root = project_root("tracker")
     folder, parser = (
         (root.tasks, parse_task) if kind == "task" else (root.bugs, parse_bug)
     )
@@ -47,7 +47,7 @@ def items(
     """Pick the next work item across tasks and bugs: an in-progress one to
     resume, else the one with the highest priority or severity, a bug before a
     task of the same rank, then the oldest."""
-    root = project_root()
+    root = project_root("tracker")
     tasks_found, invalid_tasks = load_items(root.tasks, parse_task)
     bugs_found, invalid_bugs = load_items(root.bugs, parse_bug)
     task_pick = select_next(tasks_found, kind="task")
