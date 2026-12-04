@@ -10,9 +10,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ai_team.core.config import (
+    TRACKER_DIR_SETTING,
     is_valid_branch_name,
     is_valid_project_dir,
     is_valid_tracker_dir,
+    read_marker,
+    required_setting,
 )
 from ai_team.core.locator import ProjectRoot
 from ai_team.core.tracker import is_inside, resolve_tracker_dir
@@ -194,13 +197,18 @@ def _not_completed(level: int, check: str, key: str) -> LayoutFinding:
     )
 
 
+def _tracker_value(contract: LayoutContract) -> str:
+    """Return the ``[tracker] dir`` of a contract whose value is valid."""
+    return required_setting(read_marker(contract.repo), TRACKER_DIR_SETTING)
+
+
 def _tracker_findings(contract: LayoutContract) -> list[LayoutFinding]:
     """Report an in-repository tracker that git does not ignore."""
 
     findings: list[LayoutFinding] = []
     if not contract.tracker_dir_valid:
         return [_not_completed(1, "Tracker ignore check", "[tracker] dir")]
-    tracker = resolve_tracker_dir(contract.repo)
+    tracker = resolve_tracker_dir(contract.repo, _tracker_value(contract))
     if is_inside(tracker, contract.repo):
         display_path = tracker.relative_to(contract.repo).as_posix()
         try:
@@ -267,19 +275,29 @@ def _artifact_suggested_fix(finding: ArtifactFinding) -> str:
     )
 
 
+# A folder level 2 cannot resolve: it never exists, so a scope reads nothing there.
+_UNSET_FOLDER = Path("/dev/null/unset")
+
+
 def check_level_2(contract: LayoutContract) -> list[LayoutFinding]:
     """Report managed artifact naming, frontmatter, and status violations."""
 
     findings: list[LayoutFinding] = []
     scopes: list[dict[str, bool]] = []
-    # The tracker scopes never read the project folder, so an unresolved
-    # project dir leaves the root pointing at the repository itself.
     display_path = (
         ""
         if contract.project_dir is None
         else contract.project_dir.relative_to(contract.repo).as_posix()
     )
-    root = ProjectRoot._from_repo_and_project_dir_name(contract.repo, display_path)
+    # The scopes read only the folders that are valid; a folder that is not
+    # points at a path that never exists, so no default stands in for it.
+    root = ProjectRoot._with_paths(
+        contract.repo,
+        contract.project_dir or _UNSET_FOLDER,
+        resolve_tracker_dir(contract.repo, _tracker_value(contract))
+        if contract.tracker_dir_valid
+        else _UNSET_FOLDER,
+    )
     # Tasks, bugs, and change-requests live in the tracker, so they are
     # checked even when the project directory is missing.
     if contract.tracker_dir_valid:

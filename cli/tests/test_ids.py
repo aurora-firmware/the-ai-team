@@ -25,7 +25,7 @@ def make_project_root(tmp_path: Path) -> ProjectRoot:
     """Create the minimal artifact tree and return a matching ProjectRoot."""
     project_dir = make_project(tmp_path)
     (project_dir / "specs" / "archive").mkdir()
-    root = ProjectRoot._from_repo_and_project_dir_name(tmp_path, "ai-team")
+    root = ProjectRoot(tmp_path)
     root.tasks.mkdir(parents=True)
     root.bugs.mkdir(parents=True)
     return root
