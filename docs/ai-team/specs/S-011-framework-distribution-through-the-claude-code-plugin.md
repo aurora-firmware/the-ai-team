@@ -152,7 +152,8 @@ search for a folder named `ai-team` when no `.ai-team.toml` is found.
 - Claude Code's plugin loading: agents and skills under the plugin's namespace, and bare
   skill names in agent and skill text resolving to them (Assumptions).
 - The Project Variables section of the `using-ai-team` skill, which defines the three
-  variables and how an agent gets a missing value.
+  variables and what an agent does when an `ai-team` command names a missing or invalid
+  key of `.ai-team.toml` (Assumptions).
 - S-006 for where the tracker lies and its creation on the first write; S-003 for the
   layout check, amended by the pending S-003 0.7 amendment.
 
@@ -194,8 +195,12 @@ search for a folder named `ai-team` when no `.ai-team.toml` is found.
 
 1. An agent runs a CLI command that needs a key `.ai-team.toml` lacks; the command fails
    naming the key and changes nothing (REQ-013, REQ-021).
-2. ★ The agent asks the product owner for the value, writes it into `.ai-team.toml`, and
-   runs the command again, which passes (the `using-ai-team` Project Variables).
+2. ★ In the main session, the agent asks the product owner for the value, records it
+   under its key in `.ai-team.toml` and runs the failed command again, which passes. A
+   subagent instead stops before the step that needs the value and returns
+   `Result: BLOCKED` with `Next Owner: Product Owner`, naming the key; its caller asks the
+   product owner, records the value and dispatches the work again (the `using-ai-team`
+   Project Variables).
 
 Failure and boundary paths: a command that does not need the missing key runs as before
 (REQ-013). With no `.ai-team.toml`, every command but `check-layout`, `--help` and
@@ -664,10 +669,16 @@ stdout, also with `--json`, and SHALL leave every file unchanged.
   and skills at a release tag are what that release ships, and the plugin's CLI is the
   release wheel of the same version (CI refuses a tag that differs from the plugin
   version).
-- **The `using-ai-team` Project Variables section** tells an agent that meets a missing
-  key to ask the product owner, write the key into `.ai-team.toml`, and run the command
-  again. That text is the Team definition's and already says so (commit a5ad618e, by
-  direct pull request under `AGENTS.md`, Change Paths); this spec adds nothing to it.
+- **The `using-ai-team` Project Variables section** covers a key that is missing or
+  empty, and an `ai-team` command that fails naming a missing or invalid key of
+  `.ai-team.toml` (any key, `[tracker] dir` included). In the main session the agent asks
+  the product owner for the value, records the answer under its key in `.ai-team.toml`,
+  and runs the failed command again. A subagent stops before the step that needs the
+  value and returns `Result: BLOCKED` with `Next Owner: Product Owner`, naming the
+  missing key; the caller asks the product owner, records the value and dispatches the
+  work again. That text is the Team definition's and already says so (commits a5ad618e
+  and deb42578, by direct pull request under `AGENTS.md`, Change Paths); this spec adds
+  nothing to it.
 - **Agents and skills may use any skill.** The plugin's agents preload, and its agents
   and skills invoke, whichever plugin skills the Team definition names; no skill sets
   `disable-model-invocation` (ADR-004). This is a Team definition rule, which changes by
@@ -727,7 +738,7 @@ stdout, also with `--json`, and SHALL leave every file unchanged.
 4. **Release** — the setup guide's migration section by direct pull request, the
    sample-project demonstrations (REQ-003, REQ-006, REQ-012), and the 2.0.0 release by
    the product owner after Gate 5 (Assumptions, Compatibility). The `using-ai-team`
-   change it needs has already landed (commit a5ad618e). Depends on phase 3.
+   change it needs has already landed (commits a5ad618e and deb42578). Depends on phase 3.
 
 ## Open Questions
 
