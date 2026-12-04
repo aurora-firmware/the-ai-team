@@ -167,7 +167,7 @@ From the target repository root, in Claude Code:
 /ai-team:setup
 ```
 
-The setup skill asks for each required setting `.ai-team.toml` lacks (the specs and ADRs folder, the tracker folder, the integration branch and the release branch), writes only what is missing of the managed `ai-team/` folders, and offers a starter root `AGENTS.md`.
+The setup skill asks for each required setting `.ai-team.toml` lacks (the specs and ADRs folder, the tracker folder, the integration branch and the release branch), writes only what is missing of the project skeleton in the specs and ADRs folder it was given, and offers a starter root `AGENTS.md`.
 Run it again after a plugin update to refresh the ai-team docs.
 The `ai-process/` specification documents are not delivered; they live in this meta-repository only and serve as the authoritative spec for the rules the agents and skills implement.
 
