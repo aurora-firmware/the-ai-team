@@ -195,8 +195,7 @@ no CLI command. It works in this order, so nothing is written before every answe
    invalid. The CLI is the one owner of what a valid value is; the skill states the
    constraints to the product owner but does not judge values itself.
 3. Ask for those keys only; record the answers in `.ai-team.toml` with the Edit tool
-   (Write when the file is missing), keeping every other table and key, a leftover
-   `[init]` table included. A value the skill suggests is recorded only when the
+   (Write when the file is missing), keeping every other table and key. A value the skill suggests is recorded only when the
    product owner picks it, and a key left unanswered is not written. Then run
    `ai-team check-layout` again before writing anything else: a key it still reports
    as invalid is asked once more with the constraint the finding names, and a key with
