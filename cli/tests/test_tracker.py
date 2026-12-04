@@ -12,6 +12,7 @@ from typer.testing import CliRunner
 from ai_team.core.locator import find_project_root
 from ai_team.core.models import parse_change_request
 from ai_team.core.tracker import resolve_tracker_dir
+from tests.project_fixtures import make_project
 
 
 def _git(cwd: Path, *args: str) -> str:
@@ -22,7 +23,7 @@ def _git(cwd: Path, *args: str) -> str:
 
 def _git_repo(path: Path) -> Path:
     path.mkdir(parents=True, exist_ok=True)
-    _git(path, "init", "-q", "-b", "main")
+    _git(path, "-c", "init.defaultBranch=main", "init")
     _git(path, "config", "user.email", "test@example.com")
     _git(path, "config", "user.name", "Test")
     return path
@@ -36,10 +37,11 @@ def _invoke(*args: str):
 
 @pytest.fixture
 def initialized_repo(monkeypatch, tmp_path) -> Path:
-    """A committed `ai-team init` repository with the cwd set to its root."""
+    """A committed `make_project` repository with the cwd set to its root."""
     repo = _git_repo(tmp_path / "repo")
-    result = _invoke("init", str(repo), "--no-interactive")
-    assert result.exit_code == 0, result.output
+    project = make_project(repo)
+    (project / "specs" / ".gitkeep").touch()
+    (repo / ".gitignore").write_text(".ai-team/\n", encoding="utf-8")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "init")
     monkeypatch.chdir(repo)
@@ -86,11 +88,9 @@ def test_tracker_dir_honours_relative_absolute_and_home_paths(
 ):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     repo = tmp_path / "repo"
-    (repo / "ai-team").mkdir(parents=True)
+    repo.mkdir()
     value = str(tmp_path / "abs") if configured == "ABSOLUTE" else configured
-    (repo / ".ai-team.toml").write_text(
-        f'[project]\ndir = "project"\n\n[tracker]\ndir = "{value}"\n', encoding="utf-8"
-    )
+    make_project(repo, tracker_dir=value)
 
     root = find_project_root(repo)
 
@@ -191,8 +191,8 @@ def test_project_in_a_repository_subfolder_keeps_its_tracker_beside_it(
     repo = _git_repo(tmp_path / "repo")
     project = repo / "sub"
     project.mkdir()
-    result = _invoke("init", str(project), "--no-interactive")
-    assert result.exit_code == 0, result.output
+    make_project(project)
+    (repo / ".gitignore").write_text(".ai-team/\n", encoding="utf-8")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "init")
     monkeypatch.chdir(project)
@@ -207,7 +207,7 @@ def test_project_in_a_repository_subfolder_keeps_its_tracker_beside_it(
 
 def _bare_clone_with_worktrees(tmp_path: Path, name: str) -> tuple[Path, Path, Path]:
     seed = _git_repo(tmp_path / f"seed-{name}")
-    (seed / ".ai-team.toml").write_text('[project]\ndir = "project"\n', "utf-8")
+    make_project(seed, project_dir="project")
     _git(seed, "add", "-A")
     _git(seed, "commit", "-q", "-m", "seed")
     bare = tmp_path / "src" / f"{name}.git"
