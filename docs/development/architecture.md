@@ -161,11 +161,10 @@ Every rule that treats S-000 differently from other specs is keyed on the ID
   - Rendering placeholders in the generator (CR-003): the project folder and
     integration branch are known only when `init` runs.
 
-### Plugin distribution and required settings (S-011, pending Gate 1)
+### Plugin distribution and required settings (S-011)
 
-Design for S-011 and its pending S-003, S-006 and S-000 amendments, decided before
-Gate 1. Nothing here binds other work until S-011 is approved; if S-011 is
-withdrawn, this section and ADR-005 are removed. Once S-011 is built, its tasks
+Design for S-011 and its S-003, S-006 and S-000 amendments, decided before Gate 1
+and approved with S-011. Once S-011 is built, its tasks
 replace the Components table, the diagram and the bullets of How they fit together,
 the S-003 bullets on resolution, level 4 and the version warning, the S-006 tracker
 default, and the Init sources (S-009) section above with what this section describes.

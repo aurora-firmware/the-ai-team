@@ -68,7 +68,7 @@ these answers record the setup that already exists.
   local version) and publishes a GitHub Release with the wheel, the sdist and
   `cli/docs/commands.md`, with generated release notes.
 
-- **Plugin distribution (S-011, pending Gate 1; ADR-005).** No new tool and no new
+- **Plugin distribution (S-011; ADR-005).** No new tool and no new
   job: S-010's two checks stay. The `lint` job's plugin step keeps its JSON and
   `bash -n` checks; the plugin structure tests (agents, skill folders, the setup
   skill's skeleton) and the session-start check's tests are pytest tests in

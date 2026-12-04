@@ -1,7 +1,7 @@
 ---
 id: ADR-005
 title: The Claude Code plugin is the only source and route of the agents and skills
-status: proposed
+status: accepted
 created: '2026-12-04'
 supersedes: ADR-003
 ---
@@ -11,14 +11,14 @@ supersedes: ADR-003
 ## Context
 
 ADR-003 made Claude the only export target: `ai-team init` copies the agents and skills from the CLI package into each project's `.claude/` and generates `AGENTS.md` as the only guidance file.
-S-011 (pending Gate 1) removes `ai-team init` and makes the Claude Code plugin the only copy of the agents and skills, because a project's exported copy drifted from the plugin that already runs the CLI of its own version.
+S-011 removes `ai-team init` and makes the Claude Code plugin the only copy of the agents and skills, because a project's exported copy drifted from the plugin that already runs the CLI of its own version.
 ADR-003's decision names the export by `init` as the mechanism, so it would no longer be true, while its tool choice (Claude only, no Codex) still holds.
 
 ## Decision
 
 The agents live once in `plugin/agents/` and every skill once in `plugin/skills/<name>/`, and the Claude Code plugin, installed from the repository's marketplace, is the only route by which they reach a project; nothing exports, copies, links or generates them anywhere else.
 Claude Code stays the only agent tool, with no Codex support, and root `AGENTS.md` stays the only guidance file. The project skeleton and the root guidance template are assets of the plugin's `setup` skill; the CLI package keeps only the artifact templates its `new` commands use.
-On acceptance ADR-003 is superseded; its surviving rule, that no skill sets `disable-model-invocation`, is owned by ADR-004.
+ADR-003 is superseded; its surviving rule, that no skill sets `disable-model-invocation`, is owned by ADR-004.
 
 ## Consequences
 
