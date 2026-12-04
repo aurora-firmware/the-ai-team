@@ -183,8 +183,9 @@ default, and the Init sources (S-009) section above with what this section descr
 
 - The files move with `git mv`, so their history follows them. Claude Code finds
   `agents/` and `skills/` at the plugin root by convention: `plugin.json` gains no
-  path fields, only the 2.0.0 version and a description that names the agents and
-  skills.
+  path fields, only a description that names the agents and skills. No task changes
+  its `version`: the product owner sets it to `2.0.0` at the release, after the Gate 5
+  sign-off (S-011 Assumptions, Compatibility; `AGENTS.md`, Releases).
 - `cli/src/ai_team/init/` (the package and its `sources/`), `commands/init.py`,
   `core/tool_paths.py` and the placeholder constants and `render_placeholders` of
   `core/config.py` are deleted. `render.py` is the console helper module and stays.
@@ -280,6 +281,23 @@ reads its assets from its own base directory, which Claude Code gives it.
   project folder and the constant `SKELETON_FOLDERS = ("specs", "decisions", "docs")`
   instead of reading the packaged scaffold; level 4, `LayoutContract`'s version
   fields and the `.claude/` expectations are deleted.
+- Level 3 (S-003 REQ-008, unchanged) keeps telling a filled section from the
+  starter's placeholder text, but no longer reads the starter from the package
+  (`_starter_guidance_sections` and its `resources.files("ai_team.init")` read go;
+  S-011 AC-001.2). `core/layout.py` holds the constant
+  `STARTER_GUIDANCE_PLACEHOLDERS`: for each heading of `_GUIDANCE_HEADINGS`, the
+  frozenset of placeholder content lines, as `_content_lines` reads them (stripped,
+  non-empty, code fences skipped). A section is a placeholder when its content lines
+  are empty or a subset of that heading's set. It is a set of lines the check
+  compares against, not a template: nothing renders or writes it. When the root
+  template's wording changes, the old lines stay in the set beside the new ones, so a
+  root `AGENTS.md` written from an earlier template is still recognised. The read of
+  the starter can no longer fail, so the blocked finding covers only the project's
+  own file.
+  Rejected: a fixed marker in the template that level 3 detects without a copy,
+  because root `AGENTS.md` files written by 1.x `init` carry no marker, so their
+  untouched sections would pass; and dropping the detection, which changes approved
+  S-003 REQ-008.
 
 **Session-start check.** `plugin/hooks/session-start.sh` stops reading
 `framework_version`. It lists the names the plugin ships at run time (the stems of
@@ -297,7 +315,10 @@ PATH and uv notes are unchanged.
   `test_using_ai_team_skill.py` and `test_status_report_invocation.py` read through
   it; `test_init_scaffolds.py` becomes the plugin structure test (AC-001.1, AC-002.1,
   AC-008.1), which also asserts that `SKELETON_FOLDERS` equals the folders of
-  `assets/project/`, so level 1 and the setup skill cannot disagree.
+  `assets/project/`, so level 1 and the setup skill cannot disagree, and that each
+  required section of `assets/root/AGENTS.md`, read with `_markdown_sections` and
+  `_content_lines`, is a subset of its `STARTER_GUIDANCE_PLACEHOLDERS` set, so a
+  template edit fails the test until the constant gains the new lines.
 - The tests of `init`, the export, placeholder rendering, the version warning and
   level 4 are deleted with the requirements they verify (`test_init*.py`,
   `test_cr003_*.py`, `test_version_mismatch_warning.py`, `test_tool_paths.py`, and

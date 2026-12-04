@@ -75,7 +75,8 @@ these answers record the setup that already exists.
   `cli/tests/`, run by the `test` job, which already has `bash` and `git`.
   `claude plugin validate` is not run in CI, whose container has no Claude Code; the
   maintainer runs it before a release. The release job is unchanged: the wheel simply
-  holds no agents or skills, and the plugin version must equal the `2.0.0` tag.
+  holds no agents or skills, and the plugin version, which the product owner sets to
+  `2.0.0` at the release, must equal the tag.
   `cli/scripts/gen_docs.sh` is unchanged; it is rerun after `init` is removed and the
   `check-layout` help changes.
 
