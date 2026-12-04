@@ -17,8 +17,8 @@ these answers record the setup that already exists.
   - `.ai-team.toml` holds this repository's framework settings. The CLI has no
     default for the four required keys (project folder, tracker folder, integration
     branch and release branch), so a command that needs one fails without it.
-    Here the project folder is `docs/ai-team`, the tracker folder `.ai-team/tracker`
-    and the integration branch `dev-agent`.
+    Here the project folder is `docs/ai-team`, the tracker folder `.ai-team/tracker`,
+    the integration branch `dev-agent` and the release branch `main`.
   - The released CLI that manages this repository's artifacts is the `ai-team`
     command of the Claude Code plugin, which runs the release wheel of the plugin's
     version through `uvx`. The CLI run from source (`uv run ai-team` from `cli/`)
