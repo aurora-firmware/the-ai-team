@@ -34,7 +34,7 @@ def default(
     integration branch, plus the diff since the previous package when there was
     one. It lives in the tracker and is never committed.
     """
-    root = project_root()
+    root = project_root("tracker", "integration_branch")
     kind, path = find_work_item(root, item_id)
     model, _ = read_artifact(path, kind)
     base = integration_branch(root.repo)

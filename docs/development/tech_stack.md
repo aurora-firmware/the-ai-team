@@ -14,24 +14,25 @@ these answers record the setup that already exists.
   The package version comes from git tags through `hatch-vcs`, so a checkout needs
   its tags.
 - **Settings and environment values.**
-  - `.ai-team.toml` holds this repository's framework settings: project folder
-    `docs/ai-team`, tracker folder `.ai-team/tracker`, integration branch
-    `dev-agent`. `[init].framework_version` is pinned to the last release, so the
-    CLI run from source shows the version mismatch warning; that is accepted.
-  - `mise.toml` sets `AI_TEAM_REF` to the same release, and its `setup:ai-team` task
-    (`mise run setup:ai-team`) installs that released CLI into `.tmp/tools/`, which
-    mise puts on `PATH`. The released CLI manages this repository's artifacts without
-    the mismatch warning. A git-ignored `mise.local.toml` can override `AI_TEAM_REF`.
+  - `.ai-team.toml` holds this repository's framework settings. The CLI has no
+    default for the four required keys (project folder, tracker folder, integration
+    branch and release branch), so a command that needs one fails without it.
+    Here the project folder is `docs/ai-team`, the tracker folder `.ai-team/tracker`,
+    the integration branch `dev-agent` and the release branch `main`.
+  - The released CLI that manages this repository's artifacts is the `ai-team`
+    command of the Claude Code plugin, which runs the release wheel of the plugin's
+    version through `uvx`. The CLI run from source (`uv run ai-team` from `cli/`)
+    tries out changes. Its session check notes an `ai-team` on the `PATH` that is not
+    the plugin's, which is expected while a change is tried.
   - `UV_CACHE_DIR` may point at a writable folder (for example under `/tmp`) where
     the default `uv` cache is not writable.
   - `AI_TEAM_ROOT` overrides project-root detection (see `cli/docs/usage.md`).
 - **Files kept out of version control.** `.gitignore`: the local agent folders
   (`.claude`, `.agents`, `.pi`), Python caches and wheels, root-level
-  `pr-*-review.md` reports, the local tracker `/.ai-team/`, the mise tool install
+  `pr-*-review.md` reports, the local tracker `/.ai-team/`, the scratch folder
   `/.tmp/` and `/mise.local.toml`. `docs/ai-team/.gitignore` is the scaffold's
-  unchanged: it ignores the `.ai-team.lock` sentinel and the status reports that
-  `ai-team report` writes to `docs/ai-team/docs/reports/`, so
-  `ai-team init --update-docs` leaves it as it is.
+  the skeleton's: it ignores the `.ai-team.lock` sentinel and the status reports that
+  `ai-team report` writes to `docs/ai-team/docs/reports/`.
 - **Remote.** A remote is required. The repository is hosted on GitHub as
   `aurora-firmware/the-ai-team` and is reached as `origin`. Access is confirmed when
   `git ls-remote --heads origin` lists at least one branch.
@@ -66,6 +67,20 @@ these answers record the setup that already exists.
   builds the wheel and sdist with `uv build` (a `-label` suffix becomes a PEP 440
   local version) and publishes a GitHub Release with the wheel, the sdist and
   `cli/docs/commands.md`, with generated release notes.
+- **Plugin tests and checks (S-011; ADR-005).** S-010's two checks are the whole
+  pipeline. The `lint` job's plugin step parses the plugin's JSON files
+  (`.claude-plugin/marketplace.json`, `plugin.json`, `hooks.json`), runs `bash -n` on
+  `plugin/bin/ai-team` and `plugin/hooks/session-start.sh`, and tests that both are
+  executable. The tests over the plugin's files are pytest tests in `cli/tests/`, run
+  by the `test` job, which has `bash` and `git`: the plugin structure (agents, skill
+  folders, the setup skill's skeleton and root guidance template), the agents' and
+  skills' frontmatter, and the session-start check, which runs against a fixture
+  project with a stub `uvx`. `cli/tests/plugin_paths.py` is where the tests find the
+  plugin. `claude plugin validate` is not run in CI, whose container has no Claude
+  Code; the maintainer runs it before a release. The wheel holds no agents or skills,
+  and the plugin version, which the product owner sets at the release, must equal the
+  tag. `cli/scripts/gen_docs.sh` regenerates `cli/docs/commands.md` from the CLI's
+  commands and help text.
 
 ## Command reference generation
 

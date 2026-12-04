@@ -19,6 +19,8 @@ import types
 import pytest
 from typer.testing import CliRunner
 
+from tests.project_fixtures import make_project
+
 DEVELOPMENT_WARNING = (
     "Warning: ai-team is under development. Please report issues at "
     "https://github.com/aurora-firmware/the-ai-team/issues"
@@ -64,7 +66,7 @@ def test_every_invocation_emits_development_warning_once(
     from ai_team.cli import app
 
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "ai-team").mkdir()
+    make_project(tmp_path)
 
     result = CliRunner().invoke(app, args)
 
@@ -77,7 +79,7 @@ def test_json_command_keeps_warning_out_of_stdout(monkeypatch, tmp_path):
     from ai_team.cli import app
 
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "ai-team").mkdir()
+    make_project(tmp_path)
 
     result = CliRunner().invoke(app, ["list", "tasks", "--json"])
 
@@ -85,6 +87,21 @@ def test_json_command_keeps_warning_out_of_stdout(monkeypatch, tmp_path):
     assert isinstance(json.loads(result.stdout), list)
     assert DEVELOPMENT_WARNING not in result.stdout
     assert result.stderr.count(DEVELOPMENT_WARNING) == 1
+
+
+def test_leftover_framework_version_is_read_by_nothing_ac_016_1(monkeypatch, tmp_path):
+    """A leftover [init] table adds no warning: stderr holds only the development warning."""
+    from ai_team.cli import app
+
+    monkeypatch.chdir(tmp_path)
+    make_project(tmp_path)
+    with (tmp_path / ".ai-team.toml").open("a", encoding="utf-8") as marker:
+        marker.write('\n[init]\nframework_version = "0.1.0"\n')
+
+    result = CliRunner().invoke(app, ["list", "specs"])
+
+    assert result.exit_code == 0
+    assert result.stderr.strip() == DEVELOPMENT_WARNING
 
 
 def test_development_warning_does_not_make_a_network_request(monkeypatch):
@@ -203,19 +220,17 @@ def test_print_json_outputs_valid_json(capsys):
 
 def test_package_data_dirs_are_importable_as_packages():
     """
-    ai_team.templates and ai_team.init.sources directories are reachable via
-    importlib.resources so that later tasks can drop files into them without
-    touching pyproject.toml.
+    ai_team/templates is reachable via importlib.resources, and the CLI no
+    longer ships an ai_team.init package: the plugin is the only source of
+    the agents and skills.
     """
     import importlib.resources as res
 
-    # Both directories must be traversable as package data.
     templates_pkg = res.files("ai_team") / "templates"
-    scaffolds_pkg = res.files("ai_team.init") / "sources"
 
-    # files() returns a Traversable; confirm the paths are accessible.
-    assert templates_pkg is not None
-    assert scaffolds_pkg is not None
+    assert templates_pkg.is_dir()
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module("ai_team.init")
 
 
 def test_missing_project_root_prints_clean_error_and_exits_1(monkeypatch, tmp_path):
@@ -228,4 +243,5 @@ def test_missing_project_root_prints_clean_error_and_exits_1(monkeypatch, tmp_pa
 
     assert result.exit_code == 1
     assert result.exception is None or isinstance(result.exception, SystemExit)
-    assert "ai-team init" in result.stderr
+    assert ".ai-team.toml" in result.stderr
+    assert "/ai-team:setup" in result.stderr

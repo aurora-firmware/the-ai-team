@@ -5,7 +5,10 @@ Project-specific commit scopes and any overrides belong in the project's own `AG
 
 ## Branch Model
 
-`dev-agent` is the default integration branch. A project can use another name with `[git] integration_branch` in `.ai-team.toml` (or `ai-team init --integration-branch`); the generated skills and agents then name that branch wherever this document says `dev-agent`. Likewise `main` is the default release branch, the target of the Gate 5 merge; `[git] release_branch` (or `ai-team init --release-branch`) names another.
+The integration branch is the branch `[git] integration_branch` in `.ai-team.toml` names, and the release branch, the target of the Gate 5 merge, is the one `[git] release_branch` names.
+The product owner chooses both, and `/ai-team:setup` records them; neither has a default.
+This document uses `dev-agent` as the example integration branch and `main` as the example release branch.
+The agents and skills name the configured branches wherever this document says `dev-agent` or `main`.
 
 | Branch | Purpose | Who touches it |
 |---|---|---|

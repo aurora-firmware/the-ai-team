@@ -63,11 +63,11 @@ skill-name/
 
 Only create `assets/`, `references/`, or `scripts/` when the skill needs them. Do not add `README.md`, quick references, or changelogs — the `SKILL.md` is the single entry point.
 
-### Export Rules for Skills in This Repository
+### Plugin Rules for Skills in This Repository
 
-A source skill is one `SKILL.md` (frontmatter plus body) under `cli/src/ai_team/init/sources/skills/<name>/`, with optional `assets/`, `references/` and `scripts/` folders. `ai-team init` exports everything in that directory, so it holds nothing else: a test fails on any other file or folder.
+A skill is one `SKILL.md` (frontmatter plus body) under `plugin/skills/<name>/`, with optional `assets/`, `references/` and `scripts/` folders. That folder is the skill's only copy: the Claude Code plugin ships it as it is, and Claude Code loads it as `ai-team:<name>`. It holds nothing else: a test fails on any other file or folder.
 
-The supporting folders reach the export next to `SKILL.md`. When `ai-team init` writes them into a project, it fills in `{{project_dir}}`, `{{integration_branch}}` and `{{release_branch}}`. Files that are not UTF-8 text are copied byte for byte, without placeholder filling.
+A skill or agent names the project's artifact folder, integration branch and release branch by the variables `AI_TEAM_PROJECT_DIR`, `AI_TEAM_INTEGRATION_BRANCH` and `AI_TEAM_RELEASE_BRANCH`, never by a literal value or a `{{...}}` placeholder: nothing renders the plugin's text, so the same text serves every project. The **Project Variables** section of `using-ai-team` defines them and how a role finds their values; no other skill or agent repeats that.
 
 ## Canonical Section Order
 
@@ -272,9 +272,9 @@ Failed because: [why it did not work]
 Question: [specific decision or guidance needed]
 ```
 
-## Self-Contained `.claude/` Rule
+## Self-Contained Plugin Rule
 
-Skills must not reference content outside `.claude/`. If a cross-cutting rule is needed in multiple skills or roles, extract it into its own skill: `git-conventions` (branch and commit rules), `coding-standards` (the coding standards the Developer follows and the Reviewer checks) and `role-report` (the result every agent returns). A rule only one procedure needs stays in that skill; for example, `code-review` carries out the review checklist. Agents do not embed checklists.
+Skills must not reference content outside the plugin's `agents/` and `skills/`. If a cross-cutting rule is needed in multiple skills or roles, extract it into its own skill: `git-conventions` (branch and commit rules), `coding-standards` (the coding standards the Developer follows and the Reviewer checks) and `role-report` (the result every agent returns). A rule only one procedure needs stays in that skill; for example, `code-review` carries out the review checklist. Agents do not embed checklists.
 
 ## Progressive Disclosure
 
@@ -284,7 +284,7 @@ Keep `SKILL.md` focused on the core workflow. Move detail out when it is conditi
 - Put domain references, schemas, examples, or long policies in `references/`.
 - Put deterministic or fragile operations in `scripts/`.
 
-Reference every optional file directly from `SKILL.md` using `${CLAUDE_SKILL_DIR}/...` or `.claude/skills/<skill>/...`. **Keep references one level deep.** When a referenced file links to *another* file, Claude often previews with `head` instead of reading fully — leading to incomplete information. Every supplementary file should be reachable from `SKILL.md` directly.
+Reference every optional file directly from `SKILL.md` using `${CLAUDE_SKILL_DIR}/...`. **Keep references one level deep.** When a referenced file links to *another* file, Claude often previews with `head` instead of reading fully — leading to incomplete information. Every supplementary file should be reachable from `SKILL.md` directly.
 
 For reference files longer than ~100 lines, include a **table of contents** at the top so partial reads still expose the full scope.
 
@@ -475,7 +475,7 @@ When Claude B forgets a rule, the rule probably isn't prominent enough — stren
 - Restating a rule another skill owns (`git-conventions`, `role-report`, `coding-standards`, `review-cycle`) instead of naming that skill.
 - Inconsistent spawn wording (`Spawn the X role`, `invoke the X agent`). Use `**Spawn the <Role> subagent** (tier: ...)` uniformly.
 - Declaring `Skill(x)` in `allowed-tools` when the skill only references `x` descriptively and never invokes it.
-- Referencing `ai-process/` paths. Skills must be self-contained within `.claude/`.
+- Referencing `ai-process/` paths. Skills must be self-contained within the plugin's `agents/` and `skills/`.
 - First/second person in `description` (`I can…`, `You can…`). Always third person.
 - Vague descriptions (`Helps with X`) — no trigger words means Claude cannot pick the skill.
 - `SKILL.md` body over 500 lines. Split into `references/` instead.

@@ -2,10 +2,11 @@
 dir = "docs/ai-team"
 
 [init]
-framework_version = "1.0.0"
+framework_version = "1.5.0"
 
 [tracker]
 dir = ".ai-team/tracker"
 
 [git]
 integration_branch = "dev-agent"
+release_branch = "main"

@@ -1,15 +1,12 @@
 """
 ai_team.core.locator — locate the consuming project's root directory.
 
-Resolution order:
+The project is found by its ``.ai-team.toml`` only, in this order:
   1. Explicit ``root`` keyword argument.
   2. ``AI_TEAM_ROOT`` environment variable.
-  3. Walk up from ``cwd`` looking for ``.ai-team.toml``; use its ``[project] dir``
-     setting as the artifact-folder name.
-  4. Walk up from ``cwd`` looking for a folder whose name matches ``project_dir``
-     (default ``DEFAULT_PROJECT_DIR``, ``"ai-team"``).
-  5. Raise ``ProjectRootNotFound`` with a message naming the searched paths and
-     suggesting ``ai-team init``.
+  3. The nearest ``.ai-team.toml`` walking up from ``cwd``.
+The first marker found is the project; no folder name is searched for, and a
+missing project folder never sends the search to a marker above it.
 
 This module has no Typer dependency and may be imported from anywhere.
 """
@@ -17,18 +14,23 @@ This module has no Typer dependency and may be imported from anywhere.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 
-from ai_team.core.config import marker_project_dir, read_marker
+from ai_team.core.config import (
+    PROJECT_DIR_SETTING,
+    TRACKER_DIR_SETTING,
+    MarkerNotFound,
+    ProjectFolderMissing,
+    integration_branch,
+    read_marker,
+    release_branch,
+    required_setting,
+)
 from ai_team.core.tracker import resolve_tracker_dir
 
-DEFAULT_PROJECT_DIR = "ai-team"
-"""Artifact folder used when ``.ai-team.toml`` sets no ``[project] dir``."""
-
-
-class ProjectRootNotFound(RuntimeError):
-    """Raised when no project root can be resolved from the given cwd."""
+MARKER_NAME = ".ai-team.toml"
 
 
 @dataclass(frozen=True)
@@ -37,156 +39,110 @@ class ProjectRoot:
 
     Specs, ADRs, and docs live in the project directory under version control.
     Tasks, bugs, and change-requests live in the local tracker (spec S-006).
+
+    Each group resolves on first use and is cached, so a command fails only for
+    a setting it needs, with no default used for a missing one:
+    ``project_dir``, ``specs``, ``decisions`` and ``docs`` need a valid
+    ``[project] dir`` whose folder exists; ``tracker``, ``tasks``, ``bugs`` and
+    ``change_requests`` need ``[tracker] dir``; ``integration_branch`` and
+    ``release_branch`` need their ``[git]`` key.
     """
 
     repo: Path
-    """The repository root (the directory that contains the project folder)."""
+    """The repository root (the directory that contains ``.ai-team.toml``)."""
 
-    project_dir: Path
-    """The top-level artifact directory (e.g. ``repo/project``)."""
-
-    specs: Path
-    """``project_dir/specs``."""
-
-    tracker: Path
-    """The local work-item tracker folder (``[tracker] dir``; outside version control)."""
-
-    tasks: Path
-    """``tracker/tasks`` — task files; state is the ``status`` field."""
-
-    bugs: Path
-    """``tracker/bugs`` — bug files; state is the ``status`` field."""
-
-    change_requests: Path
-    """``tracker/change-requests`` — change-request files."""
-
-    decisions: Path
-    """``project_dir/decisions``."""
-
-    docs: Path
-    """``project_dir/docs``."""
+    _project_dir: Path | None = field(default=None, repr=False)
+    _tracker: Path | None = field(default=None, repr=False)
 
     @classmethod
-    def _from_repo_and_project_dir_name(
-        cls, repo: Path, project_dir_name: str
-    ) -> "ProjectRoot":
-        """Build a ProjectRoot from a repo root and the artifact folder name."""
-        pd = repo / project_dir_name
-        tracker = resolve_tracker_dir(repo)
-        return cls(
-            repo=repo,
-            project_dir=pd,
-            specs=pd / "specs",
-            decisions=pd / "decisions",
-            docs=pd / "docs",
-            tracker=tracker,
-            tasks=tracker / "tasks",
-            bugs=tracker / "bugs",
-            change_requests=tracker / "change-requests",
-        )
+    def _with_paths(cls, repo: Path, project_dir: Path, tracker: Path) -> ProjectRoot:
+        """Build a ProjectRoot whose folders are already known, not read."""
+        return cls(repo, project_dir, tracker)
+
+    @cached_property
+    def project_dir(self) -> Path:
+        """The top-level artifact directory (``[project] dir`` under ``repo``)."""
+        if self._project_dir is not None:
+            return self._project_dir
+        name = required_setting(read_marker(self.repo), PROJECT_DIR_SETTING)
+        if not (self.repo / name).is_dir():
+            raise ProjectFolderMissing(name)
+        return self.repo / name
+
+    @cached_property
+    def specs(self) -> Path:
+        """``project_dir/specs``."""
+        return self.project_dir / "specs"
+
+    @cached_property
+    def decisions(self) -> Path:
+        """``project_dir/decisions``."""
+        return self.project_dir / "decisions"
+
+    @cached_property
+    def docs(self) -> Path:
+        """``project_dir/docs``."""
+        return self.project_dir / "docs"
+
+    @cached_property
+    def tracker(self) -> Path:
+        """The local work-item tracker folder (``[tracker] dir``; outside version control)."""
+        if self._tracker is not None:
+            return self._tracker
+        value = required_setting(read_marker(self.repo), TRACKER_DIR_SETTING)
+        return resolve_tracker_dir(self.repo, value)
+
+    @cached_property
+    def tasks(self) -> Path:
+        """``tracker/tasks`` — task files; state is the ``status`` field."""
+        return self.tracker / "tasks"
+
+    @cached_property
+    def bugs(self) -> Path:
+        """``tracker/bugs`` — bug files; state is the ``status`` field."""
+        return self.tracker / "bugs"
+
+    @cached_property
+    def change_requests(self) -> Path:
+        """``tracker/change-requests`` — change-request files."""
+        return self.tracker / "change-requests"
+
+    @property
+    def integration_branch(self) -> str:
+        """``[git] integration_branch``."""
+        return integration_branch(self.repo)
+
+    @property
+    def release_branch(self) -> str:
+        """``[git] release_branch``."""
+        return release_branch(self.repo)
 
 
-def find_project_root(
-    cwd: Path,
-    *,
-    root: Path | None = None,
-    project_dir: str = DEFAULT_PROJECT_DIR,
-) -> ProjectRoot:
-    """Locate the project root and return a ``ProjectRoot`` with all artifact paths.
+def find_project_root(cwd: Path, *, root: Path | None = None) -> ProjectRoot:
+    """Locate the project by its ``.ai-team.toml`` and return its artifact paths.
 
-    Parameters
-    ----------
-    cwd:
-        The directory to start searching from.  Must be an absolute path when
-        the caller relies on ``ProjectRoot.repo`` being absolute, but any
-        ``Path`` is accepted (it is resolved internally).
-    root:
-        When provided, treat this directory as the repo root and skip all
-        environment-variable and filesystem searches.  The ``project_dir``
-        folder must still exist under ``root``.
-    project_dir:
-        Relative path of the artifact folder (default ``"ai-team"``; nested
-        paths such as ``docs/ai-team`` are accepted).  Used
-        when no ``.ai-team.toml`` override is found.
+    The explicit *root*, else ``AI_TEAM_ROOT``, else the nearest marker walking
+    up from *cwd* names the project; the first marker found is the project.
+    The settings are read when a group is first used, never here.
 
     Raises
     ------
-    ProjectRootNotFound
-        When no project root can be resolved.  The message names the paths
-        that were searched and suggests ``ai-team init``.
+    MarkerNotFound
+        When no ``.ai-team.toml`` is found.
     """
-    cwd = cwd.resolve()
+    return ProjectRoot(_find_marker_folder(cwd.resolve(), root))
 
-    # ------------------------------------------------------------------
-    # Strategy 1: explicit root= argument.
-    # ------------------------------------------------------------------
-    if root is not None:
-        repo = root.resolve()
-        dir_name = _toml_project_dir(repo) or project_dir
-        if (repo / dir_name).is_dir():
-            return ProjectRoot._from_repo_and_project_dir_name(repo, dir_name)
-        raise ProjectRootNotFound(
-            f"No '{dir_name}/' folder found under the provided --root {repo!s}. "
-            "Run 'ai-team init' to bootstrap the project structure."
-        )
 
-    # ------------------------------------------------------------------
-    # Strategy 2: AI_TEAM_ROOT environment variable.
-    # ------------------------------------------------------------------
+def _find_marker_folder(cwd: Path, root: Path | None) -> Path:
+    """Return the folder holding the project's ``.ai-team.toml``."""
     env_root = os.environ.get("AI_TEAM_ROOT")
-    if env_root:
-        repo = Path(env_root).resolve()
-        dir_name = _toml_project_dir(repo) or project_dir
-        if (repo / dir_name).is_dir():
-            return ProjectRoot._from_repo_and_project_dir_name(repo, dir_name)
-        raise ProjectRootNotFound(
-            f"No '{dir_name}/' folder found under AI_TEAM_ROOT={repo!s}. "
-            "Run 'ai-team init' to bootstrap the project structure."
-        )
-
-    # ------------------------------------------------------------------
-    # Strategy 3: Walk up looking for .ai-team.toml; use configured dir.
-    # Strategy 4: Walk up looking for a folder named project_dir.
-    #
-    # Both strategies share a single upward walk.  At each directory we
-    # check for .ai-team.toml first (strategy 3) then fall through to the
-    # folder-name check (strategy 4).
-    # ------------------------------------------------------------------
-    searched: list[Path] = []
-    candidate = cwd
-    while True:
-        searched.append(candidate)
-
-        toml_dir_name = _toml_project_dir(candidate)
-        if toml_dir_name is not None:
-            # .ai-team.toml found; honour the configured dir name.
-            if (candidate / toml_dir_name).is_dir():
-                return ProjectRoot._from_repo_and_project_dir_name(
-                    candidate, toml_dir_name
-                )
-            # TOML present but the declared folder is missing — keep walking.
-
-        if (candidate / project_dir).is_dir():
-            return ProjectRoot._from_repo_and_project_dir_name(candidate, project_dir)
-
-        parent = candidate.parent
-        if parent == candidate:
-            # Reached the filesystem root without a match.
-            break
-        candidate = parent
-
-    searched_str = ", ".join(str(p) for p in searched)
-    raise ProjectRootNotFound(
-        f"Could not locate a '{project_dir}/' directory by walking up from "
-        f"{cwd!s}. Searched: {searched_str}. "
-        "Run 'ai-team init' to bootstrap the project structure."
-    )
-
-
-def _toml_project_dir(directory: Path) -> str | None:
-    """Return the usable ``[project] dir`` value from ``.ai-team.toml`` in *directory*.
-
-    Returns ``None`` if the file does not exist, cannot be parsed, or does not
-    hold a valid relative folder (any depth, no ``..``) under ``[project] dir``.
-    """
-    return marker_project_dir(read_marker(directory))
+    explicit = root or (Path(env_root) if env_root else None)
+    if explicit is not None:
+        folder = explicit.resolve()
+        if (folder / MARKER_NAME).is_file():
+            return folder
+        raise MarkerNotFound()
+    for candidate in (cwd, *cwd.parents):
+        if (candidate / MARKER_NAME).is_file():
+            return candidate
+    raise MarkerNotFound()

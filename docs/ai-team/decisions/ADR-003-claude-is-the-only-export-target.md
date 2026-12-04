@@ -1,7 +1,7 @@
 ---
 id: ADR-003
 title: Claude is the only export target
-status: accepted
+status: superseded
 created: '2026-10-25'
 supersedes: ADR-001
 ---

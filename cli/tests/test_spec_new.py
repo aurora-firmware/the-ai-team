@@ -9,6 +9,7 @@ from typer.testing import CliRunner
 
 from ai_team.core.models import parse_spec
 from ai_team.core.templates import load_template
+from tests.project_fixtures import make_project
 
 
 def _mkdir(path: Path) -> None:
@@ -21,7 +22,7 @@ def test_spec_new_creates_spec_with_defaults_and_prints_absolute_path(
     """`ai-team spec new` creates one spec file at S-NNN-<slug>.md with default values."""
     from ai_team.cli import app
 
-    _mkdir(tmp_path / "ai-team" / "specs")
+    make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(app, ["spec", "new", "Launch Plan"])
@@ -49,7 +50,7 @@ def test_spec_new_supports_custom_flags_and_json_output(monkeypatch, tmp_path):
     """`spec new --json` emits id/path at S-NNN-<slug>.md from supplied flags."""
     from ai_team.cli import app
 
-    _mkdir(tmp_path / "ai-team" / "specs")
+    make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(
@@ -94,7 +95,7 @@ def test_spec_new_refuses_to_overwrite_when_allocated_path_exists(
     from ai_team.cli import app
 
     specs = tmp_path / "ai-team" / "specs"
-    _mkdir(specs)
+    make_project(tmp_path)
 
     # Force the allocator to always return S-001 so we can pre-create the target.
     monkeypatch.setattr(spec_mod, "next_spec_id", lambda _root: "S-001")
@@ -114,7 +115,7 @@ def test_spec_new_substitutes_body_h1_with_provided_title(monkeypatch, tmp_path)
     """`spec new` replaces the body H1 placeholder with the provided title."""
     from ai_team.cli import app
 
-    _mkdir(tmp_path / "ai-team" / "specs")
+    make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(app, ["spec", "new", "My New Spec"])
@@ -135,7 +136,7 @@ def test_spec_new_allocates_next_id_from_existing_spec_frontmatter(
     from ai_team.cli import app
 
     specs_dir = tmp_path / "ai-team" / "specs"
-    _mkdir(specs_dir)
+    make_project(tmp_path)
     (specs_dir / "the-intern-agent-service-architecture.md").write_text(
         """---
 id: S-001
@@ -194,6 +195,7 @@ def test_spec_new_allocates_distinct_ids_for_two_concurrent_callers(
     import ai_team.commands.spec as spec_cmd
 
     specs_dir = tmp_path / "ai-team" / "specs"
+    make_project(tmp_path)
     _mkdir(specs_dir / "archive")
 
     monkeypatch.chdir(tmp_path)
@@ -256,7 +258,7 @@ def test_spec_new_allocates_distinct_ids_for_two_concurrent_callers(
 
 def _specs_dir(tmp_path: Path) -> Path:
     specs = tmp_path / "ai-team" / "specs"
-    _mkdir(specs)
+    make_project(tmp_path)
     return specs
 
 
@@ -363,7 +365,7 @@ def test_spec_new_bootstrap_creates_a_review_ready_bootstrap_spec(
     technology and passes validation as a review-ready spec."""
     from ai_team.cli import app
 
-    _mkdir(tmp_path / "ai-team" / "specs")
+    make_project(tmp_path)
     monkeypatch.chdir(tmp_path)
 
     result = CliRunner().invoke(
@@ -388,7 +390,7 @@ def test_spec_new_bootstrap_creates_a_review_ready_bootstrap_spec(
 def test_spec_new_rejects_overview_with_bootstrap(monkeypatch, tmp_path):
     from ai_team.cli import app
 
-    _mkdir(tmp_path / "ai-team" / "specs")
+    make_project(tmp_path)
     monkeypatch.chdir(tmp_path)
 
     result = CliRunner().invoke(app, ["spec", "new", "--overview", "--bootstrap"])

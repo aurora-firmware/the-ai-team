@@ -34,7 +34,7 @@ def default(
 
     The stage is where a loop re-enters the cycle when it resumes the item.
     """
-    kind, path = find_work_item(project_root(), item_id)
+    kind, path = find_work_item(project_root("tracker"), item_id)
     if stage is None:
         model, _ = read_artifact(path, kind)
         typer.echo(str(field(model, "stage") or ""))

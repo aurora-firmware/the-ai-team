@@ -5,11 +5,13 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from tests.project_fixtures import make_project
+
 
 @pytest.fixture(autouse=True)
 def _project_dir(tmp_path):
     """The locator needs the project directory; work items live in the tracker."""
-    (tmp_path / "ai-team").mkdir(exist_ok=True)
+    make_project(tmp_path)
 
 
 TASK_TEMPLATE = """\
@@ -219,8 +221,6 @@ def test_show_no_match_prints_not_found_with_searched_roots_and_exits_non_zero(
 
     (tmp_path / ".ai-team" / "tracker" / "tasks").mkdir(parents=True)
     (tmp_path / ".ai-team" / "tracker" / "bugs").mkdir(parents=True)
-    (tmp_path / "ai-team" / "specs").mkdir(parents=True)
-    (tmp_path / "ai-team" / "decisions").mkdir(parents=True)
 
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(app, ["show", "T-999"])
@@ -232,5 +232,5 @@ def test_show_no_match_prints_not_found_with_searched_roots_and_exits_non_zero(
     assert str(tmp_path / ".ai-team" / "tracker" / "tasks") in stderr
     assert str(tmp_path / ".ai-team" / "tracker" / "bugs") in stderr
     assert str(tmp_path / ".ai-team" / "tracker" / "change-requests") in stderr
-    assert str(tmp_path / "ai-team" / "specs") in stderr
-    assert str(tmp_path / "ai-team" / "decisions") in stderr
+    assert str(tmp_path / "ai-team" / "specs") not in stderr
+    assert str(tmp_path / "ai-team" / "decisions") not in stderr

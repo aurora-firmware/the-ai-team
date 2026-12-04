@@ -16,7 +16,7 @@ def tracker_path(
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """Print the absolute tracker folder shared by every worktree of this repository."""
-    root = project_root()
+    root = project_root("tracker")
     if as_json:
         print_json(
             {

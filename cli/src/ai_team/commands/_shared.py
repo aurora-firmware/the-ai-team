@@ -8,7 +8,7 @@ from pathlib import Path
 
 import typer
 
-from ai_team.core.config import integration_branch
+from ai_team.core.config import ProjectSettingError, integration_branch
 from ai_team.core.fs import ArtifactKind, read_artifact, write_artifact
 from ai_team.core.ids import overview_exists
 from ai_team.core.locator import ProjectRoot, find_project_root
@@ -22,9 +22,17 @@ OVERVIEW_HINT = (
 )
 
 
-def project_root() -> ProjectRoot:
-    """Locate the project from the cwd."""
-    return find_project_root(Path.cwd())
+def project_root(*needs: str) -> ProjectRoot:
+    """Locate the project from the cwd and resolve the declared groups.
+
+    Each name in *needs* is a ``ProjectRoot`` group (``project_dir``, ``tracker``,
+    ``integration_branch``, ``release_branch``). Touching it here makes a missing
+    key fail the command before it reads, prints or writes anything (S-011 REQ-021).
+    """
+    root = find_project_root(Path.cwd())
+    for name in needs:
+        getattr(root, name)
+    return root
 
 
 def _json_value(value: object) -> object:
@@ -90,9 +98,10 @@ def hint_missing_overview(root: ProjectRoot) -> None:
     """Write the advisory missing-S-000 hint to stderr; stdout and exit codes are untouched."""
     try:
         has_overview = overview_exists(root)
-    except OSError, ValueError:
+    except OSError, ValueError, ProjectSettingError:
         # The hint is advisory: an unreadable specs folder or file (including
-        # undecodable text, a ValueError) must never block the command.
+        # undecodable text, a ValueError) must never block the command, nor
+        # must a [project] dir that a tracker-only command does not need.
         return
     if not has_overview:
         typer.echo(OVERVIEW_HINT, err=True)

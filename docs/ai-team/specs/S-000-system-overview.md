@@ -1,7 +1,7 @@
 ---
 id: S-000
 title: System Overview
-version: '0.5'
+version: '0.6'
 status: approved  # draft | review | approved | superseded
 created: '2026-10-22'
 author: planner
@@ -21,7 +21,7 @@ what each is for. A spec owns the contract of one component or feature.
 
 ## Purpose
 
-The AI Team Definition is a reusable framework that lets a team of AI agents build and maintain software in a project autonomously. It defines the rules the agents follow (how work is planned, implemented, reviewed, integrated and approved) and installs those rules into any project in one step, together with the agent roles and procedures that carry them out and the tooling that supports them. With the framework in place, the product owner hands feature work and bug fixes to the agents and gets back changes that have been tested, reviewed and integrated, along with a clear record of what was decided and why.
+The AI Team Definition is a reusable framework that lets a team of AI agents build and maintain software in a project autonomously. It defines the rules the agents follow (how work is planned, implemented, reviewed, integrated and approved) and delivers those rules to any project through a plugin for the agent tool, together with the agent roles and procedures that carry them out and the tooling that supports them, and sets the project up in one step. With the framework in place, the product owner hands feature work and bug fixes to the agents and gets back changes that have been tested, reviewed and integrated, along with a clear record of what was decided and why.
 
 ## Users
 
@@ -40,8 +40,8 @@ The AI Team Definition is a reusable framework that lets a team of AI agents bui
 
 ## Use cases
 
-- **Adopt the framework.** The product owner runs one setup step in their project and gets the roles, procedures, artifact layout and starter project guidance in place. Removes: setup is manual and drifts.
-- **Keep the framework current.** The product owner updates the project to a newer framework version. The delivered roles and procedures are replaced without touching the project's own content, and a layout check reports anything out of place with a suggested fix. Removes: setup is manual and drifts.
+- **Adopt the framework.** The product owner installs the framework's plugin in their agent tool and runs its setup step in the project, giving the project's folder and branches, and gets the roles, procedures, artifact layout and starter project guidance in place. Removes: setup is manual and drifts.
+- **Keep the framework current.** The product owner updates the plugin to a newer framework version, and the delivered roles and procedures come with it. Running the setup step again offers each changed piece of the project's ai-team guidance without touching the project's own content, and a layout check reports anything out of place with a suggested fix. Removes: setup is manual and drifts.
 - **Teach agents the project's specifics.** The product owner records the project's build, test and run commands and conventions in the project guidance, and every agent reads them from there instead of guessing. Removes: agents guess project specifics.
 - **Describe the system.** The product owner and the planning agent write one plain-language overview of the project (its purpose, users, pain points and components), which every later specification is checked against. Removes: inconsistent work artifacts; all-or-nothing oversight.
 - **Bootstrap the project.** Once the overview is approved, the planning agent turns its open technology questions into setup tasks. The agents set up the development environment, record the technology decisions, write the coding guidelines and the project guidance, and describe the project in its readme, before any feature is built. Removes: agents guess project specifics.
@@ -60,7 +60,7 @@ The framework separates *what must happen* from *how it is carried out*. A singl
 
 The rules are carried out by five agent roles (planning, architecture, development, review and integration) and by step-by-step procedures that each role follows. The procedures require evidence before any claim that work is complete, a diagnosis before any bug fix, and a review before any merge. Agents never read or change work state by hand. They use the framework's commands, which create every artifact from a fixed template, enforce the allowed lifecycle moves, and keep tasks, bugs and change requests in a local tracker outside the project's history. Specifications and decisions stay with the project, because they are design documents reviewed alongside the code.
 
-Each role and procedure is written once and installed in the form the supported agent tool reads, so every project gets the same copy. A single setup step installs these definitions, the artifact layout and starter project guidance into a project, and the same step brings an existing project up to a newer version. The project supplies its own commands and conventions in that guidance, so the framework never assumes how a project is built or tested. Documentation for people explains how to install, configure and use the framework.
+Each role and procedure is written once and delivered through a plugin for the supported agent tool, so every project uses the same copy and no project holds one of its own. The plugin's setup step records the project's folder and branches, which the product owner gives and the framework never assumes, and writes the artifact layout and starter project guidance; run again after an update, it brings that guidance up to date with the product owner's consent. The project supplies its own commands and conventions in that guidance, so the framework never assumes how a project is built or tested. Documentation for people explains how to install, configure and use the framework.
 
 Around the delivered software sits the project's development infrastructure: the environment the framework is developed in, the tools that test and check it, the pipelines that check every change and produce releases, and the internal documentation that tells developers how to write the delivered roles and procedures. None of it reaches an adopting project, but it decides how the software is built, checked and delivered.
 
@@ -74,22 +74,22 @@ The components fall into two groups. The **solution** is the software delivered 
 
 - **Name:** Team definition
 - **Responsibility:** The content of the agent team: the process rules (the lifecycle of every kind of work, the quality gates and who approves each, the escalation path, and the standards for code, history and documents), the agent roles that carry them out, and the step-by-step procedures each role follows.
-- **Boundary:** Does not produce the files installed into a project, which Generators do, and is not delivered to the user as documentation. It does not store or move work items. Its own documents are its contract, so no feature specification covers it.
-- **Works with:** Generators, CLI, Internal documentation.
+- **Boundary:** Does not deliver itself to a project or an agent tool, which the Plugin does, and is not delivered to the user as documentation. It does not store or move work items. Its own documents are its contract, so no feature specification covers it.
+- **Works with:** Plugin, CLI, Internal documentation.
 
-#### Generators
+#### Plugin
 
-- **Name:** Generators
-- **Responsibility:** Produces every file the framework hands to a project: the agent and skill files for the supported agent tool, generated from the single Team definition source; the artifact layout and starter project guidance; and the fixed templates for each artifact kind (system overview, specification, task, bug report, decision record, change request and status report).
-- **Boundary:** Does not author role or procedure content, does not track or move artifacts through their lifecycle, and never writes a project's own commands.
-- **Works with:** Team definition, CLI, CI pipelines.
+- **Name:** Plugin
+- **Responsibility:** Delivers ai-team to the supported agent tool: the agent roles and procedures of the Team definition, as their only copy; the setup step that records a project's settings and writes the artifact layout and starter project guidance; the CLI, at the plugin's own version; and the session-start check and work board that show the product owner the state of the project.
+- **Boundary:** Does not author the Team definition's roles and procedures, does not create, track or move artifacts, and never writes a project's own commands.
+- **Works with:** Team definition, CLI, CI pipelines, End-user documentation.
 
 #### CLI
 
 - **Name:** CLI
-- **Responsibility:** The single command interface that people and agents use, built for autonomous use by agents. It installs the framework into a project and keeps it current, checks a project's layout, and creates, lists, shows, validates and moves artifacts through their lifecycle. It keeps tasks, bugs and change requests in a local tracker outside the project's history, enforces the allowed lifecycle moves and the special rules for the system overview, and summarises the state of the work.
-- **Boundary:** Does not define the process, roles or procedures; does not decide what to build or run the agents and loops; and does not overwrite a project's own content without consent.
-- **Works with:** Generators, Team definition, End-user documentation.
+- **Responsibility:** The single command interface that people and agents use, built for autonomous use by agents. It checks a project's layout and settings, creates each artifact from the fixed template for its kind (system overview, specification, task, bug report, decision record, change request and status report), and lists, shows, validates and moves artifacts through their lifecycle. It keeps tasks, bugs and change requests in a local tracker outside the project's history, enforces the allowed lifecycle moves and the special rules for the system overview, and summarises the state of the work.
+- **Boundary:** Does not define the process, roles or procedures; does not set a project up or deliver the roles and procedures, which the Plugin does; does not decide what to build or run the agents and loops; never assumes a project setting the product owner did not give; and does not overwrite a project's own content without consent.
+- **Works with:** Plugin, Team definition, End-user documentation.
 
 #### End-user documentation
 
@@ -121,7 +121,7 @@ The components fall into two groups. The **solution** is the software delivered 
 - **Name:** CI pipelines
 - **Responsibility:** Runs the checks automatically on every proposed change and on the main line, confirms that generated files and the command reference are current, and builds and publishes a versioned release when a version is tagged.
 - **Boundary:** Does not decide when to release or what goes into a release, and does not run inside adopting projects.
-- **Works with:** Test tooling, Development environment, Generators, End-user documentation.
+- **Works with:** Test tooling, Development environment, Plugin, End-user documentation.
 - **Decisions needed:** Which service runs the pipelines, and on which runners? Which checks block a merge? What does a release contain, and where is it published?
 
 #### Internal documentation
@@ -139,7 +139,7 @@ The components fall into two groups. The **solution** is the software delivered 
 - **Running the agents.** The framework relies on existing agent tools to host and run agents; it only defines what they do.
 - **A shared or remote work-item tracker.** Work items are tracked locally for now; a shared backend is deferred to a later phase.
 - **Deploying or operating the software that adopting projects build.** The framework stops when work is approved onto the project's main line.
-- **The copy of ai-team installed in this repository.** The project develops ai-team with ai-team, installed like in any adopting project; that installed copy is local configuration and is neither delivered nor part of the development infrastructure.
+- **The ai-team setup of this repository.** The project develops ai-team with ai-team, through the plugin and set up like any adopting project; that setup is local configuration and is neither delivered nor part of the development infrastructure.
 
 ## Amendment Log
 
@@ -150,3 +150,4 @@ The components fall into two groups. The **solution** is the software delivered 
 | 2026-10-26 | Development environment: a remote repository is required, and access is confirmed by checking that the remote has a branch; the Decisions needed no longer ask how access is confirmed. Decided by the product owner while processing the T-179 handoff. | The project is brownfield; the remote access check only needs to confirm a remote branch exists. | None in flight |
 | 2026-10-26 | The actor called "the human" is now named the product owner, as S-000 defines it. Wording only. Driven by PR #59. | One name for the main actor across the framework and its specs. | None |
 | 2026-11-29 | Use case "Approve a release": the product owner approves a release at the end of each increment, after seeing the product run, and the feedback shapes the next increment. Team definition and Internal documentation: their own documents are their contract, so no feature specification covers them. No MVP marks are added: S-000 was approved before the MVP-scope rule, all its use cases are delivered, and the `1.0.0` release moves the project to the Evolution phase, where S-000 carries none. Version bumped to 0.5. Cross-spec amendments approved with it by the product owner: S-006 0.13 retires REQ-013 and S-009 0.14 retires REQ-020, which set requirements on those components' text. | The process now delivers in increments with a release sign-off per increment (`ai-process/processes/product_phases.md`), and this repository's specs cover only behaviour the CLI's code produces (`AGENTS.md`, Change Paths). | None |
+| 2026-12-04 | cross-spec amendment for S-011, approved with S-011 at its Gate 1. Purpose, the use cases "Adopt the framework" and "Keep the framework current", and the Solution overview: the roles and procedures are delivered through a plugin for the agent tool, and its setup step records the project's folder and branches, which the framework never assumes. Components: the Plugin component replaces Generators; the artifact templates move to the CLI's responsibility; the CLI no longer installs the framework and never assumes a project setting; Team definition and CI pipelines work with the Plugin. Project exclusions: this repository's own ai-team setup, through the plugin, replaces "the copy of ai-team installed in this repository". Version bumped to 0.6. | S-011 makes the plugin the only copy of the agents and skills and replaces `ai-team init` with the plugin's setup step. | The S-011 task plan |

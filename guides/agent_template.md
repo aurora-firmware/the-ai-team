@@ -52,7 +52,7 @@ A role that must read something before any other work may add one optional `## S
 
 ## Agent Source Files
 
-Each agent is one Markdown file under `cli/src/ai_team/init/sources/agents/<role>.md`, exported to `.claude/agents/<role>.md`:
+Each agent is one Markdown file under `plugin/agents/<role>.md`, the only copy of it, which Claude Code loads as `ai-team:<role>`:
 - YAML frontmatter carries `name`, `description`, `tools`, `model`, and `skills`; `tools` and `skills` are first-class frontmatter fields.
 - The agent body contains the nine canonical sections in Markdown.
 
@@ -166,9 +166,9 @@ Every role that uses tracker skills requires `Bash` to invoke the `ai-team` CLI.
 
 If a role has broad tools for platform reasons, restate path restrictions in `Folder Scope` and `Quality Bar`.
 
-## Self-Contained `.claude/` Rule
+## Self-Contained Plugin Rule
 
-The `.claude/agents/` and `.claude/skills/` folders must be standalone. Agents must **not** reference content outside `.claude/` — no `ai-process/...` paths, no cross-repo citations. If a rule belongs to the framework spec, state the part the role or procedure carries out in the skill that owns it, or create a dedicated skill when multiple callers need it (see `git-conventions`, `coding-standards` and `role-report` as examples of cross-cutting rules extracted into a skill). The review checklist is carried out by `code-review`.
+The plugin's `agents/` and `skills/` folders must be standalone. Agents must **not** reference content outside them — no `ai-process/...` paths, no cross-repo citations. If a rule belongs to the framework spec, state the part the role or procedure carries out in the skill that owns it, or create a dedicated skill when multiple callers need it (see `git-conventions`, `coding-standards` and `role-report` as examples of cross-cutting rules extracted into a skill). The review checklist is carried out by `code-review`.
 
 ## Where Escalation Mechanics Live
 
@@ -200,4 +200,4 @@ Keep agents stable and small. When behavior becomes a repeatable sequence, creat
 - Cross-referencing other agents operationally (*"spawned by the Reviewer agent"* when in fact a skill is doing the work).
 - Broad tool access without Folder Scope restrictions.
 - Restating the `role-report` fields, evidence forms or escalation block in the agent.
-- Referencing `ai-process/` paths. Agents must be self-contained within `.claude/`.
+- Referencing `ai-process/` paths. Agents must be self-contained within the plugin's `agents/` and `skills/`.

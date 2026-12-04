@@ -1,7 +1,7 @@
 # ai-team CLI Usage Guide
 
-This guide covers installation, initialisation, daily workflows, the expected
-`ai-team/` folder structure, and a maintainer section. For an exhaustive list
+This guide covers installation, setting up a project, daily workflows, the
+project settings and folder structure, and a maintainer section. For an exhaustive list
 of every command, flag, and argument, see [commands.md](commands.md).
 
 ---
@@ -10,9 +10,9 @@ of every command, flag, and argument, see [commands.md](commands.md).
 
 1. [Development warning](#development-warning)
 2. [Installation](#installation)
-3. [Initialisation](#initialisation)
+3. [Setting up a project](#setting-up-a-project)
 4. [Daily Workflows](#daily-workflows)
-5. [Project Folder Structure](#project-folder-structure)
+5. [Project Settings and Folder Structure](#project-settings-and-folder-structure)
 6. [For Maintainers](#for-maintainers)
 
 ---
@@ -29,27 +29,6 @@ The warning goes to stderr for help, version, successful commands, failed
 commands, and commands that emit JSON. Normal human-readable and JSON output
 remains on stdout, so redirect or parse stdout without including the warning.
 
-### Version mismatch warning
-
-When the project's `.ai-team.toml` records an `[init].framework_version` that
-differs from the running `ai-team` version (exact string comparison, as in
-`ai-team check-layout`), every command except `init` also writes this warning
-once to stderr, after the development warning:
-
-```text
-Warning: .ai-team.toml framework_version <configured> does not match ai-team <running>. Install ai-team <configured>, or run `ai-team init --update-skills` to update the project to <running>.
-```
-
-The warning is skipped when:
-
-- no project or no `.ai-team.toml` is found;
-- the versions are equal;
-- `[init].framework_version` is missing, empty, or not a version string;
-- `.ai-team.toml` is not valid TOML;
-- the command is `ai-team init`, or the run is root `--help` or `--version`.
-
-The warning never changes stdout, `--json` output, or the exit code.
-
 ---
 
 ## Installation
@@ -64,7 +43,9 @@ In Claude Code, run:
 /plugin install ai-team --marketplace aurora-firmware/the-ai-team
 ```
 
-The plugin (`plugin/` in this repository, listed by `.claude-plugin/marketplace.json`) puts `plugin/bin/ai-team` on the PATH of Claude's Bash tool, after your own PATH entries. It runs the release wheel whose version is the plugin's `version` through `uvx`, so `ai-team` is available to Claude, not in your own terminal. An `ai-team` you installed yourself runs instead. A SessionStart hook tells Claude, in a project with `.ai-team.toml`, when uv is missing, when another `ai-team` runs instead of the plugin's, or when `[init] framework_version` differs from the plugin version. The agents and skills still come from `ai-team init`.
+The plugin (`plugin/` in this repository, listed by `.claude-plugin/marketplace.json`) puts `plugin/bin/ai-team` on the PATH of Claude's Bash tool, after your own PATH entries. It runs the release wheel whose version is the plugin's `version` through `uvx`, so `ai-team` is available to Claude, not in your own terminal. An `ai-team` you installed yourself runs instead. A SessionStart hook tells Claude, in a project with `.ai-team.toml`, when uv is missing, when another `ai-team` runs instead of the plugin's, and when `.claude/agents/` or `.claude/skills/` holds an exported copy of an agent or skill the plugin ships (left by ai-team 1.x), which can be deleted.
+
+The plugin is also the only source of the agents and skills. Claude Code offers them as `ai-team:<name>` (`ai-team:dev-loop`, `ai-team:developer`), and each agent preloads its skills by that name (`skills: ai-team:using-ai-team ai-team:tdd ...`). They live in `plugin/agents/` and `plugin/skills/`; the CLI package carries none of them, and no command exports or copies them. A plugin release ships the agents, skills and CLI of one version.
 
 In a project with `.ai-team.toml`, the plugin also shows a work board, read from `ai-team status --json` and the `ai-team list ... --json` commands with the same `ai-team` Claude runs:
 
@@ -73,7 +54,7 @@ In a project with `.ai-team.toml`, the plugin also shows a work board, read from
 - **Toasts** when an item changes state: a task completed, an item blocked, a change-request waiting for approval, a new item.
 - **`/ai-team:changes`**, which lists every item this session changed.
 
-A spec counts as done when all its tasks are completed; one whose tasks were never tracked shows "no tracked tasks". The board refreshes every minute, right after Claude runs an `ai-team` command that changes state (`init`, `task`, `bug`, `change-request`, `spec` or `adr`), and when a role subagent reports. `/ai-team:board` and `/ai-team:changes` are the plugin's two skills (`plugin/skills/`); the board answers them itself, so they reach the model only where the board is not loaded, and then summarise `ai-team status` instead. Its code is a hooks module, `plugin/hooks/board.tsx`, with its tests in `plugin/hooks/board.test.tsx` (`claude plugin test plugin`). The terminal draws no Claude Code theme, so the board's colours are its own.
+A spec counts as done when all its tasks are completed; one whose tasks were never tracked shows "no tracked tasks". The board refreshes every minute, right after Claude runs an `ai-team` command that changes state (`task`, `bug`, `change-request`, `spec` or `adr`), and when a role subagent reports. `/ai-team:board` and `/ai-team:changes` are the plugin's two skills (`plugin/skills/`); the board answers them itself, so they reach the model only where the board is not loaded, and then summarise `ai-team status` instead. Its code is a hooks module, `plugin/hooks/board.tsx`, with its tests in `plugin/hooks/board.test.tsx` (`claude plugin test plugin`). The terminal draws no Claude Code theme, so the board's colours are its own.
 
 ### From GitHub Releases
 
@@ -91,8 +72,9 @@ uv build
 pipx install --force dist/*.whl
 ```
 
-The wheel carries the package-owned sources in `cli/src/ai_team/init/sources/`,
-which `ai-team init` writes into a project. The build never reads the
+The wheel carries the CLI and the artifact templates in
+`cli/src/ai_team/templates/`. It carries no agent, skill, project skeleton or
+guidance template: those are in `plugin/`. The build never reads the
 repository's `.claude/` folder.
 
 ### Verify the install
@@ -103,137 +85,36 @@ ai-team --version
 
 ---
 
-## Initialisation
+## Setting up a project
 
-`ai-team init` scaffolds a fresh AI-team repository, adopts a repository that
-already has some of the files, and upgrades one that is already initialised.
-Run it from the target project's root directory.
-
-```bash
-ai-team init [PATH] [OPTIONS]
-```
-
-`PATH` defaults to `.` (the current directory).
-
-### Init cases
-
-`init` looks at the repository and picks one of three cases. The detection
-does not depend on any flag: `init` detects an upgrade from `[init] framework_version`
-in `.ai-team.toml`.
-
-| Case | Detected when | What `init` does |
-|---|---|---|
-| Upgrade | `.ai-team.toml` exists in the repository root and records `[init] framework_version`. | Keeps every configured setting and asks two questions (below); a question that covers no files is not asked. Nothing is overwritten without a yes. Missing project-skeleton files that no question covers are written without a question and never overwritten. |
-| New project | There is no `.ai-team.toml` that records `[init] framework_version` (a hand-written one that presets settings is kept), and none of the files `init` would write exists. | Writes the scaffold, the tracker folder and `.ai-team.toml`. No overwrite question is asked. |
-| Adoption | There is no `.ai-team.toml` that records `[init] framework_version`, but some files `init` would write already exist: agent, skill or project files, or a root `AGENTS.md`. | Lists the existing agent, skill and project files and asks once: `Overwrite these existing files?` Root `AGENTS.md` is not part of that question; it follows the table under [Root guidance files](#root-guidance-files). |
-
-**Upgrade questions.** An upgrade asks, in order:
-
-1. `Update the ai-team docs (AGENTS.md, .gitignore) in <project dir>?`
-2. `Update the agents and skills?`
-
-Each defaults to no. `--update-docs` answers the first yes and `--update-skills`
-answers the second yes without asking; with `--no-interactive` an unanswered
-question is no. A yes on the agents and skills question also bumps
-`[init].framework_version` in `.ai-team.toml`, so run it to clear the version
-mismatch warning.
-`init` writes no coding guidelines file and never touches one the project keeps.
-
-**Adoption question.** Answering no (or running with `--no-interactive`) keeps
-every existing file, writes only the missing ones and lists the skipped files.
-Answering yes overwrites them, and each replaced file is reported as
-`OVERWROTE: <path>`.
-
-**Stale definitions.** After an upgrade updates the agents and skills, any agent
-or skill in `.claude/agents/` and `.claude/skills/` that this version of `ai-team` does not ship is
-left alone, and `init` writes this warning to stderr:
+The agents and skills come from the plugin, and the CLI sets nothing up. In a
+Claude Code session opened in the project's git repository, the product owner
+runs the plugin's setup skill:
 
 ```text
-Warning: these skills or agents are not shipped by this version of ai-team; they were neither updated nor removed:
-- <path>
+/ai-team:setup
 ```
 
-### Flags
+Setup asks for each of the four required settings that `.ai-team.toml` lacks
+(see [The `.ai-team.toml` marker](#the-ai-teamtoml-marker)) and records only the
+answers the product owner gives. It then:
 
-| Flag | Description |
-|---|---|
-| `--dry-run` | Print what the real run with the same flags would do, without touching the filesystem. Lines are `WOULD WRITE` (new file), `WOULD OVERWRITE` (every approved overwrite, including `--update-docs` and `--update-skills` on an upgrade), `WOULD CREATE` (a missing tracker folder), `WOULD UPDATE` (a `.gitignore` missing the tracker rule) and `WOULD PROMPT` (a root `AGENTS.md`, or a file covered by an upgrade or adoption question, that the interactive run would ask about; a dry run never prompts). The first line reports the detected case: `CASE: upgrade`, `CASE: new project` or `CASE: adoption`. Root guidance files the real run would skip are not listed. |
-| `--force` | Answer yes to every overwrite question: on an upgrade both the docs and the agents-and-skills questions, on an adoption the single overwrite question, and the root guidance prompts per the table under [Root guidance files](#root-guidance-files). Configured `[project] dir`, `[tracker] dir`, `[git] integration_branch`, `[git] release_branch` and any other tables are kept on an upgrade. Every existing file that is replaced is reported as `OVERWROTE: <path>`. |
-| `--update-docs` | On an upgrade, update the ai-team docs without asking. |
-| `--update-skills` | On an upgrade, update the agents and skills without asking. |
-| `--project-dir TEXT` | Artifact folder, at any depth (e.g. `docs/ai-team`). Defaults to the configured `[project] dir`, else `ai-team`. Must be relative and contain no `..`. |
-| `--integration-branch TEXT` | Branch that task, bug, and planning work integrates into. Defaults to the configured `[git] integration_branch`, else `dev-agent`. |
-| `--release-branch TEXT` | Branch the integration branch merges into after Gate 5 sign-off. Defaults to the configured `[git] release_branch`, else `main`. |
-| `--no-interactive` | Skip all prompts. |
-| `--create-root-guidance` | Create root `AGENTS.md` from a starter template without prompting, in interactive and non-interactive mode. An existing file is replaced only together with `--force`. Defaults to false. |
+- writes what is missing of the project skeleton under `[project] dir`
+  (`AGENTS.md`, `.gitignore`, `specs/`, `decisions/` and `docs/`), with the project folder filled in;
+- adds the tracker folder to the root `.gitignore` when it lies inside the
+  repository and git does not ignore it yet;
+- offers the root `AGENTS.md` from a starter template when it is missing; it
+  tells AI tools how to build, test and run your project;
+- shows a difference and asks before replacing any existing file it ships, and
+  never replaces one without a yes;
+- ends by listing each key it recorded and each file it wrote, replaced or kept.
 
-### What gets scaffolded
+A key with no valid answer is not recorded, and nothing that needs it is
+written. Setup stops before writing anything outside a git repository.
 
-`ai-team init` never copies `ai-process/`. The agents, skills and project skeleton
-come from the package-owned sources bundled under `ai_team.init.sources`
-(`project/`, `agents/`, `skills/`); the starter root `AGENTS.md` comes from its `root/` folder.
-
-`init` always writes `.claude/agents/` and `.claude/skills/`. Running
-`ai-team init .` writes:
-
-```
-ai-team/
-  AGENTS.md       ← project guidance file
-  specs/
-  decisions/
-  docs/
-.ai-team/
-  tracker/        ← local work-item tracker (git-ignored)
-.claude/
-  agents/
-  skills/
-.ai-team.toml     ← includes [tracker] dir = ".ai-team/tracker"
-.gitignore        ← gains a /.ai-team/ rule
-```
-
-The next steps printed by `init` name each skill as `/name`.
-
-Each folder is created with a `.gitkeep` placeholder so git tracks the
-empty directories.
-
-`.ai-team.toml` is the marker file that tells the CLI where the project root
-is. It records the framework version used.
-
-### Root guidance files
-
-After scaffolding the project skeleton and tool files, `ai-team init` offers to
-create a root-level `AGENTS.md` from a starter template. `AGENTS.md` is the only
-guidance file `init` generates, in the project folder and in the repository root.
-It tells AI tools how to build, test, and run your project.
-
-- **Interactive mode** (default): the CLI prompts for the file. Answer `y` to
-  create a starter template, or `n` to skip.
-- **`--create-root-guidance`**: creates the file without prompting, in
-  interactive and non-interactive mode. Useful in CI or scripted setup flows.
-- **`--no-interactive` without `--create-root-guidance`**: skips the file.
-
-Existing root guidance files are never overwritten unless `--force` is also passed:
-
-| Flags, file exists | Interactive | `--no-interactive` |
-|---|---|---|
-| none | left untouched | left untouched |
-| `--force` | prompts; overwritten on yes | left untouched |
-| `--force --create-root-guidance` | overwritten, no prompt | overwritten, no prompt |
-
-Every file `init` creates is reported on stdout as `WROTE: <path>` (`WOULD WRITE` in a dry run) and every file it replaces as `OVERWROTE: <path>` (`WOULD OVERWRITE` in a dry run). The tracker folder it creates is reported as `CREATED: <path>` (`WOULD CREATE` in a dry run) and the root `.gitignore` it adds the tracker rule to as `UPDATED: <path>` (`WOULD UPDATE` in a dry run). Only an adoption lists kept files, on stderr: the existing agent, skill and project-skeleton files its overwrite question kept. Kept root guidance is not listed, and an upgrade lists no kept files. The `WROTE` and `OVERWROTE` lines cover root guidance, generated agents and skills, project-skeleton files, and `.ai-team.toml`.
-
-### Example: preview then initialise
-
-```bash
-# Preview without writing
-ai-team init . --no-interactive --dry-run
-
-# Initialise for real (interactive: prompts for root AGENTS.md)
-ai-team init .
-
-# Non-interactive with root guidance files
-ai-team init . --no-interactive --create-root-guidance
-```
+Run it again after a plugin update: it keeps every key already set, asks only
+for missing ones, and offers to refresh the shipped files that differ.
+`ai-team check-layout` shows what is missing at any time.
 
 ---
 
@@ -241,20 +122,22 @@ ai-team init . --no-interactive --create-root-guidance
 
 ### Check the repository layout
 
-Run the read-only layout diagnostic from anywhere inside an initialized
-repository:
+Run the read-only layout diagnostic from anywhere inside a project:
 
 ```bash
 ai-team check-layout
 ```
 
-The command runs four ordered validation levels:
+The command needs no setting. It runs three ordered validation levels:
 
-1. **Level 1 — expected directories.** Checks the configured project directory,
-   every directory in the current project scaffold, and the agent and skill
-   directories. Extra directories are allowed. Also
-   reports a tracker folder that lies inside the repository but is not ignored
-   by git.
+1. **Level 1 — marker, keys and expected directories.** Reports a missing or
+   unparsable `.ai-team.toml` (a finding that names no key), or else each of the
+   four required keys that is missing, empty or invalid, naming the key and the constraint its value
+   breaks, with `/ai-team:setup` as the fix. A check that needs a missing value
+   is reported as not completed, and the other checks run. Otherwise it checks the
+   configured project directory and every directory of the project skeleton
+   (extra directories are allowed), and reports a tracker folder that lies inside
+   the repository but is not ignored by git.
 2. **Level 2 — artifact names and frontmatter.** Checks managed specs and
    decisions in the project directory, and tasks, bugs, and change requests in
    the tracker, for the expected filename and required frontmatter. Tasks, bugs,
@@ -263,8 +146,6 @@ The command runs four ordered validation levels:
 3. **Level 3 — root guidance.** Requires root `AGENTS.md`. It must contain
    non-placeholder `Build and Install`, `Test`, `Run`, `Lint and Format`, and
    `Key Conventions` guidance.
-4. **Level 4 — version alignment.** Checks that the framework version recorded
-   in `.ai-team.toml` exactly matches the running CLI distribution version.
 
 Each finding reports `Level`, `Path`, `Problem`, and `Suggested fix`. Findings
 are ordered by level and then path. A clean repository prints an explicit
@@ -419,10 +300,10 @@ branch, or `null`), `baseline_test_command` and `invalid`.
 ### Create a spec or ADR
 
 ```bash
-# New specification (lands in ai-team/specs/ as S-NNN-<slug>.md)
+# New specification (lands in <project dir>/specs/ as S-NNN-<slug>.md)
 ai-team spec new "Billing reconciliation" --author "planner" --status draft
 
-# New Architecture Decision Record (lands in ai-team/decisions/), created accepted
+# New Architecture Decision Record (lands in <project dir>/decisions/), created accepted
 ai-team adr new "Use PostgreSQL for ledger storage"
 
 # An ADR that awaits the product owner's decision is created proposed
@@ -430,7 +311,7 @@ ai-team adr new "Move ledger to event sourcing" --status proposed
 ```
 
 `spec new` writes a draft scaffold of a feature spec. The spec-writing agent
-fills it through the exported `new-spec` skill, which follows the authoring
+fills it through the plugin's `new-spec` skill, which follows the authoring
 contract in the framework's spec authoring guide.
 
 ### System overview (S-000)
@@ -494,15 +375,15 @@ ai-team list adrs
 
 Gate 5 is the product owner's release sign-off at the end of each increment:
 the product owner sees the product run, merges the integration branch
-(`[git] integration_branch`, default `dev-agent`) into the release branch
-(`[git] release_branch`, default `main`), and tags the release. These two
+(`[git] integration_branch`) into the release branch
+(`[git] release_branch`), and tags the release. These two
 commands give the context needed:
 
 ```bash
 # Inline summary in the terminal
 ai-team status
 
-# Write a full progress report to ai-team/docs/reports/
+# Write a full progress report to <project dir>/docs/reports/
 ai-team report
 
 # Override the output path
@@ -566,10 +447,10 @@ Exit code is 1 if any error-level finding is reported.
 
 ---
 
-## Project Folder Structure
+## Project Settings and Folder Structure
 
 Every command that reads or writes artifacts resolves the project root through
-the **locator**, which tries four strategies in order:
+the **locator**, which tries three strategies in order:
 
 1. **Explicit `root=` argument** — only when callers pass `root` programmatically.
 2. **`AI_TEAM_ROOT` environment variable** — set this to override auto-detection
@@ -577,22 +458,22 @@ the **locator**, which tries four strategies in order:
    ```bash
    export AI_TEAM_ROOT=/path/to/repo
    ```
-3. **Walk up from `cwd` looking for `.ai-team.toml`** — uses the `[project] dir`
-   value from the file as the artifact folder name.
-4. **Walk up from `cwd` looking for a folder named `ai-team`** — the
-   convention-based fallback.
+3. **Walk up from `cwd` looking for `.ai-team.toml`** — the nearest one is the
+   project. The CLI never takes a folder named `ai-team`, or any other folder,
+   as the project in its place.
 
-If no project root is found the CLI prints an error that suggests running
-`ai-team init` and exits with code 1.
+The CLI assumes no project setting. The settings come from `.ai-team.toml` and
+have no default; the failures below say what to do.
 
 ### The `.ai-team.toml` marker
 
-`ai-team init` writes `.ai-team.toml` in the repository root with content
-similar to:
+`.ai-team.toml` sits in the repository root. It marks the project root and holds
+the project's settings. `/ai-team:setup` writes it, or you write it by hand.
+Four keys are required, and none has a default:
 
 ```toml
 [project]
-dir = "ai-team"
+dir = "docs/ai-team"
 
 [tracker]
 dir = ".ai-team/tracker"
@@ -602,49 +483,71 @@ integration_branch = "dev-agent"
 release_branch = "main"
 
 [test]
-baseline = "uv run pytest"   # optional; init does not write it
-
-[init]
-framework_version = "0.1.0"
+baseline = "uv run pytest"   # optional
 ```
 
-The `[project] dir` key is what the locator reads in strategy 3. It accepts any
-relative folder inside the repository, at any depth (for example
-`docs/ai-team`), with no `..` component; `check-layout` validates it and checks
-the artifacts inside it.
+| Key | What it is | Value |
+|---|---|---|
+| `[project] dir` | The folder holding the project's specs, ADRs and ai-team docs | A relative path inside the repository, at any depth, with no `..` |
+| `[tracker] dir` | The local tracker folder for tasks, bugs and change-requests | A relative path (resolved as [Expected layout](#expected-layout) says), an absolute path or a `~` path |
+| `[git] integration_branch` | The branch reviewed task and bug branches merge into | A branch name |
+| `[git] release_branch` | The branch the integration branch merges into after the Gate 5 sign-off | A branch name |
 
-To preset settings before the first `ai-team init`, write only the `[project]`,
-`[tracker]` and `[git]` tables and leave out `[init]`: `init` writes `[init]` itself,
-and a marker that already records `[init] framework_version` is treated as an upgrade.
-
-The `[git] integration_branch` key names the branch that task, bug, and
-planning work integrates into (default `dev-agent`). The `[git] release_branch`
-key names the branch the integration branch merges into after Gate 5 sign-off
-(default `main`).
+An empty string counts as missing. Every other table and key is kept as the
+project wrote it.
 
 The optional `[test] baseline` key names the command that runs the project's
 whole test suite. When it is set, the loops and `integrate` use it and do not
-search the project guidance for a test command. `init` keeps it on an upgrade.
+search the project guidance for a test command.
 
-The generated agents and skills name these settings through the
-`{{project_dir}}`, `{{integration_branch}}` and `{{release_branch}}`
-placeholders. `ai-team init`
-fills them in from `.ai-team.toml` when it writes the files, so after changing
-any of these settings, run `ai-team init . --update-skills --update-docs` to refresh them.
-Hand edits to generated files are overwritten by that refresh.
+The agents and skills name the settings through the variables
+`AI_TEAM_PROJECT_DIR`, `AI_TEAM_INTEGRATION_BRANCH` and `AI_TEAM_RELEASE_BRANCH`,
+defined in the `using-ai-team` skill. They read the values from `.ai-team.toml`
+when they need them, so changing a setting needs no refresh of the agents and
+skills.
+
+### What fails without a setting
+
+A command that needs a key that is missing, empty or invalid exits 1, writes
+nothing to stdout (with or without `--json`) and changes no file. Its stderr
+message names the key as `[<table>] <key>`, says what the key is for and whether
+it is missing or invalid, and says to record it in `.ai-team.toml` by asking the
+product owner or running `/ai-team:setup`. A command needs a key when it reads or
+writes what the key names:
+
+| Key | Needed by commands that |
+|---|---|
+| `[project] dir` | read or write specs or ADRs (for example `list specs`, `spec new`, `show` of a spec, `validate`, `status`, `report`) |
+| `[tracker] dir` | read or write tasks, bugs, change-requests or loop files (for example `list tasks`, `task new`, `show` of a task, `next`, `log`, `tracker path`, `status`) |
+| `[git] integration_branch` | create a work branch from it or compare with it (`task start`, `bug start`, `review-package`) |
+| `[git] release_branch` | report the product phase (`status`, `report`) |
+
+A command that does not need the missing key runs as before. Two more failures:
+
+- **No `.ai-team.toml`**, in the starting folder or above it (or in the folder
+  `AI_TEAM_ROOT` names): every command except `check-layout`, `--help` and
+  `--version` exits 1 with a stderr message that says no `.ai-team.toml` was found
+  and that `/ai-team:setup` sets the project up.
+- **A project folder that does not exist**: when `[project] dir` is valid but its
+  folder is missing, a command that needs it exits 1 naming the folder and
+  pointing to `/ai-team:setup`. The CLI does not look for another
+  `.ai-team.toml` above the project.
+
+`check-layout` is the exception to all three: it reports a missing marker or key
+as a level 1 finding and runs the checks that do not need it.
 
 ### Expected layout
 
 ```
 <repo-root>/
-  .ai-team.toml               ← locator marker; written by ai-team init
-  ai-team/                    ← artifact root (name comes from [project] dir)
+  .ai-team.toml               ← locator marker and settings; written by /ai-team:setup
+  <project dir>/              ← artifact root ([project] dir)
     specs/                    ← feature specifications
-      archive/                ← superseded and withdrawn specs (not created by init;
+      archive/                ← superseded and withdrawn specs (not created by setup;
                               │  spec IDs and validation also scan it)
     decisions/                ← Architecture Decision Records (ADR-NNN-*.md)
     docs/reports/             ← on-demand status reports (git-ignored by default)
-  .ai-team/tracker/           ← local work-item tracker ([tracker] dir; git-ignored)
+  <tracker dir>/              ← local work-item tracker ([tracker] dir; git-ignored)
     tasks/                    ← T-NNN-*.md; state is the status field
     bugs/                     ← B-NNN-*.md; state is the status field
     change-requests/          ← CR-NNN-*.md; state is the status field
@@ -676,7 +579,7 @@ never deleted: the lock is a kernel-level `flock` on the file, released
 automatically when the holding process exits, so leaving the sentinel on disk
 is harmless and removing it would reopen the race the lock exists to prevent.
 
-`ai-team init` scaffolds an `ai-team/.gitignore` with a `.ai-team.lock` entry,
+`/ai-team:setup` writes `<project dir>/.gitignore` with a `.ai-team.lock` entry,
 so the sentinel never shows up as untracked in `git status`, and a
 `docs/reports/` entry that keeps on-demand status reports untracked.
 
@@ -694,8 +597,8 @@ The `ai_team` package lives in `cli/src/ai_team/` and is structured as:
 | `ai_team.commands/` | One module per command group; auto-discovered at startup. |
 | `ai_team.commands._shared` | Helpers shared by several command modules (not mounted as a command). |
 | `ai_team.core/` | Pure-Python helpers with no Typer dependency. |
-| `ai_team.core.locator` | Project root resolution (four-strategy locator). |
-| `ai_team.core.config` | Reads `.ai-team.toml` settings and fills the `{{project_dir}}`, `{{integration_branch}}` and `{{release_branch}}` placeholders. |
+| `ai_team.core.locator` | Project root resolution (three-strategy locator). |
+| `ai_team.core.config` | Reads `.ai-team.toml`: the four required settings with their validity rules, and the failures a missing one, a missing marker or a missing project folder raises. |
 | `ai_team.core.layout` | Layout contract and the `check-layout` levels. |
 | `ai_team.core.tracker` | Local tracker: folder resolution and work-item lookup. |
 | `ai_team.core.lock` | The `.ai-team.lock` sentinel for concurrent ID allocation. |
@@ -703,13 +606,11 @@ The `ai_team` package lives in `cli/src/ai_team/` and is structured as:
 | `ai_team.core.fs` | Artifact file read/write helpers. |
 | `ai_team.core.models` | Dataclasses for task, bug, change-request, spec, and ADR frontmatter. |
 | `ai_team.core.templates` | Loads bundled Markdown templates from the package. |
-| `ai_team.core.tool_paths` | Where the exported agents and skills go in a project. |
 | `ai_team.core.validate` | Artifact metadata validation logic. |
 | `ai_team.core.workitems` | Loop bookkeeping on task and bug files: next-item selection, the frontmatter fields the CLI owns, dated entries, the product phase. |
 | `ai_team.core.plan_checks` | The mechanical Gate 2 checks behind `validate --plan`. |
 | `ai_team.core.spec_content` | Structural checks for feature-spec bodies. |
-| `ai_team.templates/` | Bundled Markdown artifact templates (task, bug, change-request, spec, system-overview, adr, progress-report). Read at runtime. |
-| `ai_team.init.sources/` | Authored sources that `init` reads at runtime: `agents/`, `skills/`, `project/` and `root/` (the starter root `AGENTS.md`). |
+| `ai_team.templates/` | Bundled Markdown artifact templates, read at runtime by the `new` commands and `report`. |
 | `ai_team.render` | Rich console and JSON output helpers. |
 
 ### How to add a new command
@@ -737,27 +638,25 @@ Run a specific test file:
 uv run pytest tests/test_task_new.py -v
 ```
 
-### How to maintain the init sources
+### Where the agents and skills live
 
-`ai-team init` writes a project's files straight from the package-owned sources.
-There is no generated copy: edit a source, and the next build ships it.
+They are not part of the CLI package. The plugin is their only source and route
+(ADR-005), and nothing exports, copies or generates them:
 
-- `cli/src/ai_team/init/sources/skills/<name>/SKILL.md` — one source file per
-  skill, plus its optional `assets/`, `references/` and `scripts/` folders. A skill
-  folder holds nothing else: `init` exports everything in it, except `__pycache__`
-  and `.DS_Store`. Written to `.claude/skills/`.
-- `cli/src/ai_team/init/sources/agents/*.md` — one source file per agent, written
-  to `.claude/agents/`.
-- `cli/src/ai_team/init/sources/project/` — the project skeleton: `AGENTS.md`,
-  `.gitignore`, and the empty `specs/`, `decisions/` and `docs/` folders.
-- `cli/src/ai_team/init/sources/root/AGENTS.md` — the starter root guidance.
+- `plugin/agents/<role>.md` — one source file per agent.
+- `plugin/skills/<name>/SKILL.md` — one source file per skill, plus its optional
+  `assets/`, `references/` and `scripts/` folders. Claude Code offers them as
+  `ai-team:<name>`, and an agent preloads its skills by that name in its
+  `skills:` line.
+- `plugin/skills/setup/assets/project/` — the project skeleton `/ai-team:setup`
+  writes: `AGENTS.md`, `.gitignore`, and the empty `specs/`, `decisions/` and
+  `docs/` folders.
+- `plugin/skills/setup/assets/root/AGENTS.md` — the starter root guidance.
 
-The artifact templates in `cli/src/ai_team/templates/` are read from the installed
-package in the same way.
-
-`ai-team init` never copies `ai-process/`. The specification layer is
-intentionally excluded — only the implementation layer (agents, skills) and the
-project skeleton are bundled.
+Edit a source, and the next plugin release ships it. The artifact templates in
+`cli/src/ai_team/templates/` stay in the CLI wheel and are read from the
+installed package. Neither the plugin nor the wheel copies `ai-process/`: the
+specification layer is intentionally excluded.
 
 ### How to build and release
 
@@ -788,14 +687,16 @@ added docs, examples, and scratch files for sensitive material and replace it wi
 placeholders if needed.
 
 **End-to-end packaging check.** Run this sequence from a clean shell to confirm
-the package builds, installs, and initializes correctly:
+the package builds and installs, and that a project with no `.ai-team.toml`
+fails as it should:
 
 ```bash
 cd cli && uv build \
   && pipx install --force dist/*.whl \
-  && d=$(mktemp -d) && ai-team init "$d" --no-interactive \
-  && ai-team --version && (cd "$d" && ai-team status) \
-  && test -d "$d/ai-team" && test -d "$d/.claude" && test -f "$d/.ai-team.toml"
+  && ai-team --version \
+  && d=$(mktemp -d) && git -C "$d" init -q \
+  && (cd "$d" && ! ai-team status 2>/dev/null) \
+  && (cd "$d" && ai-team check-layout; test $? -eq 1)
 ```
 
 To install the local wheel for manual testing:

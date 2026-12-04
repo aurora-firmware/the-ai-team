@@ -1,7 +1,6 @@
 ---
 name: board
 description: Show the ai-team work board of this project. Run only when the product owner types /ai-team:board.
-disable-model-invocation: true
 ---
 
 # ai-team board

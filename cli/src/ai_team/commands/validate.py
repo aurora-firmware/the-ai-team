@@ -77,7 +77,7 @@ def default(
     ),
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
-    root = project_root()
+    root = project_root("project_dir", "tracker")
     hint_missing_overview(root)
     if plan is not None:
         _report([finding.as_dict() for finding in validate_plan(root, plan)], as_json)

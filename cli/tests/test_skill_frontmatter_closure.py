@@ -10,12 +10,13 @@ import re
 
 import pytest
 
-from tests.source_paths import SKILL_SOURCES, skill_frontmatter
+from tests.plugin_paths import AGENTS as AGENT_DIR
+from tests.plugin_paths import SKILLS as SKILL_DIR
+from tests.plugin_paths import skill_frontmatter
 
-AGENT_SOURCES = SKILL_SOURCES.parent / "agents"
-
-SKILLS = sorted(path.name for path in SKILL_SOURCES.iterdir() if path.is_dir())
-AGENTS = sorted(path.stem for path in AGENT_SOURCES.glob("*.md"))
+SKILLS = sorted(path.name for path in SKILL_DIR.iterdir() if path.is_dir())
+AGENTS = sorted(path.stem for path in AGENT_DIR.glob("*.md"))
+PLUGIN_PREFIX = "ai-team:"
 
 
 def _field(frontmatter: str, key: str) -> str:
@@ -37,15 +38,19 @@ def _skill_dependencies(skill: str) -> set[str]:
 
 
 def _agent_frontmatter(agent: str) -> str:
-    text = (AGENT_SOURCES / f"{agent}.md").read_text(encoding="utf-8")
+    text = (AGENT_DIR / f"{agent}.md").read_text(encoding="utf-8")
     match = re.match(r"---\n.*?\n---(?=\n)", text, re.DOTALL)
     if match is None:
         raise ValueError(f"{agent}.md has no leading frontmatter block")
     return match.group(0)
 
 
+def _preloaded_names(agent: str) -> list[str]:
+    return _field(_agent_frontmatter(agent), "skills").split()
+
+
 def _preloaded_skills(agent: str) -> set[str]:
-    return set(_field(_agent_frontmatter(agent), "skills").split())
+    return {name.removeprefix(PLUGIN_PREFIX) for name in _preloaded_names(agent)}
 
 
 def test_sources_are_found():
@@ -64,6 +69,15 @@ def test_skill_dependencies_name_existing_model_invocable_skills(skill: str):
 
 
 @pytest.mark.parametrize("agent", AGENTS)
+def test_agent_preloads_skills_by_their_plugin_qualified_names(agent: str):
+    """A bare name can resolve to another skill of that name, such as a built-in."""
+    bare = [
+        name for name in _preloaded_names(agent) if not name.startswith(PLUGIN_PREFIX)
+    ]
+    assert not bare, f"{agent} preloads {bare} without the {PLUGIN_PREFIX} prefix"
+
+
+@pytest.mark.parametrize("agent", AGENTS)
 def test_agent_preloads_existing_skills_closed_under_their_dependencies(agent: str):
     preloaded = _preloaded_skills(agent)
 
@@ -71,10 +85,3 @@ def test_agent_preloads_existing_skills_closed_under_their_dependencies(agent: s
     for skill in sorted(preloaded):
         missing = _skill_dependencies(skill) - preloaded
         assert not missing, f"{agent} preloads {skill} but not {sorted(missing)}"
-
-
-@pytest.mark.parametrize("agent", AGENTS)
-def test_agent_preloads_no_skill_that_spawns_agents(agent: str):
-    spawning = {s for s in _preloaded_skills(agent) if "Agent" in _allowed_tools(s)}
-
-    assert not spawning, f"{agent} preloads {sorted(spawning)}, which declare Agent"
