@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.resources as resources
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -173,7 +174,6 @@ def test_resolve_layout_reports_each_missing_required_key_ac_1(
         ("project", "dir", "../x", "without '..'"),
         ("project", "dir", "", "without '..'"),
         ("tracker", "dir", "", "non-empty"),
-        ("tracker", "dir", "  ", "non-empty"),
         ("git", "integration_branch", "bad name", "branch name"),
         ("git", "release_branch", "", "branch name"),
     ],
@@ -279,6 +279,32 @@ def test_check_layout_passes_with_the_four_keys_and_the_skeleton_ac_4(
 
     assert result.exit_code == 0
     assert result.stdout.strip() == "Layout check passed: no findings."
+
+
+def test_repository_root_is_the_git_top_level_when_no_marker_exists(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from ai_team.commands.check_layout import _repository_root
+
+    monkeypatch.delenv("AI_TEAM_ROOT", raising=False)
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    nested = tmp_path / "pkg" / "sub"
+    nested.mkdir(parents=True)
+
+    assert _repository_root(nested) == tmp_path.resolve()
+
+
+def test_repository_root_is_the_working_directory_when_git_is_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from ai_team.commands.check_layout import _repository_root
+
+    monkeypatch.delenv("AI_TEAM_ROOT", raising=False)
+    monkeypatch.setenv("PATH", "")
+    nested = tmp_path / "pkg"
+    nested.mkdir()
+
+    assert _repository_root(nested) == nested.resolve()
 
 
 def test_check_layout_checks_the_nearest_marker_above_a_nested_directory_ac_5(

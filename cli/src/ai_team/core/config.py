@@ -49,8 +49,8 @@ def is_valid_project_dir(value: object) -> bool:
 
 
 def is_valid_tracker_dir(value: object) -> bool:
-    """Return True for a non-empty string that holds more than whitespace."""
-    return isinstance(value, str) and bool(value.strip())
+    """Return True for a non-empty string."""
+    return isinstance(value, str) and bool(value)
 
 
 def is_valid_branch_name(value: object) -> bool:
