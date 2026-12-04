@@ -74,7 +74,7 @@
 <g class="n d8"><rect x="740" y="240" width="4" height="22" rx="2" fill="#9CA3AF"/><text xml:space="preserve" class="t mono" x="754" y="256" text-anchor="start" fill="#FFFFFF">.ai-team.toml</text><text xml:space="preserve" class="s" x="1052" y="256" text-anchor="end">the four required settings</text></g>
 <g class="n d9"><rect x="740" y="280" width="4" height="22" rx="2" fill="#FABA6A"/><text xml:space="preserve" class="t mono" x="754" y="296" text-anchor="start" fill="#FFFFFF">AGENTS.md</text><text xml:space="preserve" class="s" x="1052" y="296" text-anchor="end">root guidance (optional)</text></g>
 <g class="n d9"><rect x="740" y="320" width="4" height="22" rx="2" fill="#9CA3AF"/><text xml:space="preserve" class="t mono" x="754" y="336" text-anchor="start" fill="#FFFFFF">.gitignore</text><text xml:space="preserve" class="s" x="1052" y="336" text-anchor="end">keeps the tracker out of git</text></g>
-<g class="n d10"><rect x="740" y="360" width="4" height="22" rx="2" fill="#9CA3AF"/><text xml:space="preserve" class="t mono" x="754" y="376" text-anchor="start" fill="#FFFFFF">.ai-team/tracker/</text><text xml:space="preserve" class="s" x="1052" y="376" text-anchor="end">tasks · bugs · CRs</text></g>
+<g class="n d10"><rect x="740" y="360" width="4" height="22" rx="2" fill="#9CA3AF"/><text xml:space="preserve" class="t mono" x="754" y="376" text-anchor="start" fill="#FFFFFF">.ai-team/</text><text xml:space="preserve" class="s" x="1052" y="376" text-anchor="end">tracker · tasks · bugs · CRs</text></g>
 <g class="n d12"><text xml:space="preserve" class="s" x="560" y="518" text-anchor="middle">The plugin keeps the agents and skills: the project holds none. ai-process/ stays here as the spec they implement.</text></g>
   </g>
 </svg>
