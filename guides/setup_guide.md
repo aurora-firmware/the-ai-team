@@ -22,11 +22,13 @@ Install the CLI one of two ways.
 
 On Claude Code releases older than 2.1.275, add the marketplace first with `/plugin marketplace add aurora-firmware/the-ai-team`, then run `/plugin install ai-team@the-ai-team`.
 
-The plugin puts `ai-team` on the PATH of Claude's Bash tool. The command runs the CLI release that matches the plugin version through `uvx`, which downloads it on first use. It is not on your own terminal's PATH, so ask Claude to run the commands in this guide. If you also install the CLI yourself, your install runs instead of the plugin's. At session start in an ai-team project, the plugin tells Claude when uv is missing, when another `ai-team` runs instead of its own, or when the project's agents and skills (`[init] framework_version`) are another version than the plugin's CLI. The plugin does not ship the agents and skills: `ai-team init` still writes them into the project (Step 2).
+The plugin puts `ai-team` on the PATH of Claude's Bash tool. The command runs the CLI release that matches the plugin version through `uvx`, which downloads it on first use. It is not on your own terminal's PATH, so ask Claude to run the commands in this guide. If you also install the CLI yourself, your install runs instead of the plugin's. At session start in an ai-team project, the plugin tells Claude when uv is missing or when another `ai-team` runs instead of its own.
+
+The plugin also ships the ai-team's agents and skills. Claude Code offers them as `ai-team:<name>` (`/ai-team:dev-loop`, the `ai-team:developer` agent); nothing is copied into your project.
 
 In an ai-team project the plugin also shows a work board: a line above the prompt with the progress, what needs you and the role at work; `/ai-team:board`, a pane with the progress by spec, what needs you and the work in flight, where pressing an item shows its file; toasts when items change state; and `/ai-team:changes`, what this session changed. See [`cli/docs/usage.md`](../cli/docs/usage.md#with-the-claude-code-plugin).
 
-**A standalone install.** Download the wheel from the project's GitHub Releases page:
+**A standalone install** gives you the `ai-team` command in your own terminal. The agents and skills still come from the plugin. Download the wheel from the project's GitHub Releases page:
 
 ```bash
 pipx install https://github.com/aurora-firmware/the-ai-team/releases/download/<tag>/ai_team-<version>-py3-none-any.whl
@@ -46,34 +48,34 @@ ai-team report
 
 For a full usage walkthrough see [`cli/docs/usage.md`](../cli/docs/usage.md); for an exhaustive command and flag reference see [`cli/docs/commands.md`](../cli/docs/commands.md).
 
-### Step 2: Initialize the Project
+### Step 2: Set Up the Project
 
-In your target repository, run `ai-team init` to export the bundled agent and skill definitions and create the project folders:
+In Claude Code, in your target repository, run:
 
-```bash
-ai-team init . --no-interactive --create-root-guidance
+```text
+/ai-team:setup
 ```
 
-This exports from the CLI package scaffold sources:
+The setup skill asks you for the four settings the project needs and records your answers in `.ai-team.toml`. It never picks a value for you, and there are no defaults:
 
-- **Agent definitions** into `.claude/agents/`
-- **Skill definitions** into `.claude/skills/<name>/SKILL.md`
-- **Project directory** `ai-team/` (or the folder set by `--project-dir`) with `specs/`, `decisions/`, and `docs/` folders and its own `AGENTS.md` and `.gitignore`
-- **`.ai-team.toml`** configuration file
+- `[project] dir` — the folder for the specs, ADRs and ai-team docs, a relative path at any depth (such as `ai-team` or `docs/ai-team`);
+- `[tracker] dir` — the local tracker folder for tasks, bugs and change-requests (such as `.ai-team/tracker`);
+- `[git] integration_branch` — the branch reviewed task and bug branches merge into (such as `dev-agent`);
+- `[git] release_branch` — the branch the integration branch merges into at the Gate 5 sign-off (such as `main`).
 
-Tasks, bugs, and change-requests do not live in the project directory. They live in the local tracker, outside version control. `ai-team init` also configures it: it writes `[tracker] dir = ".ai-team/tracker"` to `.ai-team.toml`, creates the folder, and adds `/.ai-team/` to `.gitignore`. To use a different artifact folder (at any depth, such as `docs/ai-team`), integration branch or release branch (the Gate 5 merge target, default `main`), pass `--project-dir`, `--integration-branch` and `--release-branch` to `ai-team init`, or set `[project] dir`, `[git] integration_branch` and `[git] release_branch` in `.ai-team.toml` before running it; leave out `[init]`, which `init` writes itself. `ai-team init` keeps existing values. To upgrade an installed project, re-run `ai-team init`: when `.ai-team.toml` exists and records `[init] framework_version` it asks whether to update the ai-team docs (`ai-team/AGENTS.md`, `ai-team/.gitignore`) and whether to update the agents and skills, each defaulting to no, and keeps every configured value. Pass `--update-docs` or `--update-skills` to answer a question yes without asking (`--update-skills` also clears the framework version mismatch warning), or `--force` to answer every question yes. `init` never writes or touches the coding guidelines; the project bootstrap writes them. Generated agents and skills carry the configured folder and branches, so the development and bug-fix loops take no other integration branch per run; re-run `ai-team init --update-skills --update-docs` after changing any of them, rather than editing the generated files by hand.
+It then writes the project skeleton into the project folder (`specs/`, `decisions/` and `docs/`, with the folder's own `AGENTS.md` and `.gitignore`), adds the tracker folder to the root `.gitignore` when the tracker lies inside the repository, and offers a starter root `AGENTS.md` when the repository has none.
 
-The `ai-process/` specification documents are not exported. They live in the AI team definition meta-repository and serve as the authoritative spec for the rules the agents and skills implement. You do not need them in your project.
+Tasks, bugs, and change-requests do not live in the project directory. They live in the local tracker, outside version control; the CLI creates the folder on its first write.
 
-The exported files are package-owned: `init` writes them from the sources in the CLI package (`cli/src/ai_team/init/sources/`). The framework's agents, skills and project skeleton are changed in those sources, never in the exported copies (see [`cli/docs/usage.md`, How to maintain the init sources](../cli/docs/usage.md#how-to-maintain-the-init-sources)).
+Setup never overwrites a file without asking: a file that differs from the plugin's version is shown as a diff and replaced only on your yes. Run `/ai-team:setup` again after a plugin update to refresh the ai-team docs; it keeps every setting already recorded and asks only for missing ones. A CLI command that needs a setting the project lacks fails and names it; the agent then asks you for the value and records it.
+
+The `ai-process/` specification documents are not shipped. They live in the AI team definition meta-repository and serve as the authoritative spec for the rules the agents and skills implement. You do not need them in your project.
 
 ### Step 3: Fill In Your Project's AGENTS.md
 
-Fill in the `AGENTS.md` in your project root. `AGENTS.md` is the only generated guidance file, and the one `ai-team check-layout` level 3 requires. The test instructions in this file are especially important: `dev-loop` starts baseline command discovery from root project guidance, then follows clear references to project-local docs such as the coding guidelines the project guidance names (default `docs/development/coding_guidelines.md`), README files, build configuration, or other documented test instructions. If no automated baseline command is documented, or the available guidance is ambiguous, `dev-loop` will ask the product owner for the intended command or for explicit confirmation that no automated baseline test is available before claiming a task.
+Fill in the `AGENTS.md` in your project root. It is the one root guidance file `ai-team check-layout` level 3 requires. The test instructions in this file are especially important: `dev-loop` starts baseline command discovery from root project guidance, then follows clear references to project-local docs such as the coding guidelines the project guidance names (default `docs/development/coding_guidelines.md`), README files, build configuration, or other documented test instructions. If no automated baseline command is documented, or the available guidance is ambiguous, `dev-loop` will ask the product owner for the intended command or for explicit confirmation that no automated baseline test is available before claiming a task.
 
-The Step 2 command created a starter root `AGENTS.md` (`--create-root-guidance`) if it was missing; if you ran `init` without that flag, create the file yourself with the headings below. Request it on that first `init` run; on an initialized project, `--create-root-guidance` adds it later if missing. An existing root `AGENTS.md` is never overwritten unless `--force` is also set: `--force` alone prompts in interactive mode and leaves it untouched with `--no-interactive`, while `--force --create-root-guidance` overwrites it without prompting. Every file `init` creates is reported on stdout as `WROTE: <path>` (`WOULD WRITE` in a dry run) and every file it replaces as `OVERWROTE: <path>` (`WOULD OVERWRITE` in a dry run). The tracker folder it creates is reported as `CREATED: <path>` (`WOULD CREATE` in a dry run) and the root `.gitignore` it adds the tracker rule to as `UPDATED: <path>` (`WOULD UPDATE` in a dry run). Only an adoption lists kept files, on stderr: the existing agent, skill and project-skeleton files its overwrite question kept. Kept root guidance is not listed, and an upgrade lists no kept files.
-
-The starter `AGENTS.md` follows the root guidance template in the CLI package (`cli/src/ai_team/init/sources/root/AGENTS.md`). `ai-team check-layout` requires these `##` sections in the file: `Build and Install`, `Test`, `Run`, `Lint and Format`, and `Key Conventions`. If you write the file by hand, use the same headings and fill in your project's commands and conventions.
+If you declined the starter `AGENTS.md` in Step 2, create the file yourself. `ai-team check-layout` requires these `##` sections in it: `Build and Install`, `Test`, `Run`, `Lint and Format`, and `Key Conventions`. Fill in your project's commands and conventions under each.
 
 ### Step 4: Customize for Your Stack
 
@@ -81,7 +83,7 @@ The starter `AGENTS.md` follows the root guidance template in the CLI package (`
 
 **Test sets** — The framework fixes only the regression suite: the tests tasks deliver, run before every merge into the integration branch. Give it a global time limit, so a hang is a failure, and one shared test support (setup, waiting, cleanup) that every test uses. Any other test set (performance, stress, soak, a full browser matrix) is the project's own: the project guidance says which exist, the command for each, and when each runs. A spec criterion may name the project's own tests as its verification; it then gets no task. A project with only the regression suite says so in one line.
 
-**Coding guidelines** — `ai-team init` does not scaffold them. The project bootstrap (see Step 6) writes them once S-000 is approved, to the document the project guidance names (default `docs/development/coding_guidelines.md`), with project-specific rules:
+**Coding guidelines** — setup does not write them. The project bootstrap (see Step 6) writes them once S-000 is approved, to the document the project guidance names (default `docs/development/coding_guidelines.md`), with project-specific rules:
 - Stack and framework conventions.
 - Formatter, linter, and dependency policy.
 - Naming conventions and file layout.
@@ -89,7 +91,7 @@ The starter `AGENTS.md` follows the root guidance template in the CLI package (`
 - The test sets, the command for each and when each runs (see Test sets above).
 - Any commands not already listed in `AGENTS.md`.
 
-The framework's general, language-agnostic coding standards are already built into the exported agents and skills; this file only adds your project's rules.
+The framework's general, language-agnostic coding standards are already built into the plugin's agents and skills; this file only adds your project's rules.
 
 **`.claude/settings.json`** — Configure permissions for your project. Every agent runs the `ai-team` CLI through Bash, so allow it, and add your own build and test commands:
 ```json
@@ -105,17 +107,11 @@ The framework's general, language-agnostic coding standards are already built in
 
 Run these checks to confirm everything is in place:
 
-1. **Directory structure**: All exported files and project folders exist. Artifact templates are bundled in the CLI and are not copied into the project.
-   ```bash
-   ls .claude/agents/developer.md
-   ls .claude/skills/new-task/SKILL.md
-   ls -d ai-team/specs ai-team/decisions ai-team/docs
-   ls .ai-team.toml
-   ```
+1. **Layout**: Ask Claude to run `ai-team check-layout`. It reports no finding once the settings, the project folders and the root `AGENTS.md` sections are in place. Artifact templates are bundled in the CLI and are not copied into the project.
 
-2. **Slash commands work**: Run `/status-report` — it should produce an empty report with zero counts.
+2. **Slash commands work**: Run `/ai-team:status-report` — it should produce an empty report with zero counts.
 
-3. **Create a test task**: Run `/new-task` and verify a file appears in the `tasks/` folder of the tracker (`ai-team tracker path`) and that `git status` stays clean.
+3. **Create a test task**: Run `/ai-team:new-task` and verify a file appears in the `tasks/` folder of the tracker (`ai-team tracker path`) and that `git status` stays clean.
 
 4. **Cancel the test task**: `ai-team task set-status <task-id> cancelled --reason "setup check"`. Work items are changed only through `ai-team` commands; there is no delete command.
 

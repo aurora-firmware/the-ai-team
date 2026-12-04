@@ -1,7 +1,7 @@
 ---
 id: S-011
 title: Framework distribution through the Claude Code plugin
-version: '0.2'
+version: '0.3'
 status: approved  # draft | review | approved | superseded | withdrawn
 created: '2026-12-04'
 author: planner
@@ -188,7 +188,7 @@ search for a folder named `ai-team` when no `.ai-team.toml` is found.
 
 1. At session start, the plugin's check finds exported copies under `.claude/` and
    tells Claude, which tells the product owner (REQ-017).
-2. The product owner follows the setup guide's migration section (Assumptions,
+2. The product owner follows the migration notes of the 2.0.0 release notes (Assumptions,
    Compatibility): run `/ai-team:setup`, which keeps the settings already recorded and
    asks for any missing key (1.x projects often lack `[tracker] dir` or
    `[git] release_branch`), and delete the exported copies (REQ-006, REQ-012). A
@@ -695,9 +695,9 @@ stdout, also with `--json`, and SHALL leave every file unchanged.
   the CLI's setting defaults breaks what 1.x projects rely on, so this work ships as the
   major release 2.0.0, with no deprecation period. The migration is to install the
   plugin, run `/ai-team:setup` (REQ-006, REQ-012) and delete the exported copies the
-  session-start notice names (REQ-017). The setup guide's migration section describes it;
-  that guide is hand-written End-user documentation, maintained by direct pull request
-  (S-008, Exclusions), and lands before the release. The product owner sets
+  session-start notice names (REQ-017). The migration notes go in the release notes of
+  2.0.0 only: no documentation shipped with the CLI or the plugin, nor the framework's
+  own documentation, describes what 2.0.0 removed or how to migrate. The product owner sets
   `version` in `plugin/.claude-plugin/plugin.json` to `2.0.0` and tags the release after
   the Gate 5 sign-off; CI's release job refuses a tag that differs from that version.
 - **The project is a git repository** (S-006), so the tracker ignore rule and
@@ -740,7 +740,7 @@ stdout, also with `--json`, and SHALL leave every file unchanged.
 3. **The setup skill and the session-start notice** — `/ai-team:setup` with its skeleton
    and root template assets, and the hook notice. Depends on phase 2. Observable: the
    REQ-017 tests pass and the setup skill passes its inspection.
-4. **Release** — the setup guide's migration section by direct pull request, the
+4. **Release** — the migration notes in the 2.0.0 release notes, the
    sample-project demonstrations (REQ-003, REQ-006, REQ-012), and the 2.0.0 release by
    the product owner after Gate 5 (Assumptions, Compatibility). The `using-ai-team`
    change it needs has already landed (commits a5ad618e and deb42578). Depends on phase 3.
@@ -756,3 +756,4 @@ None.
 | 2026-12-04 | spec-truth reconciliation — FAIL | AC-003.1 "invoke the skills they name" and the bare-name Assumption no longer hold (agents have no Skill tool; agents preload `ai-team:<name>` since 77bd872e); the amendments of S-000 0.6, S-003 0.7 and S-006 0.15 are approved, not pending; amend the spec, no follow-up tasks | none |
 | 2026-12-04 | REQ-003 statement: an agent's preloaded skills and the skill names that skills and the main session invoke (was "that agents and skills invoke") resolve to the plugin's skills. AC-003.1 Then: the run's Developer and Reviewer start with their preloaded `ai-team:` skills and follow them, and the loop invokes the `ai-team:` skills it names; its Verification stays a demonstration. Assumptions (first bullet) and Interfaces, Consumed (first item): a bare skill name can resolve to another skill of that name, such as a built-in, so agents preload `ai-team:<name>` and `using-ai-team` points to `ai-team:<name>`; `Skill(<name>)` grants in skill frontmatter keep bare names, relying on the 2026-12-01 probe, and REQ-003's demonstration shows any change. Assumptions, "Agents and skills may use any skill": the agents preload, and the skills and the main session invoke; the reliance is no limit on what a plugin subagent preloads. Purpose, Interfaces (Consumed, third item) and Assumptions no longer call the S-000 0.6, S-003 0.7 and S-006 0.15 amendments pending. Version bumped to 0.2. Driven by spec-truth reconciliation and by ADR-005's amendment (commit aa474216, qualified agent skill names). No scope change. | The built work is right and the spec was stale: the S-011 demonstration (T-227) found a bare skill name resolving to Claude Code's built-in `code-review`, agents have no Skill tool, and the three cross-spec amendments were approved at S-011's Gate 1. | none |
 | 2026-12-04 | spec-truth reconciliation — PASS | re-run on 0.2: AC-003.1, REQ-003, the skill-name Assumptions and the Interfaces "Consumed" items hold of what was built (qualified agent preloads, T-227 run 2); no "pending" wording remains | none |
+| 2026-12-04 | Compatibility, the 1.x journey and Implementation Order phase 4: the migration notes go in the 2.0.0 release notes, not in a setup-guide migration section; no shipped or framework documentation describes removed features or the migration | Product owner decision | none |

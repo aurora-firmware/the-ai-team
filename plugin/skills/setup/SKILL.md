@@ -38,7 +38,7 @@ Do not judge a value yourself.
 
 1. Ask for each key the findings name, and only those, stating its constraint from the table. A key already set and valid is never asked about.
 2. A value you suggest becomes the value only when the product owner picks it. Record only values the product owner gave. A vague reply ("whatever is standard", "just put main for now") is not a value: ask once for the value, offering a suggestion.
-3. Record the answers in `.ai-team.toml` with the Edit tool (Write when the file is missing), keeping every other table and key as the project wrote it, including a leftover `[init]` table.
+3. Record the answers in `.ai-team.toml` with the Edit tool (Write when the file is missing), keeping every other table and key as the project wrote it.
 4. Run `ai-team check-layout` again. Ask once more for a key it still reports as invalid, stating the constraint its finding names.
 5. A key with no valid answer counts as missing: write nothing that needs it in Steps 4 and 5, and name it at the end. Do not write a placeholder or a default for it.
 

@@ -116,15 +116,6 @@ Run it again after a plugin update: it keeps every key already set, asks only
 for missing ones, and offers to refresh the shipped files that differ.
 `ai-team check-layout` shows what is missing at any time.
 
-Version 2.0 removed `ai-team init` and all its options, the version mismatch
-warning, `check-layout` level 4 and every default setting.
-
-A project set up with ai-team 1.x runs `/ai-team:setup` once. It keeps the
-settings already recorded and asks for any key the project lacks (1.x projects
-often lack `[tracker] dir` or `[git] release_branch`). The copies of the agents
-and skills exported under `.claude/agents/` and `.claude/skills/` can then be
-deleted, and a leftover `[init]` table may stay: no command reads it.
-
 ---
 
 ## Daily Workflows
@@ -146,7 +137,7 @@ The command needs no setting. It runs three ordered validation levels:
    is reported as not completed, and the other checks run. Otherwise it checks the
    configured project directory and every directory of the project skeleton
    (extra directories are allowed), and reports a tracker folder that lies inside
-   the repository but is not ignored by git. A leftover `[init]` table is no finding.
+   the repository but is not ignored by git.
 2. **Level 2 — artifact names and frontmatter.** Checks managed specs and
    decisions in the project directory, and tasks, bugs, and change requests in
    the tracker, for the expected filename and required frontmatter. Tasks, bugs,
@@ -503,8 +494,7 @@ baseline = "uv run pytest"   # optional
 | `[git] release_branch` | The branch the integration branch merges into after the Gate 5 sign-off | A branch name |
 
 An empty string counts as missing. Every other table and key is kept as the
-project wrote it. A leftover `[init]` table, `framework_version` included, is
-read by nothing and changes no command's output, warning or exit code.
+project wrote it.
 
 The optional `[test] baseline` key names the command that runs the project's
 whole test suite. When it is set, the loops and `integrate` use it and do not
