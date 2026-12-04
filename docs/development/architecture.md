@@ -192,7 +192,8 @@ no CLI command. It works in this order, so nothing is written before every answe
 1. Stop outside a git repository (`git rev-parse --show-toplevel` fails).
 2. Run `ai-team check-layout` at the repository root and read the marker and key
    findings (S-003 REQ-013) to learn which of the four keys are missing, empty or
-   invalid. The CLI is the one owner of what a valid value is; the skill states the
+   invalid. With no `.ai-team.toml` the only finding is the missing file, which names
+   no key, so all four keys need an answer. The CLI is the one owner of what a valid value is; the skill states the
    constraints to the product owner but does not judge values itself.
 3. Ask for those keys only; record the answers in `.ai-team.toml` with the Edit tool
    (Write when the file is missing), keeping every other table and key. A value the skill suggests is recorded only when the

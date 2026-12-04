@@ -131,8 +131,8 @@ ai-team check-layout
 The command needs no setting. It runs three ordered validation levels:
 
 1. **Level 1 — marker, keys and expected directories.** Reports a missing or
-   unparsable `.ai-team.toml`, and each of the four required keys that is
-   missing, empty or invalid, naming the key and the constraint its value
+   unparsable `.ai-team.toml` (a finding that names no key), or else each of the
+   four required keys that is missing, empty or invalid, naming the key and the constraint its value
    breaks, with `/ai-team:setup` as the fix. A check that needs a missing value
    is reported as not completed, and the other checks run. Otherwise it checks the
    configured project directory and every directory of the project skeleton

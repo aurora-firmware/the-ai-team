@@ -24,7 +24,8 @@ Otherwise work from that directory, the repository root.
 ### Step 2: Learn which keys need an answer
 
 Run `ai-team check-layout` at the repository root and read its marker and key findings.
-It is the one judge of a valid value: it names each of the four keys below that is missing, empty or invalid.
+It is the one judge of a valid value: with a `.ai-team.toml`, it names each of the four keys below that is missing, empty or invalid.
+With no `.ai-team.toml`, it reports only the missing file and names no key: then all four keys need an answer.
 Do not judge a value yourself.
 
 | Key | Constraint to state when asking |
@@ -36,7 +37,7 @@ Do not judge a value yourself.
 
 ### Step 3: Ask for those keys only, and record the answers
 
-1. Ask for each key the findings name, and only those, stating its constraint from the table. A key already set and valid is never asked about.
+1. Ask for each key the findings name (all four when `.ai-team.toml` is missing), and only those, stating its constraint from the table. A key already set and valid is never asked about.
 2. A value you suggest becomes the value only when the product owner picks it. Record only values the product owner gave. A vague reply ("whatever is standard", "just put main for now") is not a value: ask once for the value, offering a suggestion.
 3. Record the answers in `.ai-team.toml` with the Edit tool (Write when the file is missing), keeping every other table and key as the project wrote it.
 4. Run `ai-team check-layout` again. Ask once more for a key it still reports as invalid, stating the constraint its finding names.
