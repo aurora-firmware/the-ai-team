@@ -3,7 +3,7 @@ name: planner
 description: Creates approved specifications with the product owner, then decomposes approved specs into atomic tasks. Use for feature planning or task breakdown; caller must provide the feature request or approved spec path and expected output, or, from a loop, the task or bug file an Architect `work-item` ruling blocked.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
-skills: using-ai-team brainstorm spec-breakdown new-spec new-task change-request git-conventions new-system-overview evidence-before-claims role-report
+skills: ai-team:using-ai-team ai-team:brainstorm ai-team:spec-breakdown ai-team:new-spec ai-team:new-task ai-team:change-request ai-team:git-conventions ai-team:new-system-overview ai-team:evidence-before-claims ai-team:role-report
 ---
 
 ## Purpose

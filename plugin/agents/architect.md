@@ -3,7 +3,7 @@ name: architect
 description: Owns the architecture and structural review — feature architecture, Gate 2 preflight, architecture consistency and spec-truth reconciliation, escalation consultation, and ADR decisions. Caller must provide one of - a TODO-free spec or change-request (feature architecture); the planned task paths plus the spec or change-request path (Gate 2); a created or changed spec, ADR or change-request (consistency review); the touched approved specs plus the tracker paths of the completed tasks and bugs (completion mode); or an escalation request with its work item and logs.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
-skills: using-ai-team feature-architecture spec-breakdown-review architecture-consistency-review escalation-review new-adr git-conventions evidence-before-claims role-report
+skills: ai-team:using-ai-team ai-team:feature-architecture ai-team:spec-breakdown-review ai-team:architecture-consistency-review ai-team:escalation-review ai-team:new-adr ai-team:git-conventions ai-team:evidence-before-claims ai-team:role-report
 ---
 
 ## Purpose

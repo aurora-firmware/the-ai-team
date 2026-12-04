@@ -57,7 +57,7 @@ Ask about each differing file on its own: one yes covers one file.
 ### Step 5: Ignore the tracker folder
 
 Do this only when `[tracker] dir` is set and resolves inside the repository.
-When `git check-ignore -q <dir>` fails, append one rule for the folder to the root `.gitignore` (`/<dir>/` for a path relative to the root), creating the file when it is missing and keeping every existing line as it is. When it succeeds, add nothing.
+When `git check-ignore -q <dir>/` fails (the trailing slash matters: the folder may not exist yet), append one rule for the folder to the root `.gitignore` (`/<dir>/` for a path relative to the root), creating the file when it is missing and keeping every existing line as it is. When it succeeds, add nothing.
 Never create the tracker folder: the CLI creates it on its first write.
 
 ### Step 6: Offer or compare the root `AGENTS.md`

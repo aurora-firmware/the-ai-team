@@ -78,7 +78,10 @@ def _agent_frontmatter(role: str) -> str:
 def _required_skills() -> set[str]:
     names: set[str] = set()
     for role in ROLES:
-        names |= set(_field(_agent_frontmatter(role), "skills").split())
+        names |= {
+            name.removeprefix("ai-team:")
+            for name in _field(_agent_frontmatter(role), "skills").split()
+        }
     for skill_dir in SKILLS.iterdir():
         granted = _field(skill_frontmatter(skill_dir.name), "allowed-tools")
         names |= set(re.findall(r"Skill\(([a-z0-9-]+)\)", granted))

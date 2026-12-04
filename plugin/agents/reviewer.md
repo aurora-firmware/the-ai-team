@@ -3,7 +3,7 @@ name: reviewer
 description: Reviews completed task or bug-fix work after Developer handoff. Caller must provide the task or bug file, source branch, relevant diff or changed files, test evidence, and expected verdict location.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
-skills: using-ai-team code-review debug new-bug coding-standards evidence-before-claims role-report
+skills: ai-team:using-ai-team ai-team:code-review ai-team:debug ai-team:new-bug ai-team:coding-standards ai-team:evidence-before-claims ai-team:role-report
 ---
 
 ## Purpose

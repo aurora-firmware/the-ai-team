@@ -16,6 +16,8 @@ The skills hold the procedures, gates, and artifact rules for this project; acti
 
 If you were dispatched as a subagent with an explicit task and a named skill, skip the Procedure below and follow that skill instead. The Project Variables still apply.
 
+The AI team's skills are the `ai-team:` ones. A bare name such as `code-review` or `debug` can also name another skill, such as a built-in: invoke `ai-team:<name>`.
+
 ## Project Variables
 
 The agents and skills name three project settings by variable.
