@@ -12,7 +12,7 @@ import pytest
 from tests.plugin_paths import PLUGIN_ROOT
 
 HOOK = PLUGIN_ROOT / "hooks" / "session-start.sh"
-SYSTEM_TOOLS = ("bash", "git", "sed", "head", "dirname")
+SYSTEM_TOOLS = ("bash", "git", "sed", "head", "dirname", "basename")
 
 
 @pytest.fixture
