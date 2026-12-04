@@ -2,8 +2,9 @@
 ai_team.core.config — shared ``.ai-team.toml`` settings and placeholder rendering.
 
 Provides:
-  - ``ProjectSettingError``, ``MarkerNotFound`` and ``ProjectFolderMissing`` — the
-    errors of a project that is not set up, each carrying its stderr message.
+  - ``ProjectSettingError``, ``MarkerNotFound``, ``MarkerInvalid`` and
+    ``ProjectFolderMissing`` — the errors of a project that is not set up, each
+    carrying its stderr message.
   - ``is_valid_project_dir(value)`` — whether ``[project] dir`` is a usable
     relative folder, at any depth (``ai-team`` or ``docs/ai-team``).
   - ``is_valid_tracker_dir(value)`` — whether ``[tracker] dir`` is a string
@@ -14,7 +15,7 @@ Provides:
     command that needs one fails without, and the error naming it. No default
     is ever used.
   - ``read_marker(repo)`` — the parsed marker, or an empty table when it is
-    missing or unreadable.
+    missing; ``MarkerInvalid`` when it cannot be read or parsed.
   - ``required_setting(data, setting)`` — the valid value of a required
     key, or ``SettingMissing``.
   - ``integration_branch(repo)`` — the configured integration branch.
@@ -55,6 +56,16 @@ class MarkerNotFound(ProjectSettingError):
         super().__init__(
             "No .ai-team.toml was found. It marks the project root and holds its "
             f"settings; {SETUP_HINT} sets the project up."
+        )
+
+
+class MarkerInvalid(ProjectSettingError):
+    """The ``.ai-team.toml`` cannot be read or is not valid TOML."""
+
+    def __init__(self, reason: object) -> None:
+        super().__init__(
+            f".ai-team.toml is invalid: {reason}. No setting can be read from it "
+            f"until it is corrected; correct the file, or run {SETUP_HINT}."
         )
 
 
@@ -143,15 +154,19 @@ REQUIRED_SETTINGS = (
 
 
 def read_marker(repo: Path) -> dict:
-    """Return the parsed ``repo/.ai-team.toml``, or ``{}`` when absent or invalid."""
+    """Return the parsed ``repo/.ai-team.toml``, or ``{}`` when it is absent.
+
+    Raises ``MarkerInvalid`` when the file exists but cannot be read or parsed,
+    so a present key is never reported as missing.
+    """
     marker = repo / ".ai-team.toml"
     if not marker.is_file():
         return {}
     try:
         with marker.open("rb") as stream:
             return tomllib.load(stream)
-    except OSError, tomllib.TOMLDecodeError:
-        return {}
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise MarkerInvalid(exc) from exc
 
 
 def _table_value(data: dict, table: str, key: str) -> object:

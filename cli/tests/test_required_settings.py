@@ -208,3 +208,25 @@ def test_tracker_new_does_not_need_project_dir_req_013(
     assert result.exit_code == 0, result.stderr
     assert Path(json.loads(result.stdout)["path"]).is_file()
     assert "[project] dir" not in result.stderr
+
+
+@pytest.mark.parametrize(
+    "command",
+    [["list", "specs", "--json"], ["task", "new", "X", "--json"], ["status", "--json"]],
+)
+def test_unparsable_marker_is_reported_as_invalid_not_missing_req_013(
+    tmp_path, monkeypatch, command
+):
+    make_project(tmp_path)
+    marker = tmp_path / ".ai-team.toml"
+    marker.write_text(
+        marker.read_text(encoding="utf-8") + "\n[tracker\n", encoding="utf-8"
+    )
+    before = _files(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(app, command)
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert ".ai-team.toml is invalid" in result.stderr
+    assert "is missing" not in result.stderr
+    assert _files(tmp_path) == before
