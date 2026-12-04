@@ -37,7 +37,7 @@ def _invoke(*args: str):
 
 @pytest.fixture
 def initialized_repo(monkeypatch, tmp_path) -> Path:
-    """A committed `ai-team init` repository with the cwd set to its root."""
+    """A committed `make_project` repository with the cwd set to its root."""
     repo = _git_repo(tmp_path / "repo")
     project = make_project(repo)
     (project / "specs" / ".gitkeep").touch()
