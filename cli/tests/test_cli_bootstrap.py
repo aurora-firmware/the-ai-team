@@ -220,19 +220,17 @@ def test_print_json_outputs_valid_json(capsys):
 
 def test_package_data_dirs_are_importable_as_packages():
     """
-    ai_team.templates and ai_team.init.sources directories are reachable via
-    importlib.resources so that later tasks can drop files into them without
-    touching pyproject.toml.
+    ai_team/templates is reachable via importlib.resources, and the CLI no
+    longer ships an ai_team.init package: the plugin is the only source of
+    the agents and skills.
     """
     import importlib.resources as res
 
-    # Both directories must be traversable as package data.
     templates_pkg = res.files("ai_team") / "templates"
-    scaffolds_pkg = res.files("ai_team.init") / "sources"
 
-    # files() returns a Traversable; confirm the paths are accessible.
-    assert templates_pkg is not None
-    assert scaffolds_pkg is not None
+    assert templates_pkg.is_dir()
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module("ai_team.init")
 
 
 def test_missing_project_root_prints_clean_error_and_exits_1(monkeypatch, tmp_path):

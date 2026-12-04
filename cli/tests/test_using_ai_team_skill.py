@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from tests.source_paths import skill_frontmatter
+from tests.plugin_paths import skill_frontmatter
 
 
 def test_frontmatter_matches_skill_authoring_rules():
