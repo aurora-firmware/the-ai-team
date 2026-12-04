@@ -402,7 +402,7 @@ def init_stamp():
              + txt(895, 162, "your project", "ph") + txt(895, 182, "any repository, any stack", "s") + "</g>")
     rows = [("ai-team/", "specs · decisions · docs", BLUE), (".ai-team.toml", "the four required settings", GRAY),
             ("AGENTS.md", "root guidance (optional)", ORANGE_L), (".gitignore", "keeps the tracker out of git", GRAY),
-            (".ai-team/tracker/", "tasks · bugs · CRs", GRAY)]
+            (".ai-team/", "tracker · tasks · bugs · CRs", GRAY)]
     for i, (path, what, col) in enumerate(rows):
         y = 216 + i * 40
         fits(what, "s", 1052 - 754 - 10 - len(path) * 8.2, path)  # monospace path is about 8.2px a character
