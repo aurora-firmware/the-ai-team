@@ -135,6 +135,14 @@ Adopting the framework means installing the plugin, running `/ai-team:setup` to 
 The full walkthrough is in [`guides/setup_guide.md`](guides/setup_guide.md).
 For a narrated usage guide see [`cli/docs/usage.md`](cli/docs/usage.md); for an exhaustive command and flag reference see [`cli/docs/commands.md`](cli/docs/commands.md).
 
+### Supported Operating Systems
+
+| Operating system | Support |
+|---|---|
+| Linux | Supported: the framework is developed and tested on Linux |
+| macOS | Best effort: expected to work, but not tested |
+| Windows | Not supported yet: the plugin's hook and its `ai-team` command are bash scripts. Claude Code running inside WSL is a Linux environment |
+
 ### Install the Plugin
 
 The Claude Code plugin, which needs [uv](https://docs.astral.sh/uv/), run in Claude Code:
