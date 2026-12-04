@@ -60,11 +60,12 @@ Do this only when `[tracker] dir` is set and resolves inside the repository.
 When `git check-ignore -q <dir>` fails, append one rule for the folder to the root `.gitignore` (`/<dir>/` for a path relative to the root), creating the file when it is missing and keeping every existing line as it is. When it succeeds, add nothing.
 Never create the tracker folder: the CLI creates it on its first write.
 
-### Step 6: Offer the root `AGENTS.md`
+### Step 6: Offer or compare the root `AGENTS.md`
 
-Only when the repository root has no `AGENTS.md`, offer to create it from `${CLAUDE_SKILL_DIR}/assets/root/AGENTS.md`. Create it only on a yes.
-On a no, say that the autonomous loops need the project's build, test, run and lint commands documented in the root `AGENTS.md`.
-An existing root `AGENTS.md` is neither offered nor compared.
+The template is `${CLAUDE_SKILL_DIR}/assets/root/AGENTS.md`; it holds no placeholder, so it is used as it is.
+
+- **The repository root has no `AGENTS.md`:** offer to create it from the template, and create it only on a yes. On a no, say that the autonomous loops need the project's build, test, run and lint commands documented in the root `AGENTS.md`.
+- **It exists:** compare it with `diff -u AGENTS.md ${CLAUDE_SKILL_DIR}/assets/root/AGENTS.md`. No difference: leave it, without a question. A difference: show the diff and replace the file with the template only on a yes; on any other answer leave it byte for byte as it was.
 
 ### Step 7: Report
 
@@ -85,8 +86,3 @@ Run `ai-team check-layout` once more. Report:
 - Only the keys that were missing, empty or invalid were asked about, and only the product owner's values were recorded.
 - No file was replaced without a yes, and no identical file was asked about.
 - No file was written that the steps do not name.
-
-## Common Pitfalls
-
-- **Writing a file for the product owner's convenience.** A file the steps do not name is neither written, replaced, compared nor asked about, whoever asks for it in the chat.
-- **Fixing what was not asked.** Tidying the root `.gitignore`, or creating the tracker folder with a placeholder file, is outside Step 5.
