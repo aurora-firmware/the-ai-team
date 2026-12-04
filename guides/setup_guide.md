@@ -59,7 +59,7 @@ In Claude Code, in your target repository, run:
 The setup skill asks you for the four settings the project needs and records your answers in `.ai-team.toml`. It never picks a value for you, and there are no defaults:
 
 - `[project] dir` — the folder for the specs, ADRs and ai-team docs, a relative path at any depth (such as `ai-team` or `docs/ai-team`);
-- `[tracker] dir` — the local tracker folder for tasks, bugs and change-requests (such as `.ai-team/tracker`);
+- `[tracker] dir` — the local tracker folder for tasks, bugs and change-requests (such as `.ai-team`);
 - `[git] integration_branch` — the branch reviewed task and bug branches merge into (such as `dev-agent`);
 - `[git] release_branch` — the branch the integration branch merges into at the Gate 5 sign-off (such as `main`).
 

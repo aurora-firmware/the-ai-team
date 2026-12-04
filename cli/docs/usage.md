@@ -476,7 +476,7 @@ Four keys are required, and none has a default:
 dir = "docs/ai-team"
 
 [tracker]
-dir = ".ai-team/tracker"
+dir = ".ai-team"
 
 [git]
 integration_branch = "dev-agent"
