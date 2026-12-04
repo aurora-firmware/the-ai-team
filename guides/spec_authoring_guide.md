@@ -312,14 +312,14 @@ If every box is checked and Architect consistency findings are resolved, the spe
 
 ## Implementations of this guide
 
-The recipes above are embedded into the CLI sources that fire when `/new-spec` is invoked or when `/brainstorm` produces a spec. Update them together when this guide changes:
+The recipes above are embedded into the plugin skills and the CLI sources that fire when `/new-spec` is invoked or when `/brainstorm` produces a spec. Update them together when this guide changes:
 
 | Implements this guide | File |
 |---|---|
 | Spec document shape | `cli/src/ai_team/templates/spec.md` |
-| Section-by-section authoring instructions used by `/new-spec` | `cli/src/ai_team/init/sources/skills/new-spec/SKILL.md` |
-| Spec-writing handoff in interactive brainstorm | `cli/src/ai_team/init/sources/skills/brainstorm/SKILL.md` |
-| Planner role's spec quality bar | `cli/src/ai_team/init/sources/agents/planner.md` |
+| Section-by-section authoring instructions used by `/new-spec` | `plugin/skills/new-spec/SKILL.md` |
+| Spec-writing handoff in interactive brainstorm | `plugin/skills/brainstorm/SKILL.md` |
+| Planner role's spec quality bar | `plugin/agents/planner.md` |
 | Structural validation of review-ready feature specs | `cli/src/ai_team/core/spec_content.py` |
 
 The S-000 contract and the verification methods are owned by `ai-process/guidelines/` and implemented by the system-overview template, the `new-system-overview` skill and the `new-task` skill.

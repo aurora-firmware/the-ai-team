@@ -2,7 +2,7 @@
 
 These standards apply to any implementation code and tests produced by AI roles using this framework.
 They are language-agnostic and are a starting point: the project bootstrap starts the project's own coding guidelines from them, and the project edits that document freely to fit its stack, tooling and conventions.
-`ai-team init` does not scaffold it.
+The plugin's setup skill (`/ai-team:setup`) does not write it.
 
 The project's coding guidelines are the document the project guidance names (`AGENTS.md` or the project's other rules), by default `docs/development/coding_guidelines.md`, next to `architecture.md` and `tech_stack.md`.
 Developers follow both the standards and the project's guidelines, and Reviewers check against both. Where they disagree, the project's guidelines win. When the project has no such document, these standards apply alone.

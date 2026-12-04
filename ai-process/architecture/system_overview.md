@@ -104,7 +104,7 @@ For bug fixes, the Developer follows a diagnosis-first debugging procedure befor
 4. **Five gates** — Gate 1 (spec approval), Gate 2 (task plan preflight), Gate 3 (code review), Gate 4 (integration tests), and Gate 5 (release sign-off, once per increment). Gate 1 and Gate 5 are product owner gates; Gate 2 through Gate 4 are automated role or procedure gates.
 5. **Process-driven orchestration** — the Developer → Reviewer loop is driven by the Development Loop process. A process is the right primitive when control flow is deterministic and product-owner-started.
 6. **Increments and product phases** — work reaches the product owner in increments that each end with the product running and a release, so feedback shapes what comes next. The project's phase comes from its version: before `1.0.0` the team builds the MVP S-000 scopes and designs what is likely to change behind seams; from `1.0.0` it reworks, fixes and steers. See `ai-process/processes/product_phases.md`.
-7. **Spec layer vs. export layer** — `ai-process/` is the specification layer for the rules the AI team follows. It is not exported by `ai-team init`. The CLI package owns what gets exported to adopting projects; the authoritative sources for exported agents, skills, and templates live in `cli/src/ai_team/init/sources/`. The export layer writes Claude agents and skills only (`.claude/agents/`, `.claude/skills/`). The `.claude/` folder in this meta-repository is local project configuration that implements the rules defined in `ai-process/`; it is not the product source for init exports.
+7. **Spec layer vs. delivery layer** — `ai-process/` is the specification layer for the rules the AI team follows. It is not shipped to adopting projects. The Claude Code plugin is the only source and route of the agents and skills (ADR-005): they live once, in `plugin/agents/` and `plugin/skills/`, and Claude Code loads them in a project as `ai-team:<name>`. Nothing is copied into a project's `.claude/`, and nothing is shipped for other agent tools. The plugin's setup skill (`/ai-team:setup`) records the project settings in `.ai-team.toml` and writes the project skeleton and, on request, the root `AGENTS.md`. The CLI package ships only the artifact templates its commands use (`cli/src/ai_team/templates/`). The `.claude/` folder in this meta-repository is local configuration; it is not a source of the agents and skills.
 
 ## Content Boundaries
 
@@ -121,7 +121,7 @@ Authoritative for **what must hold**, whatever tool runs the process: each role'
 Authoritative for **structure**: which roles, processes, procedures, and gates exist; their purpose; lifecycle ownership; and the high-level data flow between them.
 When a component is added, removed, or reassigned, the component map is updated first.
 
-### Role implementation files (`cli/src/ai_team/init/sources/agents/`, installed as `.claude/agents/`)
+### Role implementation files (`plugin/agents/`, loaded as `ai-team:<role>`)
 
 Authoritative for **identity and constraints**: who the role is, which procedures it has access to, what it can decide alone, when it must stop and escalate, and what "done" looks like for its output.
 
@@ -129,7 +129,7 @@ Authoritative for **identity and constraints**: who the role is, which procedure
 
 A role implementation file may include an "Interaction Pattern" section describing its upstream and downstream neighbours; this should stay consistent with the component map and the procedure implementation files that define the actual routing logic.
 
-### Procedure implementation files (`cli/src/ai_team/init/sources/skills/*/SKILL.md`, installed as `.claude/skills/`)
+### Procedure implementation files (`plugin/skills/*/SKILL.md`, loaded as `ai-team:<name>`)
 
 Authoritative for **procedures**: the exact steps of repeatable work, the input/output contract at each step, which role is assigned when, and what happens on `PASS`/`FAIL`/`ESCALATE` verdicts.
 
