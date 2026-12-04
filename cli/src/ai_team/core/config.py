@@ -4,6 +4,8 @@ ai_team.core.config — shared ``.ai-team.toml`` settings and placeholder render
 Provides:
   - ``is_valid_project_dir(value)`` — whether ``[project] dir`` is a usable
     relative folder, at any depth (``ai-team`` or ``docs/ai-team``).
+  - ``is_valid_tracker_dir(value)`` — whether ``[tracker] dir`` is a non-empty
+    string.
   - ``is_valid_branch_name(value)`` — whether a ``[git]`` branch setting is a
     usable branch name.
   - ``read_marker(repo)`` — the parsed marker, or an empty table when it is
@@ -44,6 +46,11 @@ def is_valid_project_dir(value: object) -> bool:
         return False
     parts = PurePosixPath(value).parts
     return bool(parts) and all(part not in {"", ".", ".."} for part in parts)
+
+
+def is_valid_tracker_dir(value: object) -> bool:
+    """Return True for a non-empty string."""
+    return isinstance(value, str) and bool(value)
 
 
 def is_valid_branch_name(value: object) -> bool:
