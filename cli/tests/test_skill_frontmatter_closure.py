@@ -16,6 +16,7 @@ from tests.plugin_paths import skill_frontmatter
 
 SKILLS = sorted(path.name for path in SKILL_DIR.iterdir() if path.is_dir())
 AGENTS = sorted(path.stem for path in AGENT_DIR.glob("*.md"))
+PLUGIN_PREFIX = "ai-team:"
 
 
 def _field(frontmatter: str, key: str) -> str:
@@ -44,8 +45,12 @@ def _agent_frontmatter(agent: str) -> str:
     return match.group(0)
 
 
+def _preloaded_names(agent: str) -> list[str]:
+    return _field(_agent_frontmatter(agent), "skills").split()
+
+
 def _preloaded_skills(agent: str) -> set[str]:
-    return set(_field(_agent_frontmatter(agent), "skills").split())
+    return {name.removeprefix(PLUGIN_PREFIX) for name in _preloaded_names(agent)}
 
 
 def test_sources_are_found():
@@ -61,6 +66,15 @@ def test_skill_dependencies_name_existing_model_invocable_skills(skill: str):
         assert _field(target, "disable-model-invocation") != "true", (
             f"{skill} declares Skill({dependency}), which disables model invocation"
         )
+
+
+@pytest.mark.parametrize("agent", AGENTS)
+def test_agent_preloads_skills_by_their_plugin_qualified_names(agent: str):
+    """A bare name can resolve to another skill of that name, such as a built-in."""
+    bare = [
+        name for name in _preloaded_names(agent) if not name.startswith(PLUGIN_PREFIX)
+    ]
+    assert not bare, f"{agent} preloads {bare} without the {PLUGIN_PREFIX} prefix"
 
 
 @pytest.mark.parametrize("agent", AGENTS)

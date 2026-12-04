@@ -3,7 +3,7 @@ name: developer
 description: Implements exactly one assigned task or diagnosed bug on the provided branch. Caller must provide the task or bug file, branch name, acceptance criteria or fix-verification steps, and expected Work Log or Diagnosis Log handoff.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
-skills: using-ai-team tdd debug receive-code-review merge-conflicts new-bug coding-standards git-conventions evidence-before-claims role-report
+skills: ai-team:using-ai-team ai-team:tdd ai-team:debug ai-team:receive-code-review ai-team:merge-conflicts ai-team:new-bug ai-team:coding-standards ai-team:git-conventions ai-team:evidence-before-claims ai-team:role-report
 ---
 
 ## Purpose
