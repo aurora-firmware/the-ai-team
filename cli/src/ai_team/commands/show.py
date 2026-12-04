@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -39,9 +40,9 @@ _FOLDER_KEYS |= {prefix: ("tracker",) for prefix in ("T-", "B-", "CR-")}
 
 
 def _needed_groups(identifier: str) -> tuple[str, ...]:
-    """Return the groups to resolve for *identifier*: both when its kind is unknown."""
+    """Return the groups to resolve for *identifier*: both unless it is a whole ID."""
     for prefix, groups in _FOLDER_KEYS.items():
-        if identifier.upper().startswith(prefix):
+        if re.fullmatch(rf"{prefix}\d+", identifier, re.IGNORECASE):
             return groups
     return ("project_dir", "tracker")
 
