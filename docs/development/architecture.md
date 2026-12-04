@@ -203,7 +203,11 @@ before every answer is in:
    constraints to the product owner but does not judge values itself.
 3. Ask for those keys only; record the answers in `.ai-team.toml` with the Edit tool
    (Write when the file is missing), keeping every other table and key. A key left
-   unanswered is not written.
+   unanswered is not written. Then run `ai-team check-layout` again before writing
+   anything else: a key it still reports as invalid is asked once more with the
+   constraint the finding names, and a key with no valid answer counts as missing
+   for steps 4 and 5, so nothing is written from an invalid value (for example a
+   skeleton under `../x`).
 4. Write the skeleton into `[project] dir` (skipped when that key stays missing).
    Each asset is rendered with
    `sed 's|{{project_dir}}|<dir>|g' <asset>`; a missing file is written from that
@@ -272,7 +276,7 @@ reads its assets from its own base directory, which Claude Code gives it.
 - `check-layout` (`core/layout.py`) reads the marker with the non-raising validators
   of `core/config.py` and turns each missing marker or missing, empty or invalid key
   into a level 1 finding with `/ai-team:setup` as the fix; a check whose input is
-  missing is reported as not completed (REQ-010). Its repository root is the nearest
+  missing is reported as not completed (S-003 REQ-004, REQ-010). Its repository root is the nearest
   marker, else the git top level, else the working directory. Level 1 expects the
   project folder and the constant `SKELETON_FOLDERS = ("specs", "decisions", "docs")`
   instead of reading the packaged scaffold; level 4, `LayoutContract`'s version
