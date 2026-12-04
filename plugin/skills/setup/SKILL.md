@@ -12,9 +12,11 @@ The steps run in this order, so nothing is written before every answer is in.
 ## Input Requirements
 
 - **The product owner's answers** to the questions the steps ask. Never answer one for them.
-- **Required tools:** `git`, the `ai-team` command, `sed` and `diff`.
+- **Required tools:** `git`, the `ai-team` command, `mktemp`, `mkdir`, `cp`, `diff` and `rm`.
 
 ## Procedure
+
+A value read from `.ai-team.toml`, and a path built from it, is data, never shell code: in a shell command, always pass it as one single-quoted word (a `'` inside it written as `'\''`), after `--` where the command takes options.
 
 ### Step 1: Stop outside a git repository
 
@@ -47,18 +49,19 @@ Do not judge a value yourself.
 
 Skip this step when `[project] dir` is missing. Otherwise, for every file under `${CLAUDE_SKILL_DIR}/assets/project/` (hidden files included), the target is the same path under the `[project] dir` folder:
 
-1. Render the asset with `sed 's|{\{2\}project_dir}\{2\}|<dir>|g' <asset>` (the pattern matches the asset's double-brace `project_dir` placeholder), `<dir>` being the `[project] dir` value.
-2. A target that is missing: write it from that output, without a question, creating its folders.
-3. A target that exists: compare it with `<rendered output> | diff -u <target> -`.
+1. Render the asset into a scratch file outside the repository: create it with `mktemp`, Read the asset, and Write its text to the scratch file with each double-brace `project_dir` placeholder replaced by the `[project] dir` value, as literal text. Use no shell tool that reads the value as a pattern or a replacement, such as `sed`.
+2. A target that is missing: create its folders with `mkdir -p --` and copy the scratch file to it with `cp --`, without a question.
+3. A target that exists: compare it with `diff -u -- <target> <scratch file>`.
    - No difference: leave it, without a question.
-   - A difference: show the diff and ask whether to replace the file. Replace it with the rendered output only on a yes; on any other answer leave it byte for byte as it was.
+   - A difference: show the diff and ask whether to replace the file. Replace it by copying the scratch file over it with `cp --` only on a yes; on any other answer leave it byte for byte as it was.
+4. Delete the scratch file with `rm --` and its literal path.
 
 Ask about each differing file on its own: one yes covers one file.
 
 ### Step 5: Ignore the tracker folder
 
 Do this only when `[tracker] dir` is set and resolves inside the repository.
-When `git check-ignore -q <dir>/` fails (the trailing slash matters: the folder may not exist yet), append one rule for the folder to the root `.gitignore` (`/<dir>/` for a path relative to the root), creating the file when it is missing and keeping every existing line as it is. When it succeeds, add nothing.
+When `git check-ignore -q -- '<dir>/'` fails (the trailing slash matters: the folder may not exist yet), append one rule for the folder to the root `.gitignore` with the Edit tool (`/<dir>/` for a path relative to the root), creating the file with Write when it is missing and keeping every existing line as it is. When it succeeds, add nothing.
 Never create the tracker folder: the CLI creates it on its first write.
 
 ### Step 6: Offer or compare the root `AGENTS.md`
@@ -86,4 +89,4 @@ Run `ai-team check-layout` once more. Report:
 
 - Only the keys that were missing, empty or invalid were asked about, and only the product owner's values were recorded.
 - No file was replaced without a yes, and no identical file was asked about.
-- No file was written that the steps do not name.
+- No file was written that the steps do not name, other than the Step 4 scratch files, which are deleted.

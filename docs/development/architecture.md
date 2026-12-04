@@ -203,12 +203,15 @@ no CLI command. It works in this order, so nothing is written before every answe
    no valid answer counts as missing for steps 4 and 5, so nothing is written from an
    invalid value (for example a skeleton under `../x`).
 4. Write the skeleton into `[project] dir` (skipped when that key stays missing).
-   Each asset is rendered with
-   `sed 's|{{project_dir}}|<dir>|g' <asset>`; a missing file is written from that
-   output, an existing one is compared with `diff -u <project file> -` on that output,
-   left alone when identical, and replaced only on a yes, one question per differing
-   file. Writing and comparing the same rendered bytes is what makes "identical" and
-   "byte for byte" exact.
+   Each asset is rendered into a scratch file outside the repository by literal
+   replacement of its `project_dir` placeholder with the Read and Write tools, not by
+   `sed`, whose replacement text gives `&`, `|` and a newline in the value a meaning;
+   a missing file is copied from the scratch file, an existing one is compared with
+   `diff -u <project file> <scratch file>`, left alone when identical, and replaced
+   only on a yes, one question per differing file. Writing and comparing the same
+   rendered bytes is what makes "identical" and "byte for byte" exact. Every value
+   from `.ai-team.toml`, and every path built from it, goes into a shell command as
+   one single-quoted word, so a hostile value in a cloned repository is data.
 5. Add the tracker rule to the root `.gitignore` when `[tracker] dir` lies inside the
    repository and `git check-ignore -q <dir>/` fails; never create the tracker folder.
    The trailing slash matters: for a folder that does not exist yet, git tests the
