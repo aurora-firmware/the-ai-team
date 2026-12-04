@@ -386,31 +386,31 @@ def escalation():
 def init_stamp():
     b = []
     b.append(panel(30, 110, 390, 380, "This repository", "the framework", "d1"))
-    comps = [("Team definition", "ai-process/ rules · agent + skill sources"),
-             ("Generators", "agents, skills, layout, AGENTS.md, templates"),
-             ("CLI", "ai-team · install, create, validate, move"),
+    comps = [("Team definition", "ai-process/ rules · plugin/ agents + skills"),
+             ("Plugin", "agents, skills, setup, board, ai-team on PATH"),
+             ("CLI", "ai-team · create, validate, move, report"),
              ("End-user docs", "cli/docs/ · guides/")]
     for i, (l1, l2) in enumerate(comps):
         b.append(card(50, 180 + i * 74, 350, 60, "neutral", l1, l2, f"d{2 + i}"))
     b.append(arrow("M421,300 H458", "g", "d6"))
     b.append(f'<g class="n d6"><rect x="460" y="274" width="200" height="52" rx="26" fill="{CARD}" stroke="url(#brand)" stroke-width="2.5"/>'
-             + txt(560, 306, "$ ai-team init .", "h mono", fill=WHITE) + "</g>")
+             + txt(560, 306, "/ai-team:setup", "h mono", fill=WHITE) + "</g>")
     b.append(arrow("M661,300 H712", "y", "d7", flow=True))
     for off, op in ((24, .35), (12, .6)):
         b.append(f'<g class="n d7"><rect x="{720 + off}" y="{130 - off}" width="350" height="330" rx="14" fill="{PANEL}" stroke="{EDGE}" opacity="{op}"/></g>')
     b.append(f'<g class="n d8"><rect x="720" y="130" width="350" height="330" rx="14" fill="{PANEL}" stroke="{EDGE}" stroke-width="1.5"/>'
              + txt(895, 162, "your project", "ph") + txt(895, 182, "any repository, any stack", "s") + "</g>")
-    rows = [(".claude/agents/", "role agents", ORANGE), (".claude/skills/", "procedures (skills)", ORANGE),
-            ("ai-team/", "specs · decisions · docs", BLUE), (".ai-team.toml", "framework config", GRAY),
-            ("AGENTS.md", "starter guidance (optional)", ORANGE_L), (".ai-team/tracker/", "tasks · bugs · CRs", GRAY)]
+    rows = [("ai-team/", "specs · decisions · docs", BLUE), (".ai-team.toml", "the four required settings", GRAY),
+            ("AGENTS.md", "root guidance (optional)", ORANGE_L), (".gitignore", "keeps the tracker out of git", GRAY),
+            (".ai-team/tracker/", "tasks · bugs · CRs", GRAY)]
     for i, (path, what, col) in enumerate(rows):
         y = 216 + i * 40
         fits(what, "s", 1052 - 754 - 10 - len(path) * 8.2, path)  # monospace path is about 8.2px a character
         b.append(f'<g class="n d{8 + i // 2}"><rect x="740" y="{y - 16}" width="4" height="22" rx="2" fill="{col}"/>'
                  + txt(754, y, path, "t mono", anchor="start", fill=WHITE) + txt(1052, y, what, "s", anchor="end") + "</g>")
-    b.append(txt(560, 518, "ai-process/ stays here: it is the spec the exported agents and skills implement.", "s", wrap="d12"))
-    return svg(1120, 545, "One command installs the team",
-               "ai-team init writes the agents, skills and project skeleton into any repository.", "\n".join(b))
+    b.append(txt(560, 518, "The plugin keeps the agents and skills: the project holds none. ai-process/ stays here as the spec they implement.", "s", wrap="d12"))
+    return svg(1120, 545, "Install the plugin, run one command",
+               "The plugin brings the agents and skills; /ai-team:setup writes the project skeleton and settings.", "\n".join(b))
 
 
 # -------------------------------------------------------------- 05 spec vs impl
@@ -421,8 +421,8 @@ def spec_impl():
         y = 180 + i * 50
         b.append(f'<g class="n d{3 + i}"><rect x="60" y="{y}" width="400" height="40" rx="8" fill="{CARD}" stroke="{ORANGE}" stroke-opacity=".8" stroke-width="1.5"/>'
                  + txt(78, y + 25, l1, "h", anchor="start") + txt(442, y + 25, l2, "t mono", anchor="end") + "</g>")
-    b.append(panel(640, 110, 440, 230, "cli/src/ai_team/init/sources/", "implementation layer · exported by ai-team init", "d6"))
-    for i, (l1, l2) in enumerate((("Agents", "agents/*.md"), ("Skills", "skills/<name>/SKILL.md"), ("Project skeleton", "project/ · root/"))):
+    b.append(panel(640, 110, 440, 230, "plugin/", "implementation layer · delivered by the plugin", "d6"))
+    for i, (l1, l2) in enumerate((("Agents", "agents/*.md"), ("Skills", "skills/<name>/SKILL.md"), ("Project skeleton", "skills/setup/assets/"))):
         y = 180 + i * 50
         b.append(f'<g class="n d{7 + i}"><rect x="660" y="{y}" width="400" height="40" rx="8" fill="{CARD}" stroke="{EDGE}" stroke-width="1.5"/>'
                  + txt(678, y + 25, l1, "h", anchor="start") + txt(1042, y + 25, l2, "t mono", anchor="end") + "</g>")

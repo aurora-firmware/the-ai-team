@@ -18,9 +18,10 @@ From `cli/`:
 uv build
 ```
 
-`ai-team init` reads `cli/src/ai_team/init/sources/` and `cli/src/ai_team/templates/`
-from the installed package at runtime. Nothing is generated from them, so a change
-there needs no extra step.
+The `ai-team` CLI reads `cli/src/ai_team/templates/` from the installed package at
+runtime. The agents, skills, project skeleton and root guidance template live under
+`plugin/` and are not part of the wheel. Nothing is generated from either, so a
+change there needs no extra step.
 
 If you change a command, a flag or its help text, regenerate `cli/docs/commands.md`
 with `bash cli/scripts/gen_docs.sh` (from the repository root) before committing;
@@ -45,12 +46,14 @@ Two `ai-team` CLIs are used in this repository:
 
 - **The released CLI** manages this repository's own artifacts (specs, ADRs and the
   tracker). It is the `ai-team` command of the Claude Code plugin (`plugin/`), which
-  runs the release wheel of the plugin's version. When the plugin's version differs
-  from `[init].framework_version` in `.ai-team.toml`, the plugin's session check says
-  so; `ai-team init --update-skills` brings the project to the plugin's version.
+  runs the release wheel of the plugin's version. No version is compared: the plugin
+  ships the agents, skills and CLI of one version. Its session check only notes, in a
+  project with `.ai-team.toml`, an `ai-team` on the `PATH` other than the plugin's, a
+  missing uv, and leftover copies of the agents or skills under `.claude/`;
+  `/ai-team:setup` writes the required settings in `.ai-team.toml`.
 - **The CLI built from source** tries out changes: `uv run ai-team <command>` from
-  `cli/`. It prints the version mismatch warning in this repository; that is
-  expected.
+  `cli/`. It prints a development warning on stderr, and the session check
+  notes it runs first when it is on the `PATH`; both are expected.
 
 If a required project-specific command or rule is not documented here, stop and
 ask rather than guessing.
@@ -74,8 +77,8 @@ The rules and the text the framework ships change through direct pull requests.
 
 | What the change touches | Path |
 |---|---|
-| Python code under `cli/src/ai_team/` (commands, tracker, validation, generator logic) and its tests, and the plugin's code (`plugin/bin/`, `plugin/hooks/`) | The full ai-team process: a spec or change-request in `docs/ai-team/`, Feature Architecture, a task plan through Gate 2, and the development loop. The change-request may need no spec amendment when no approved spec owns the behaviour |
-| `ai-process/`, `guides/`, the text of agents, skills and templates under `cli/src/ai_team/`, `cli/docs/`, `docs/development/`, the README and its diagrams | A direct pull request into `dev-agent` from a short-lived branch (`chore/<slug>`, `docs/<slug>` or `fix/<slug>`), with no spec, task or bug. `ai-process/` changes first, then what implements it, and the generated docs are regenerated in the same pull request |
+| Python code under `cli/src/ai_team/` (commands, tracker, validation) and its tests, and the plugin's code (`plugin/bin/`, `plugin/hooks/`) | The full ai-team process: a spec or change-request in `docs/ai-team/`, Feature Architecture, a task plan through Gate 2, and the development loop. The change-request may need no spec amendment when no approved spec owns the behaviour |
+| `ai-process/`, `guides/`, the text of agents and skills under `plugin/agents/` and `plugin/skills/` (and the setup skill's assets), the artifact templates under `cli/src/ai_team/templates/`, `cli/docs/`, `docs/development/`, the README and its diagrams | A direct pull request into `dev-agent` from a short-lived branch (`chore/<slug>`, `docs/<slug>` or `fix/<slug>`), with no spec, task or bug. `ai-process/` changes first, then what implements it, and the generated docs are regenerated in the same pull request |
 | Both: a rule that needs CLI support | Split it. The rule text lands first by direct pull request, then the CLI change goes through the process |
 | Review comments on an open pull request | Commit the fix on that pull request's branch |
 
@@ -95,10 +98,10 @@ Set `version` in `plugin/.claude-plugin/plugin.json` to the tag before tagging: 
 |---|---|
 | `ai-process/` | Framework rules: workflows, standards, and architecture. The single source of truth |
 | `guides/` | Authoring contracts for agents, skills and specs, and the adopter setup and customization guides |
-| `cli/src/ai_team/init/sources/` | Source of truth for exported agents, skills, the project skeleton and the root guidance starter |
+| `plugin/agents/`, `plugin/skills/` | Source of truth for the agents and skills: the plugin is their only route to a project, and nothing exports or copies them. The `setup` skill's `assets/` (`plugin/skills/setup/assets/`) hold the project skeleton and the root guidance starter |
 | `cli/src/ai_team/templates/` | Source of truth for CLI artifact templates |
 | `cli/docs/` | User and maintainer documentation for the CLI |
-| `plugin/`, `.claude-plugin/marketplace.json` | The Claude Code plugin and the marketplace that lists it: `bin/ai-team` runs the release wheel of the plugin's version through `uvx`, a SessionStart hook checks an ai-team project, and a hooks module (`hooks/board.tsx`) shows the work board and toasts and answers the plugin's two skills, `/ai-team:board` and `/ai-team:changes`. It ships none of the ai-team's agents or skills: those come from `ai-team init` |
+| `plugin/`, `.claude-plugin/marketplace.json` | The Claude Code plugin and the marketplace that lists it: `bin/ai-team` runs the release wheel of the plugin's version through `uvx`, a SessionStart hook checks an ai-team project, and a hooks module (`hooks/board.tsx`) shows the work board and toasts and answers the plugin's two skills, `/ai-team:board` and `/ai-team:changes`. Besides `board` and `changes` it ships the `setup` skill and, in `plugin/agents/` and `plugin/skills/`, all the ai-team's agents and skills |
 | `docs/ai-team/` | Spec and ADR artifacts for this repo; tasks, bugs and change-requests live in the local tracker (`ai-team tracker path`) |
 | `docs/development/` | Internal developer docs: architecture, tech stack, coding guidelines, and the index of internal documents |
 | `docs/images/readme/` | README diagrams. When a rule they show changes, update `generate_diagrams.py` and rerun it (the command is in its docstring) |
@@ -106,7 +109,7 @@ Set `version` in `plugin/.claude-plugin/plugin.json` to the tag before tagging: 
 - `ai-process/` dictates what the agents, skills, guides and CLI do. Where another
   document is unclear, follow `ai-process/`. Where `ai-process/` itself seems
   wrong, stop and tell the product owner instead of working around it.
-- Keep framework behavior in `ai-process/`, `guides/`, or the CLI source tree.
+- Keep framework behavior in `ai-process/`, `guides/`, `plugin/`, or the CLI source tree.
 - Specs in `docs/ai-team/` cover the CLI and its packaging. They never restate a
   rule `ai-process/` already owns; they point to it.
 - Do not read from or depend on the repo-local `.claude/` folder.
