@@ -1,7 +1,7 @@
 ---
 id: S-011
 title: Framework distribution through the Claude Code plugin
-version: '0.1'
+version: '0.2'
 status: approved  # draft | review | approved | superseded | withdrawn
 created: '2026-12-04'
 author: planner
@@ -11,7 +11,7 @@ author: planner
 
 ## Purpose
 
-This spec covers the S-000 **Plugin** component (added by the pending S-000 0.6
+This spec covers the S-000 **Plugin** component (added by the S-000 0.6
 amendment, replacing **Generators**) and the project-settings behaviour of the **CLI**
 component, and supersedes S-009. Today `ai-team init` copies the agents and skills into
 every project's `.claude/`, while the Claude Code plugin already runs the CLI of its own
@@ -149,13 +149,16 @@ PATH, uv missing) are unchanged.
 search for a folder named `ai-team` when no `.ai-team.toml` is found.
 
 **Consumed.**
-- Claude Code's plugin loading: agents and skills under the plugin's namespace, and bare
-  skill names in agent and skill text resolving to them (Assumptions).
+- Claude Code's plugin loading: agents and skills under the plugin's namespace. Agents
+  preload their skills as `ai-team:<name>` and `using-ai-team` points to
+  `ai-team:<name>`, because a bare skill name can resolve to another skill of that name,
+  such as a built-in; `Skill(<name>)` grants in skill frontmatter keep bare names
+  (Assumptions).
 - The Project Variables section of the `using-ai-team` skill, which defines the three
   variables and what an agent does when an `ai-team` command names a missing or invalid
   key of `.ai-team.toml` (Assumptions).
 - S-006 for where the tracker lies and its creation on the first write; S-003 for the
-  layout check, amended by the pending S-003 0.7 amendment.
+  layout check, amended by the S-003 0.7 amendment.
 
 ## Workflow
 
@@ -271,8 +274,8 @@ agents and skills invoke SHALL resolve to the plugin's skills.
   plugin installed at the version under test
 - **When:** a session lists its agents and skills, and `/ai-team:work-loop` runs one task
 - **Then:** `ai-team:dev-loop`, `ai-team:developer` and the other agents and skills are
-  listed, and the run's Developer and Reviewer start with their preloaded skills and
-  invoke the skills they name
+  listed, and the run's Developer and Reviewer start with their preloaded `ai-team:`
+  skills and follow them, and the loop invokes the `ai-team:` skills it names
 
 **Verification:** Demonstration in the sample project with Claude Code: list the
 agents and skills, run one task through `/ai-team:work-loop`, and observe the
@@ -657,11 +660,13 @@ stdout, also with `--json`, and SHALL leave every file unchanged.
 
 ## Assumptions and Dependencies
 
-- **Claude Code does not substitute `{{...}}` in plugin text**, and bare skill names in
-  plugin agents (`skills:` preloads) and `Skill(<name>)` grants resolve to the plugin's
-  namespaced skills. Confirmed with a probe plugin on Claude Code 2.1.332 (2026-12-01).
-  If a later Claude Code release changes name resolution, the plugin text needs
-  namespaced names; REQ-003's demonstration shows it.
+- **Claude Code does not substitute `{{...}}` in plugin text.** A bare skill name can
+  resolve to another skill of that name, such as Claude Code's built-in `code-review`,
+  so the plugin's agents preload their skills as `ai-team:<name>` and `using-ai-team`
+  points to `ai-team:<name>` (ADR-005). `Skill(<name>)` grants in skill frontmatter keep
+  bare names, relying on the probe plugin run on Claude Code 2.1.332 (2026-12-01), which
+  resolved them to the plugin's namespaced skills; if a later Claude Code release
+  changes that, REQ-003's demonstration shows it.
 - **Plugin agents ignore `permissionMode`, `hooks`, `mcpServers` and `initialPrompt`.**
   No agent uses them (checked 2026-12-04: the four agents set `name`, `description`,
   `tools`, `model` and `skills`).
@@ -679,11 +684,11 @@ stdout, also with `--json`, and SHALL leave every file unchanged.
   work again. That text is the Team definition's and already says so (commits a5ad618e
   and deb42578, by direct pull request under `AGENTS.md`, Change Paths); this spec adds
   nothing to it.
-- **Agents and skills may use any skill.** The plugin's agents preload, and its agents
-  and skills invoke, whichever plugin skills the Team definition names; no skill sets
-  `disable-model-invocation` (ADR-004). This is a Team definition rule, which changes by
-  direct pull request and is not a requirement of this spec; it relies on Claude Code
-  placing no limit on what a plugin subagent preloads or invokes, which REQ-003's
+- **Agents and skills may use any skill.** The plugin's agents preload, and its skills
+  and the main session invoke, whichever plugin skills the Team definition names; no
+  skill sets `disable-model-invocation` (ADR-004). This is a Team definition rule, which
+  changes by direct pull request and is not a requirement of this spec; it relies on
+  Claude Code placing no limit on what a plugin subagent preloads, which REQ-003's
   demonstration shows.
 - **Compatibility.** The framework is in the Evolution phase. Removing `ai-team init`,
   `[init] framework_version`, the version mismatch warning, `check-layout` level 4 and
@@ -698,9 +703,9 @@ stdout, also with `--json`, and SHALL leave every file unchanged.
 - **The project is a git repository** (S-006), so the tracker ignore rule and
   `git check-ignore` apply.
 - **S-006 owns where the tracker lies** and its creation on the first write; its REQ-001
-  and REQ-009 change by the pending S-006 0.15 amendment. **S-003 owns the layout
-  check**, amended by the pending S-003 0.7 amendment. **S-000** gains the Plugin
-  component by the pending S-000 0.6 amendment. All three are approved with this spec.
+  and REQ-009 change by the S-006 0.15 amendment. **S-003 owns the layout check**,
+  amended by the S-003 0.7 amendment. **S-000** gains the Plugin component by the S-000
+  0.6 amendment. All three were approved with this spec at its Gate 1.
 - **The sample project** is where the plugin and the setup skill are tried end to end
   (REQ-003, REQ-006, REQ-012).
 
@@ -748,3 +753,5 @@ None.
 
 | Date | What changed | Why | Affected tasks |
 |------|-------------|-----|----------------|
+| 2026-12-04 | spec-truth reconciliation — FAIL | AC-003.1 "invoke the skills they name" and the bare-name Assumption no longer hold (agents have no Skill tool; agents preload `ai-team:<name>` since 77bd872e); the amendments of S-000 0.6, S-003 0.7 and S-006 0.15 are approved, not pending; amend the spec, no follow-up tasks | none |
+| 2026-12-04 | AC-003.1 Then: the run's Developer and Reviewer start with their preloaded `ai-team:` skills and follow them, and the loop invokes the `ai-team:` skills it names; its Verification stays a demonstration. Assumptions (first bullet) and Interfaces, Consumed (first item): a bare skill name can resolve to another skill of that name, such as a built-in, so agents preload `ai-team:<name>` and `using-ai-team` points to `ai-team:<name>`; `Skill(<name>)` grants in skill frontmatter keep bare names, relying on the 2026-12-01 probe, and REQ-003's demonstration shows any change. Assumptions, "Agents and skills may use any skill": the agents preload, and the skills and the main session invoke; the reliance is no limit on what a plugin subagent preloads. Purpose, Interfaces (Consumed, third item) and Assumptions no longer call the S-000 0.6, S-003 0.7 and S-006 0.15 amendments pending. Version bumped to 0.2. Driven by spec-truth reconciliation and by ADR-005's amendment (commit aa474216, qualified agent skill names). No scope change. | The built work is right and the spec was stale: the S-011 demonstration (T-227) found a bare skill name resolving to Claude Code's built-in `code-review`, agents have no Skill tool, and the three cross-spec amendments were approved at S-011's Gate 1. | none |
