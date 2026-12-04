@@ -39,7 +39,7 @@ def new_change_request(
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """Create a new change-request in the tracker from the bundled template."""
-    root = project_root()
+    root = project_root("tracker")
     hint_missing_overview(root)
 
     def build(cr_id: str) -> tuple[Path, ChangeRequest, str]:
@@ -83,7 +83,7 @@ def set_change_request_status(
     ),
 ) -> None:
     """Set a change-request to pending, approved, or rejected."""
-    root = project_root()
+    root = project_root("tracker")
     path = find_item(root.change_requests, cr_id)
     if path is None:
         typer.echo(

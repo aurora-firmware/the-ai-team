@@ -50,7 +50,7 @@ def _transition_bug(
 
     A *new_status* of None unblocks: it restores the status recorded by `block`.
     """
-    root = project_root()
+    root = project_root("tracker", *(("integration_branch",) if branch else ()))
     path = find_item(root.bugs, bug_id)
     if path is None:
         typer.echo(f"Bug '{bug_id}' not found in {root.bugs}", err=True)
@@ -92,7 +92,7 @@ def new_bug(
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """Create a new open bug in the tracker from the bundled template."""
-    root = project_root()
+    root = project_root("tracker")
     hint_missing_overview(root)
 
     def build(bug_id: str) -> tuple[Path, Bug, str]:

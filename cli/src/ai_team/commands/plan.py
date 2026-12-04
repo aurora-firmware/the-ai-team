@@ -19,7 +19,7 @@ def activate(
     plan_id: str = typer.Argument(..., help="Spec or change-request ID of the plan."),
 ) -> None:
     """Set every planned task of a plan to pending, and print their IDs."""
-    root = project_root()
+    root = project_root("tracker")
     aliases = spec_reference_aliases(root, plan_id)
     items, invalid = load_items(root.tasks, parse_task)
     for entry in invalid:
