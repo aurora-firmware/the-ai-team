@@ -89,6 +89,21 @@ def test_json_command_keeps_warning_out_of_stdout(monkeypatch, tmp_path):
     assert result.stderr.count(DEVELOPMENT_WARNING) == 1
 
 
+def test_leftover_framework_version_is_read_by_nothing_ac_016_1(monkeypatch, tmp_path):
+    """A leftover [init] table adds no warning: stderr holds only the development warning."""
+    from ai_team.cli import app
+
+    monkeypatch.chdir(tmp_path)
+    make_project(tmp_path)
+    with (tmp_path / ".ai-team.toml").open("a", encoding="utf-8") as marker:
+        marker.write('\n[init]\nframework_version = "0.1.0"\n')
+
+    result = CliRunner().invoke(app, ["list", "specs"])
+
+    assert result.exit_code == 0
+    assert result.stderr.strip() == DEVELOPMENT_WARNING
+
+
 def test_development_warning_does_not_make_a_network_request(monkeypatch):
     """Displaying the warning performs no network connection."""
     from ai_team.cli import app
