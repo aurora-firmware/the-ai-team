@@ -127,3 +127,17 @@ def test_show_task_id_without_tracker_dir_writes_nothing_req_021(tmp_path, monke
     result = runner.invoke(app, ["show", "T-001", "--json"])
     assert result.exit_code == 1
     assert result.stdout == ""
+
+
+def test_show_slug_fragment_with_an_id_prefix_searches_every_folder_req_021(
+    tmp_path, monkeypatch
+):
+    project = make_project(tmp_path)
+    (project / "specs" / "S-001-b-tree-index.md").write_text(
+        '---\ntitle: "B tree"\nversion: "0.1"\nstatus: draft\ncreated: 2026-05-10\n'
+        "author: planner\nid: S-001\n---\n\nBody.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(app, ["show", "b-tree", "--json"])
+    assert result.exit_code == 0
