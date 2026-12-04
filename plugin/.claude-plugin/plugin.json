@@ -1,6 +1,6 @@
 {
   "name": "ai-team",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "description": "The ai-team on Claude: the architect, developer, planner and reviewer agents and every skill of the process, the setup skill for a project, the ai-team CLI on Claude's PATH (run from the release wheel through uvx), a session check for ai-team projects, and a work board with toasts, /ai-team:board and /ai-team:changes.",
   "author": {
     "name": "aurora-firmware"
