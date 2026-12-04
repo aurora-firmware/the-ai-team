@@ -1,7 +1,7 @@
 ---
 id: S-011
 title: Framework distribution through the Claude Code plugin
-version: '0.3'
+version: '0.4'
 status: approved  # draft | review | approved | superseded | withdrawn
 created: '2026-12-04'
 author: planner
@@ -115,7 +115,9 @@ a key that is missing, empty or invalid exits 1, writes nothing to stdout (with 
 without `--json`) and changes no file, and its stderr message names the key in the form
 `[<table>] <key>`, says what the key is for, says whether it is missing or invalid, and
 says it is recorded in `.ai-team.toml` by asking the product owner or running
-`/ai-team:setup`. A command needs a key when it reads or writes what the key names:
+`/ai-team:setup`. A `.ai-team.toml` that cannot be read or parsed fails the same way,
+but its message says the file is invalid and why, and names no key as missing. A
+command needs a key when it reads or writes what the key names:
 
 | Key | Needed by commands that |
 |---|---|
@@ -757,3 +759,4 @@ None.
 | 2026-12-04 | REQ-003 statement: an agent's preloaded skills and the skill names that skills and the main session invoke (was "that agents and skills invoke") resolve to the plugin's skills. AC-003.1 Then: the run's Developer and Reviewer start with their preloaded `ai-team:` skills and follow them, and the loop invokes the `ai-team:` skills it names; its Verification stays a demonstration. Assumptions (first bullet) and Interfaces, Consumed (first item): a bare skill name can resolve to another skill of that name, such as a built-in, so agents preload `ai-team:<name>` and `using-ai-team` points to `ai-team:<name>`; `Skill(<name>)` grants in skill frontmatter keep bare names, relying on the 2026-12-01 probe, and REQ-003's demonstration shows any change. Assumptions, "Agents and skills may use any skill": the agents preload, and the skills and the main session invoke; the reliance is no limit on what a plugin subagent preloads. Purpose, Interfaces (Consumed, third item) and Assumptions no longer call the S-000 0.6, S-003 0.7 and S-006 0.15 amendments pending. Version bumped to 0.2. Driven by spec-truth reconciliation and by ADR-005's amendment (commit aa474216, qualified agent skill names). No scope change. | The built work is right and the spec was stale: the S-011 demonstration (T-227) found a bare skill name resolving to Claude Code's built-in `code-review`, agents have no Skill tool, and the three cross-spec amendments were approved at S-011's Gate 1. | none |
 | 2026-12-04 | spec-truth reconciliation — PASS | re-run on 0.2: AC-003.1, REQ-003, the skill-name Assumptions and the Interfaces "Consumed" items hold of what was built (qualified agent preloads, T-227 run 2); no "pending" wording remains | none |
 | 2026-12-04 | Compatibility, the 1.x journey and Implementation Order phase 4: the migration notes go in the 2.0.0 release notes, not in a setup-guide migration section; no shipped or framework documentation describes removed features or the migration | Product owner decision | none |
+| 2026-12-04 | Interfaces, missing-key failure: a `.ai-team.toml` that cannot be read or parsed fails a command that needs a key with a message saying the file is invalid and why, not that a key is missing. Version bumped to 0.4. No scope change | PR #100 review (C2): an unparsable marker was reported as a missing key, and the agent was told to record a key already present | none |
