@@ -12,6 +12,7 @@ from typer.testing import CliRunner
 
 from ai_team.core.fs import read_artifact
 from ai_team.core.models import parse_task
+from tests.project_fixtures import make_project
 
 TASK_TEMPLATE = """\
 ---
@@ -32,7 +33,7 @@ Task body.
 
 
 def _tasks_dir(tmp_path: Path) -> Path:
-    (tmp_path / "ai-team").mkdir(exist_ok=True)
+    make_project(tmp_path)
     return tmp_path / ".ai-team" / "tracker" / "tasks"
 
 

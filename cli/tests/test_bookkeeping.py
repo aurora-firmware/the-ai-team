@@ -17,6 +17,7 @@ from typer.testing import CliRunner
 from ai_team.cli import app
 from ai_team.core.models import parse_bug, parse_task
 from ai_team.core.workitems import field
+from tests.project_fixtures import make_project
 
 TASK = """\
 ---
@@ -70,10 +71,10 @@ def _git(cwd: Path, *args: str) -> str:
 
 @pytest.fixture
 def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    _git(tmp_path, "init", "-q", "-b", "main")
+    _git(tmp_path, "-c", "init.defaultBranch=main", "init")
     _git(tmp_path, "config", "user.email", "t@example.com")
     _git(tmp_path, "config", "user.name", "T")
-    (tmp_path / "ai-team").mkdir()
+    make_project(tmp_path)
     (tmp_path / ".gitignore").write_text(".ai-team/\n", encoding="utf-8")
     _git(tmp_path, "add", ".gitignore")
     _git(tmp_path, "commit", "-q", "-m", "init")
@@ -541,8 +542,10 @@ def test_status_reports_the_phase_from_the_release_tag(project):
 def test_status_reports_the_configured_baseline_test_command(project):
     assert _json("status", "--json")["baseline_test_command"] is None
 
-    (project / ".ai-team.toml").write_text(
-        '[test]\nbaseline = "uv run pytest"\n', encoding="utf-8"
+    settings = project / ".ai-team.toml"
+    settings.write_text(
+        settings.read_text(encoding="utf-8") + '\n[test]\nbaseline = "uv run pytest"\n',
+        encoding="utf-8",
     )
 
     assert _json("status", "--json")["baseline_test_command"] == "uv run pytest"

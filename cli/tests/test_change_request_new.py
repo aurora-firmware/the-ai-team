@@ -10,12 +10,13 @@ import pytest
 from typer.testing import CliRunner
 
 from ai_team.core.models import parse_change_request
+from tests.project_fixtures import make_project
 
 
 @pytest.fixture(autouse=True)
 def _project_dir(tmp_path):
     """The locator needs the project directory; work items live in the tracker."""
-    (tmp_path / "ai-team").mkdir(exist_ok=True)
+    make_project(tmp_path)
 
 
 def _mkdir(path: Path) -> None:

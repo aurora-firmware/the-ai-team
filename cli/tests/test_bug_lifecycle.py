@@ -12,6 +12,7 @@ from typer.testing import CliRunner
 
 from ai_team.core.fs import read_artifact, update_status
 from ai_team.core.models import parse_bug
+from tests.project_fixtures import make_project
 
 BUG_TEMPLATE = """\
 ---
@@ -29,7 +30,7 @@ Bug body.
 
 
 def _write_bug(tmp_path: Path, bug_id: str, status: str) -> Path:
-    (tmp_path / "ai-team").mkdir(exist_ok=True)
+    make_project(tmp_path)
     path = tmp_path / ".ai-team" / "tracker" / "bugs" / f"{bug_id}-demo-bug.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
@@ -212,7 +213,7 @@ def test_bug_lifecycle_command_reports_not_found_and_names_tracker_folder(
     """A missing bug ID returns non-zero and names the tracker bugs folder."""
     from ai_team.cli import app
 
-    (tmp_path / "ai-team").mkdir()
+    make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(app, ["bug", command, "B-999", *extra_args])
