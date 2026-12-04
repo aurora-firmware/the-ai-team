@@ -82,7 +82,7 @@ The components fall into two groups. The **solution** is the software delivered 
 
 - **Name:** Plugin
 - **Responsibility:** Delivers ai-team to the supported agent tool: the agent roles and procedures of the Team definition, as their only copy; the setup step that records a project's settings and writes the artifact layout and starter project guidance; the CLI, at the plugin's own version; and the session-start check and work board that show the product owner the state of the project.
-- **Boundary:** Does not author role or procedure content, does not create, track or move artifacts, and never writes a project's own commands.
+- **Boundary:** Does not author the Team definition's roles and procedures, does not create, track or move artifacts, and never writes a project's own commands.
 - **Works with:** Team definition, CLI, CI pipelines, End-user documentation.
 
 #### CLI

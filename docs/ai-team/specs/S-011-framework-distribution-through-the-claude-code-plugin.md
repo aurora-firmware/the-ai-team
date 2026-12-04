@@ -33,8 +33,8 @@ not recorded fails and names it. It ships as the breaking release 2.0.0.
 |---|---|---|---|---|
 | Product owner setting up a new project | Get the agents, skills, settings and project skeleton in place | P1 | After `/plugin install` and `/ai-team:setup`, the agents and skills are loaded from the plugin, `.ai-team.toml` holds the four settings the product owner gave, and the skeleton is written | REQ-003, REQ-006–REQ-011 |
 | Product owner updating a project | Take a newer framework version without losing project content | P1 | `/plugin update` brings the agents and skills; re-running `/ai-team:setup` offers each changed ai-team doc and changes nothing without a yes | REQ-001, REQ-012 |
-| Product owner of a project set up with 1.x | Learn that the agents and skills now come from the plugin, and migrate | P2 | The session-start notice names the exported copies that can be deleted; the setup guide's migration section gives the steps | REQ-017, REQ-020 |
-| Agent running a CLI command | Never act on a setting the product owner did not give | P1 | A command that needs a missing or invalid key fails naming it; with no `.ai-team.toml` it points to `/ai-team:setup`; commands that do not need the key still run | REQ-013–REQ-016, REQ-021 |
+| Product owner of a project set up with 1.x | Learn that the agents and skills now come from the plugin, and migrate | P2 | The session-start notice names the exported copies that can be deleted; re-running `/ai-team:setup` keeps the recorded settings and asks for the missing ones | REQ-006, REQ-012, REQ-017 |
+| Agent running a CLI command | Never act on a setting the product owner did not give | P1 | A command that needs a missing or invalid key fails naming it; with no `.ai-team.toml` it points to `/ai-team:setup`; commands that do not need the key still run, and `check-layout` reports the missing marker or key as a finding | REQ-013–REQ-016, REQ-021 |
 | Maintainer changing an agent or skill | Change it in one place and ship it | P1 | The definition exists once, in the plugin, and the next plugin release ships it | REQ-001, REQ-002, REQ-004, REQ-005 |
 
 ## Exclusions
@@ -42,22 +42,25 @@ not recorded fails and names it. It ships as the breaking release 2.0.0.
 What this specification explicitly does NOT cover:
 
 - **Other agent tools.** Claude Code, through the plugin, is the only route by which the
-  agents and skills reach a project (ADR-003). There is no export for Codex or any other
+  agents and skills reach a project (ADR-005). There is no export for Codex or any other
   tool, and the setup skill does not read, migrate or remove Codex folders a project
   already has.
 - **The plugin without the CLI, and other CLI install routes.** The plugin keeps running
   the CLI release of its own version from the release wheel. No CLI install route is
   specified or removed here; a CLI installed some other way brings no agents or skills.
-- **Changing what any agent or skill does** beyond naming the project settings by their
-  variables and adding the setup skill. The workflow, the gates and the roles are
-  unchanged.
+- **Changing what any agent or skill does**, other than adding the setup skill. Their
+  wording, including how they name the project settings, is the Team definition's own
+  contract and changes by direct pull request (S-000, Team definition); this spec only
+  requires that the plugin delivers it without rendering (REQ-004). The workflow, the
+  gates and the roles are unchanged.
 - **Optional settings.** Settings other than the four required keys, such as
   `[test] baseline`, keep their current behaviour, including having no value.
 - **Removing exported copies.** Neither the session-start notice nor the setup skill
   deletes agents or skills a 1.x `ai-team init` exported into `.claude/`; the product
   owner deletes them.
 - **A deprecation period.** 1.x projects get no release in which both `ai-team init` and
-  the plugin's agents and skills work; they migrate once (REQ-020).
+  the plugin's agents and skills work; they migrate once, to the major release 2.0.0
+  (Assumptions, Compatibility).
 - **Removing the 2.0 notice.** Taking the session-start notice out after some releases is
   a release chore, not a requirement of this spec.
 - **Exporting `ai-process/`.** The plugin ships no `ai-process/`, as `init` exported none.
@@ -121,10 +124,16 @@ says it is recorded in `.ai-team.toml` by asking the product owner or running
 | `[git] integration_branch` | create a work branch from it or compare with it (`task start`, `bug start`, `review-package`) |
 | `[git] release_branch` | report the product phase (`status`, `report`) |
 
+`check-layout` needs no key: it reports a missing, empty or invalid key as a level 1
+finding on stdout, reports the checks that need the value as not completed, and runs
+the others (S-003 REQ-004, REQ-013).
+
 **Exposed — no-marker failure (REQ-014).** **Contract:** with no `.ai-team.toml` in the
 starting directory or above it (or in the folder `AI_TEAM_ROOT` names), every command
-except `--help` and `--version` exits 1 with a stderr message that says no
-`.ai-team.toml` was found and that `/ai-team:setup` sets the project up.
+except `check-layout`, `--help` and `--version` exits 1 with a stderr message that says
+no `.ai-team.toml` was found and that `/ai-team:setup` sets the project up.
+`check-layout` reports the missing marker as a level 1 finding instead (S-003
+REQ-013).
 
 **Exposed — session-start notice (REQ-017).** In a project with `.ai-team.toml` whose
 `.claude/agents/` or `.claude/skills/` holds an agent or skill with the name of one the
@@ -133,7 +142,8 @@ skills now come from the plugin, names the folder or folders holding the exporte
 copies, and says they can be deleted. The check's other notes (another `ai-team` on the
 PATH, uv missing) are unchanged.
 
-**Removed (REQ-005, REQ-016, REQ-020).** `ai-team init` and all its options;
+**Removed (REQ-005, REQ-014, REQ-016, REQ-017, and the S-003 0.7 amendment).**
+`ai-team init` and all its options;
 `[init] framework_version`; the version mismatch warning (S-003 REQ-002);
 `check-layout` level 4 (S-003 REQ-009); the session-start version note; the CLI's
 search for a folder named `ai-team` when no `.ai-team.toml` is found.
@@ -174,10 +184,11 @@ search for a folder named `ai-team` when no `.ai-team.toml` is found.
 
 1. At session start, the plugin's check finds exported copies under `.claude/` and
    tells Claude, which tells the product owner (REQ-017).
-2. The product owner follows the setup guide's migration section: run `/ai-team:setup`,
-   which keeps the settings already recorded and asks for any missing key (1.x projects
-   often lack `[tracker] dir` or `[git] release_branch`), and delete the exported copies
-   (REQ-012, REQ-020). A leftover `[init]` table may stay (REQ-016).
+2. The product owner follows the setup guide's migration section (Assumptions,
+   Compatibility): run `/ai-team:setup`, which keeps the settings already recorded and
+   asks for any missing key (1.x projects often lack `[tracker] dir` or
+   `[git] release_branch`), and delete the exported copies (REQ-006, REQ-012). A
+   leftover `[init]` table may stay (REQ-016).
 
 ### A command meets a missing key
 
@@ -187,8 +198,10 @@ search for a folder named `ai-team` when no `.ai-team.toml` is found.
    runs the command again, which passes (the `using-ai-team` Project Variables).
 
 Failure and boundary paths: a command that does not need the missing key runs as before
-(REQ-013). With no `.ai-team.toml`, every command but `--help` and `--version` fails and
-points to `/ai-team:setup`, even when a folder named `ai-team` exists (REQ-014). A
+(REQ-013). With no `.ai-team.toml`, every command but `check-layout`, `--help` and
+`--version` fails and points to `/ai-team:setup`, even when a folder named `ai-team`
+exists (REQ-014); `check-layout` reports a missing marker or key as a level 1 finding
+and runs its other checks (S-003 REQ-004, REQ-013). A
 configured project folder that does not exist fails the commands that need it
 (REQ-015). When the product owner gives no value for a key, the setup skill records the
 others and writes nothing that needs the missing one (REQ-006). Outside a git
@@ -260,24 +273,21 @@ agents and skills invoke SHALL resolve to the plugin's skills.
 agents and skills, run one task through `/ai-team:work-loop`, and observe the
 transcript.
 
-### REQ-004 — Project settings named by variables
+### REQ-004 — Plugin text needs no rendering
 
-The plugin's agents and skills SHALL name the project folder, the integration branch
-and the release branch only by `AI_TEAM_PROJECT_DIR`, `AI_TEAM_INTEGRATION_BRANCH` and
-`AI_TEAM_RELEASE_BRANCH`, and SHALL hold no `{{...}}` placeholder, except in the
-setup skill's skeleton assets, which the setup skill fills when it writes them
-(REQ-008).
+Because the plugin delivers its agent and skill text as written, with no rendering
+step, the text under `plugin/agents/` and `plugin/skills/` SHALL hold no `{{...}}`
+placeholder, except in the setup skill's skeleton assets, which the setup skill fills
+when it writes them (REQ-008).
 
 #### AC-004.1 — No placeholder outside the skeleton assets
 
 - **Given:** `plugin/agents/` and `plugin/skills/`
-- **When:** they are read
-- **Then:** the project settings appear only as the three variables, and `{{` occurs
-  only in the setup skill's skeleton assets
+- **When:** they are searched for `{{`
+- **Then:** it occurs only in the setup skill's skeleton assets
 
 **Verification:** Inspection of `plugin/agents/` and `plugin/skills/` (a search for
-`{{` and for the literal setting values `dev-agent`, `main` and `ai-team/` used as
-settings).
+`{{`).
 
 ### REQ-005 — No `init` command
 
@@ -316,7 +326,7 @@ Outside a git repository it SHALL stop before writing anything and say why.
   listing what it recorded and wrote
 
 **Verification:** Inspection of `plugin/skills/setup/SKILL.md`, against Interfaces and
-REQ-006–REQ-012, and its pressure scenarios under the skill testing guide.
+REQ-006–REQ-012.
 
 #### AC-006.2 — A fresh project with non-default branches
 
@@ -457,6 +467,8 @@ only for missing or invalid keys, and change no file without the product owner's
 WHEN a CLI command needs a key of Interfaces that `.ai-team.toml` lacks, holds empty, or
 holds invalid, it SHALL fail with the missing-key failure of Interfaces before changing
 anything. A command that does not need that key SHALL run as it does with the key set.
+`check-layout` needs no key: it SHALL report a missing or invalid key as S-003 REQ-004
+and REQ-013 say, not with the missing-key failure.
 
 #### AC-013.1 — Release branch removed and restored
 
@@ -497,9 +509,10 @@ anything. A command that does not need that key SHALL run as it does with the ke
 
 ### REQ-014 — No `.ai-team.toml`
 
-WHEN no `.ai-team.toml` is found, every CLI command except `--help` and `--version`
-SHALL fail with the no-marker failure of Interfaces, and the CLI SHALL NOT take a folder
-named `ai-team`, or any other folder, as the project in its place.
+WHEN no `.ai-team.toml` is found, every CLI command except `check-layout`, `--help` and
+`--version` SHALL fail with the no-marker failure of Interfaces, and the CLI SHALL NOT
+take a folder named `ai-team`, or any other folder, as the project in its place.
+`check-layout` SHALL report the missing marker as S-003 REQ-013 says.
 
 #### AC-014.1 — A folder named `ai-team` is not a project
 
@@ -577,21 +590,6 @@ SHALL be the only text in the plugin, its agents and skills, or the CLI that tel
 
 **Verification:** Inspection of `plugin/` and `cli/src/ai_team/`.
 
-### REQ-018 — Agents and skills may use any skill
-
-The plugin's agents SHALL be allowed to preload any plugin skill, and any agent or skill
-to invoke any plugin skill; no plugin text SHALL rely on a limit on what a subagent may
-preload or invoke.
-
-#### AC-018.1 — No subagent limit assumed
-
-- **Given:** `plugin/agents/` and `plugin/skills/`
-- **When:** they are read
-- **Then:** no agent or skill withholds a skill from a subagent or works around such a
-  limit, and no skill sets `disable-model-invocation` (ADR-004)
-
-**Verification:** Inspection of `plugin/agents/` and `plugin/skills/`.
-
 ### REQ-019 — Set a key from the CLI (deferred)
 
 **Deferred:** A CLI command records a value for one of the four keys in `.ai-team.toml`,
@@ -599,32 +597,6 @@ so an agent can record the product owner's answer without editing TOML by hand, 
 agents turn out to write the file wrongly.
 
 ## Quality Requirements
-
-### REQ-020 — Compatibility: a major release with a migration
-
-The removal of `ai-team init`, `[init] framework_version`, the version mismatch warning,
-`check-layout` level 4 and the CLI's setting defaults SHALL be released as 2.0.0, with
-no deprecation period, and the setup guide SHALL have a migration section for a project
-set up with 1.x.
-
-#### AC-020.1 — Migration section
-
-- **Given:** `guides/setup_guide.md` at the 2.0.0 release
-- **When:** it is read
-- **Then:** its migration section tells a 1.x project to install the plugin, run
-  `/ai-team:setup` (which keeps the recorded settings and asks for missing ones), delete
-  the agents and skills `init` exported under `.claude/`, and stop using `ai-team init`;
-  it says a leftover `[init]` table is ignored
-
-**Verification:** Inspection of `guides/setup_guide.md`.
-
-#### AC-020.2 — Released as 2.0.0
-
-- **Given:** the first release that holds this work
-- **When:** its tag and `plugin/.claude-plugin/plugin.json` are read
-- **Then:** the tag is `2.0.0` and the plugin version is `2.0.0`
-
-**Verification:** Inspection of the release tag and the plugin manifest at release.
 
 ### REQ-021 — A failing command changes nothing
 
@@ -694,9 +666,24 @@ stdout, also with `--json`, and SHALL leave every file unchanged.
   version).
 - **The `using-ai-team` Project Variables section** tells an agent that meets a missing
   key to ask the product owner, write the key into `.ai-team.toml`, and run the command
-  again, instead of recording it with `ai-team init`. That text is the Team definition's
-  and changes by direct pull request before the 2.0.0 release (`AGENTS.md`, Change
-  Paths), as does the setup guide's migration section (REQ-020).
+  again. That text is the Team definition's and already says so (commit a5ad618e, by
+  direct pull request under `AGENTS.md`, Change Paths); this spec adds nothing to it.
+- **Agents and skills may use any skill.** The plugin's agents preload, and its agents
+  and skills invoke, whichever plugin skills the Team definition names; no skill sets
+  `disable-model-invocation` (ADR-004). This is a Team definition rule, which changes by
+  direct pull request and is not a requirement of this spec; it relies on Claude Code
+  placing no limit on what a plugin subagent preloads or invokes, which REQ-003's
+  demonstration shows.
+- **Compatibility.** The framework is in the Evolution phase. Removing `ai-team init`,
+  `[init] framework_version`, the version mismatch warning, `check-layout` level 4 and
+  the CLI's setting defaults breaks what 1.x projects rely on, so this work ships as the
+  major release 2.0.0, with no deprecation period. The migration is to install the
+  plugin, run `/ai-team:setup` (REQ-006, REQ-012) and delete the exported copies the
+  session-start notice names (REQ-017). The setup guide's migration section describes it;
+  that guide is hand-written End-user documentation, maintained by direct pull request
+  (S-008, Exclusions), and lands before the release. The product owner sets
+  `version` in `plugin/.claude-plugin/plugin.json` to `2.0.0` and tags the release after
+  the Gate 5 sign-off; CI's release job refuses a tag that differs from that version.
 - **The project is a git repository** (S-006), so the tracker ignore rule and
   `git check-ignore` apply.
 - **S-006 owns where the tracker lies** and its creation on the first write; its REQ-001
@@ -716,12 +703,11 @@ stdout, also with `--json`, and SHALL leave every file unchanged.
    (REQ-001, REQ-002).
 3. With one of the four keys removed, exactly the commands that need it fail naming it,
    with empty stdout and no file changed, and pass once it is restored (REQ-013, REQ-021).
-4. With no `.ai-team.toml`, every command but `--help` and `--version` fails pointing to
-   `/ai-team:setup` (REQ-014).
+4. With no `.ai-team.toml`, every command but `check-layout`, `--help` and `--version`
+   fails pointing to `/ai-team:setup`, and `check-layout` reports the missing marker as
+   a finding (REQ-014; S-003 REQ-013).
 5. A 1.x project with exported copies gets the session-start notice, and a 2.0 project
    gets none (REQ-017).
-6. The release that ships this work is 2.0.0 and its setup guide has the migration
-   section (REQ-020).
 
 ## Implementation Order
 
@@ -738,8 +724,10 @@ stdout, also with `--json`, and SHALL leave every file unchanged.
 3. **The setup skill and the session-start notice** — `/ai-team:setup` with its skeleton
    and root template assets, and the hook notice. Depends on phase 2. Observable: the
    REQ-017 tests pass and the setup skill passes its inspection.
-4. **Release** — the `using-ai-team` and setup guide changes by direct pull request, the
-   sample-project demonstration, and the 2.0.0 release. Depends on phase 3.
+4. **Release** — the setup guide's migration section by direct pull request, the
+   sample-project demonstrations (REQ-003, REQ-006, REQ-012), and the 2.0.0 release by
+   the product owner after Gate 5 (Assumptions, Compatibility). The `using-ai-team`
+   change it needs has already landed (commit a5ad618e). Depends on phase 3.
 
 ## Open Questions
 

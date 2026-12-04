@@ -386,8 +386,8 @@ in `cli/tests/test_check_layout.py`.
 
 ### REQ-013 — Marker and key findings
 
-`check-layout` SHALL report as a finding a missing or unparsable `.ai-team.toml`, and
-each of `[project] dir`, `[tracker] dir`, `[git] integration_branch` and
+`check-layout` SHALL report as a level 1 finding a missing or unparsable
+`.ai-team.toml`, and each of `[project] dir`, `[tracker] dir`, `[git] integration_branch` and
 `[git] release_branch` that is missing, empty or invalid, naming the key and the
 constraint its value breaks, with `/ai-team:setup` as the suggested fix. It SHALL NOT
 read the `[init]` table, so a leftover `framework_version` is no finding.
@@ -397,8 +397,9 @@ read the `[init]` table, so a leftover `framework_version` is no finding.
 - **Given:** a marker without `[git] release_branch` and with `[project] dir = "../x"`,
   and a second repository with no marker
 - **When:** `check-layout` runs in each
-- **Then:** the first reports one finding for each key and exits 1; the second reports
-  the missing marker with `/ai-team:setup` as the fix and exits 1
+- **Then:** the first reports one level 1 finding for each key and exits 1; the second
+  reports the missing marker as a level 1 finding with `/ai-team:setup` as the fix and
+  exits 1
 
 **Verification:** Test (unit): marker tests in `cli/tests/test_layout.py`.
 
@@ -517,4 +518,4 @@ None.
 | 2026-11-01 | REQ-005 and AC-005.2: level 1 no longer reports a missing `docs/coding_guidelines.md` in the project directory and does not check for a coding guidelines file; AC-005.2 is rewritten as "Coding guidelines not checked" and its two tests are replaced by `test_level_1_reports_no_finding_for_coding_guidelines_outside_the_project_directory`. Version bumped to 0.6. Driven by B-039 (product owner decision, 2026-11-01). | S-009 REQ-016 no longer scaffolds the file; the coding guidelines are the document the project guidance names (default `docs/development/coding_guidelines.md`, rule owned by `ai-process/guidelines/coding_standards.md`), so the finding was false for projects keeping them there. | B-039 implements it |
 | 2026-11-02 | Migrated to the 0.19.0 spec template. Alternatives Considered moves to a top-level section unchanged; the check levels, the components behind them and the stderr warnings are described in `docs/development/architecture.md`. Architecture (Design Principles, System Diagram, Responsibility Separation) is removed. Each Design Principle was already a requirement or its rationale, so no requirement changes and the version is unchanged. Driven by T-187. | The 0.19.0 spec template has no Architecture section and requires a top-level Alternatives Considered: a spec describes what the product does, and the architecture documents and ADRs describe how it is built (#64). | T-187 |
 | 2026-11-29 | spec-truth reconciliation — PASS | MVP exit: every named Verification test exists and the full suite passes on dev-agent 88a20c06; interface contracts and inspections hold | none |
-| 2026-12-04 | Pending: cross-spec amendment for S-011, approved with S-011 at its Gate 1. Retired REQ-002 (version mismatch warning) with AC-002.1–AC-002.4, REQ-009 (level 4) with AC-009.1 and AC-009.2, and AC-012.2 (version lookup failure); identifiers not reused. REQ-004 and AC-004.2: no default conventions; a missing or faulty marker or key is a finding and the checks that need the value are not completed. REQ-005, AC-005.1, AC-005.3 and AC-005.4: level 1 expects the project directory and its `specs/`, `decisions/` and `docs/` only, not `.claude/agents/` or `.claude/skills/`, and suggests `/ai-team:setup`. Added REQ-013 (marker and key findings) with AC-013.1 and AC-013.2: a missing marker and each missing or invalid required key is a finding; a leftover `framework_version` is ignored. REQ-012 and AC-012.1 cover the development warning only. Purpose, Users and Journeys, Alternatives Considered, Interfaces (levels 1–3, no version warning, the four keys consumed), Workflow, the Repository marker configuration, Assumptions, Success Criteria 1, 4 and 5 and Implementation Order phase 7 follow. Version bumped to 0.7. | S-011 removes `ai-team init`, `[init] framework_version` and the CLI's setting defaults: the agents and skills come from the plugin, and `/ai-team:setup` records the four required keys. | The S-011 task plan |
+| 2026-12-04 | Pending: cross-spec amendment for S-011, approved with S-011 at its Gate 1. Retired REQ-002 (version mismatch warning) with AC-002.1–AC-002.4, REQ-009 (level 4) with AC-009.1 and AC-009.2, and AC-012.2 (version lookup failure); identifiers not reused. REQ-004 and AC-004.2: no default conventions; a missing or faulty marker or key is a finding and the checks that need the value are not completed. REQ-005, AC-005.1, AC-005.3 and AC-005.4: level 1 expects the project directory and its `specs/`, `decisions/` and `docs/` only, not `.claude/agents/` or `.claude/skills/`, and suggests `/ai-team:setup`. Added REQ-013 (marker and key findings) with AC-013.1 and AC-013.2: a missing marker and each missing or invalid required key is a level 1 finding; a leftover `framework_version` is ignored. REQ-012 and AC-012.1 cover the development warning only. Purpose, Users and Journeys, Alternatives Considered, Interfaces (levels 1–3, no version warning, the four keys consumed), Workflow, the Repository marker configuration, Assumptions, Success Criteria 1, 4 and 5 and Implementation Order phase 7 follow. Version bumped to 0.7. | S-011 removes `ai-team init`, `[init] framework_version` and the CLI's setting defaults: the agents and skills come from the plugin, and `/ai-team:setup` records the four required keys. | The S-011 task plan |
