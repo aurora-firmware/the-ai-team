@@ -2,7 +2,7 @@
 id: S-011
 title: Framework distribution through the Claude Code plugin
 version: '0.1'
-status: review  # draft | review | approved | superseded | withdrawn
+status: approved  # draft | review | approved | superseded | withdrawn
 created: '2026-12-04'
 author: planner
 ---
