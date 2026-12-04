@@ -248,7 +248,7 @@ def default(
     ),
 ) -> None:
     """Write the bundled progress-report template to disk."""
-    root = project_root()
+    root = project_root("project_dir", "tracker", "release_branch")
     hint_missing_overview(root)
     report_date = date.today().isoformat()
     payload: dict[str, Any] = _payload(root)

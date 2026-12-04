@@ -107,3 +107,23 @@ def test_list_tasks_without_tracker_dir_writes_nothing_req_021(tmp_path, monkeyp
     result = runner.invoke(app, ["list", "tasks", "--json"])
     assert result.exit_code == 1
     assert result.stdout == ""
+
+
+def test_show_spec_id_does_not_need_the_tracker_req_021(tmp_path, monkeypatch):
+    project = make_project(tmp_path, omit=["tracker.dir"])
+    (project / "specs" / "S-001-x.md").write_text(
+        '---\ntitle: "X"\nversion: "0.1"\nstatus: draft\ncreated: 2026-05-10\n'
+        "author: planner\nid: S-001\n---\n\nBody.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(app, ["show", "S-001", "--json"])
+    assert result.exit_code == 0
+
+
+def test_show_task_id_without_tracker_dir_writes_nothing_req_021(tmp_path, monkeypatch):
+    make_project(tmp_path, omit=["tracker.dir"])
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(app, ["show", "T-001", "--json"])
+    assert result.exit_code == 1
+    assert result.stdout == ""

@@ -312,7 +312,7 @@ def _to_markdown(payload: dict[str, object]) -> str:
 def default(
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
-    root = project_root()
+    root = project_root("project_dir", "tracker", "release_branch")
     hint_missing_overview(root)
     payload = _payload(root)
     if as_json:
