@@ -19,9 +19,6 @@ Provides:
     key, or ``SettingMissing``.
   - ``integration_branch(repo)`` — the configured integration branch.
   - ``release_branch(repo)`` — the configured release branch.
-  - ``render_placeholders(text, ...)`` — fill the ``{{project_dir}}``,
-    ``{{integration_branch}}`` and ``{{release_branch}}`` placeholders used by
-    the packaged sources.
 
 This module has no Typer dependency and imports nothing else from ai_team.
 """
@@ -33,10 +30,6 @@ import tomllib
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
-
-PROJECT_DIR_PLACEHOLDER = "{{project_dir}}"
-INTEGRATION_BRANCH_PLACEHOLDER = "{{integration_branch}}"
-RELEASE_BRANCH_PLACEHOLDER = "{{release_branch}}"
 
 SETUP_HINT = "/ai-team:setup"
 
@@ -212,14 +205,3 @@ def integration_branch(repo: Path) -> str:
 def release_branch(repo: Path) -> str:
     """Return the release branch of the project at *repo*, or raise ``SettingMissing``."""
     return required_setting(read_marker(repo), RELEASE_BRANCH_SETTING)
-
-
-def render_placeholders(
-    text: str, *, project_dir: str, integration_branch: str, release_branch: str
-) -> str:
-    """Replace the packaged-source placeholders with the project's settings."""
-    return (
-        text.replace(PROJECT_DIR_PLACEHOLDER, project_dir)
-        .replace(INTEGRATION_BRANCH_PLACEHOLDER, integration_branch)
-        .replace(RELEASE_BRANCH_PLACEHOLDER, release_branch)
-    )
