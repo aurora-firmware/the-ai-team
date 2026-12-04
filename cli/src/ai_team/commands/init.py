@@ -23,7 +23,6 @@ from ai_team.core.config import (
     read_marker,
     render_placeholders,
 )
-from ai_team.core.locator import DEFAULT_PROJECT_DIR
 from ai_team.core.tool_paths import EXPORT_IGNORED_NAMES, EXPORT_PATHS
 from ai_team.core.tracker import DEFAULT_TRACKER_DIR, resolve_tracker_dir
 
@@ -33,6 +32,8 @@ app = typer.Typer(
     invoke_without_command=True,
     context_settings={"allow_interspersed_args": True},
 )
+
+_SUGGESTED_PROJECT_DIR = "ai-team"
 
 _ROOT_GUIDANCE_FILES = ["AGENTS.md"]
 
@@ -99,7 +100,7 @@ def _upgraded_marker(
             "project",
             "dir",
             project_dir,
-            marker_project_dir(existing) or DEFAULT_PROJECT_DIR,
+            marker_project_dir(existing) or _SUGGESTED_PROJECT_DIR,
         ),
         (
             "git",
@@ -556,7 +557,7 @@ def init_command(
     is_upgrade = bool(existing_marker.get("init", {}).get("framework_version"))
 
     project_dir = (
-        project_dir or marker_project_dir(existing_marker) or DEFAULT_PROJECT_DIR
+        project_dir or marker_project_dir(existing_marker) or _SUGGESTED_PROJECT_DIR
     )
     integration_branch = (
         integration_branch
