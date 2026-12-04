@@ -502,6 +502,19 @@ def test_level_1_reports_tracker_inside_repository_that_git_does_not_ignore(
     assert check_level_1(contract) == []
 
 
+@pytest.mark.parametrize("rule", ["/.ai-team/tracker/", "/.ai-team/tracker"])
+def test_level_1_reports_no_finding_for_a_missing_tracker_folder_that_a_rule_ignores(
+    tmp_path: Path, rule: str
+) -> None:
+    _write_marker(tmp_path)
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / ".gitignore").write_text(f"{rule}\n", encoding="utf-8")
+    contract, _ = resolve_layout(tmp_path)
+
+    assert not (tmp_path / ".ai-team" / "tracker").exists()
+    assert check_level_1(contract) == []
+
+
 def test_level_2_ignores_placeholders_and_non_artifact_documentation(
     tmp_path: Path,
 ) -> None:

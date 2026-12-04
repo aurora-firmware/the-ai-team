@@ -212,8 +212,17 @@ def _tracker_findings(contract: LayoutContract) -> list[LayoutFinding]:
     if is_inside(tracker, contract.repo):
         display_path = tracker.relative_to(contract.repo).as_posix()
         try:
+            # The trailing slash makes git test a folder that does not exist yet
+            # as a directory, so a directory-only rule such as '/dir/' matches.
             completed = subprocess.run(
-                ["git", "-C", str(contract.repo), "check-ignore", "-q", display_path],
+                [
+                    "git",
+                    "-C",
+                    str(contract.repo),
+                    "check-ignore",
+                    "-q",
+                    f"{display_path}/",
+                ],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
