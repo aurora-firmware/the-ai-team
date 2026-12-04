@@ -179,3 +179,32 @@ def test_tracker_path_without_tracker_dir_names_the_key_ac_3(tmp_path, monkeypat
     assert result.exit_code == 1
     assert "[tracker] dir" in result.stderr
     assert result.stdout == ""
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["task", "new", "X", "--json"],
+        ["bug", "new", "X", "--json"],
+        ["change-request", "new", "X", "--json"],
+    ],
+)
+@pytest.mark.parametrize(
+    "project_dir_line",
+    ["", 'dir = "../outside"', 'dir = "absent"'],
+    ids=["missing", "invalid", "folder-absent"],
+)
+def test_tracker_new_does_not_need_project_dir_req_013(
+    tmp_path, monkeypatch, command, project_dir_line
+):
+    (tmp_path / ".ai-team.toml").write_text(
+        f"[project]\n{project_dir_line}\n\n"
+        '[tracker]\ndir = ".ai-team/tracker"\n\n'
+        '[git]\nintegration_branch = "dev-agent"\nrelease_branch = "main"\n',
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(app, command)
+    assert result.exit_code == 0, result.stderr
+    assert Path(json.loads(result.stdout)["path"]).is_file()
+    assert "[project] dir" not in result.stderr

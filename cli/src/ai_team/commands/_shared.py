@@ -8,7 +8,7 @@ from pathlib import Path
 
 import typer
 
-from ai_team.core.config import integration_branch
+from ai_team.core.config import ProjectSettingError, integration_branch
 from ai_team.core.fs import ArtifactKind, read_artifact, write_artifact
 from ai_team.core.ids import overview_exists
 from ai_team.core.locator import ProjectRoot, find_project_root
@@ -98,9 +98,10 @@ def hint_missing_overview(root: ProjectRoot) -> None:
     """Write the advisory missing-S-000 hint to stderr; stdout and exit codes are untouched."""
     try:
         has_overview = overview_exists(root)
-    except OSError, ValueError:
+    except OSError, ValueError, ProjectSettingError:
         # The hint is advisory: an unreadable specs folder or file (including
-        # undecodable text, a ValueError) must never block the command.
+        # undecodable text, a ValueError) must never block the command, nor
+        # must a [project] dir that a tracker-only command does not need.
         return
     if not has_overview:
         typer.echo(OVERVIEW_HINT, err=True)
