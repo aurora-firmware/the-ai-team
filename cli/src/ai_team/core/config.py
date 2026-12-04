@@ -2,6 +2,8 @@
 ai_team.core.config — shared ``.ai-team.toml`` settings and placeholder rendering.
 
 Provides:
+  - ``ProjectSettingError``, ``MarkerNotFound`` and ``ProjectFolderMissing`` — the
+    errors of a project that is not set up, each carrying its stderr message.
   - ``is_valid_project_dir(value)`` — whether ``[project] dir`` is a usable
     relative folder, at any depth (``ai-team`` or ``docs/ai-team``).
   - ``is_valid_tracker_dir(value)`` — whether ``[tracker] dir`` is a non-empty
@@ -34,6 +36,33 @@ DEFAULT_RELEASE_BRANCH = "main"
 PROJECT_DIR_PLACEHOLDER = "{{project_dir}}"
 INTEGRATION_BRANCH_PLACEHOLDER = "{{integration_branch}}"
 RELEASE_BRANCH_PLACEHOLDER = "{{release_branch}}"
+
+SETUP_HINT = "/ai-team:setup"
+
+
+class ProjectSettingError(RuntimeError):
+    """A project setting a command needs is absent; the message is for stderr."""
+
+
+class MarkerNotFound(ProjectSettingError):
+    """No ``.ai-team.toml`` was found."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "No .ai-team.toml was found. It marks the project root and holds its "
+            f"settings; {SETUP_HINT} sets the project up."
+        )
+
+
+class ProjectFolderMissing(ProjectSettingError):
+    """The folder ``[project] dir`` names does not exist."""
+
+    def __init__(self, folder: str) -> None:
+        super().__init__(
+            f"The project folder '{folder}' named by [project] dir in .ai-team.toml "
+            f"does not exist. Create it or correct the setting, or run {SETUP_HINT}."
+        )
+
 
 _BRANCH_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*")
 
