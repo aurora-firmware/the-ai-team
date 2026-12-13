@@ -14,7 +14,7 @@ Developers follow both the standards and the project's guidelines, and Reviewers
 3. **Removing beats adding.** When a change or fix can be made by deleting or reducing code, do that instead of patching on top. Delete the dead code, unused options and duplicated logic your change makes obsolete.
 4. **Minimal scope.** Implement exactly what the task or fix specifies: no added features, unrelated refactors or unrequested "improvements".
 5. **Clarity over cleverness.** No tricks or obscure idioms.
-6. **Self-documenting code.** Descriptive names; comments explain *why*, not *what*.
+6. **Self-documenting code.** Descriptive names; comments explain *why*, not *what*. Code, comments and test names never cite a task, bug or change-request ID: those IDs come from a local tracker outside version control and are not unique, so the reference is not reliable. Cite the spec's requirement or AC identifier instead, or say the reason in words.
 7. **Fail explicitly.** Surface a clear error rather than continue with bad state.
 
 ## Project Structure

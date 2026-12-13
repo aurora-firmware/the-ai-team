@@ -114,7 +114,7 @@ How does the system address the pain points above?
 ## Amendment Log
 
 <!-- Optional. Use when an approved spec is amended after tasks are in flight.
-| Date | What changed | Why | Affected tasks |
-|------|-------------|-----|----------------|
-| YYYY-MM-DD | Description of change | Reason for amendment | T-XXX, T-YYY |
+| Date | What changed | Why |
+|------|-------------|-----|
+| YYYY-MM-DD | Description of change | Reason for amendment |
 -->

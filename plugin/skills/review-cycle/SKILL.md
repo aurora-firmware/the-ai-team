@@ -100,7 +100,7 @@ The loop resumes an `in-progress` item without asking the product owner.
 1. Read `branch`, `base-commit` and `stage` from `ai-team show <id> --json`. An item claimed by an older version has none of them: find its branch with `git branch --list '<kind>/<ID>-*'` and BASE in the last `Base commit:` line of its Work Log. If the branch or BASE cannot be found, return `STOPPED`, naming what is missing.
 2. Check out the branch (Workspace Hygiene first).
 3. Stage `diagnose`: return `DIAGNOSE`.
-4. When an Amendment Log row of the item's approved spec names this item and the work item file does not cite it yet (a product owner's "Revise the spec" decision), run `ai-team log <id> spec-amendment`, citing the row, and re-enter at Step 2.
+4. When a commit on `AI_TEAM_INTEGRATION_BRANCH` after BASE added an Amendment Log row to the item's approved spec that lists a REQ or AC identifier the item cites (any such row, for an item that cites none), and the work item file does not cite the row yet (a product owner's "Revise the spec" decision), run `ai-team log <id> spec-amendment`, citing the row, and re-enter at Step 2.
 5. Otherwise re-enter by the stage:
 
    | Stage | Re-enter at |
