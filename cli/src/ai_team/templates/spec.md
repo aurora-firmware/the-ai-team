@@ -148,6 +148,6 @@ checklist.
 ## Amendment Log
 
 <!-- Empty for a new draft. After approval, record date, change, reason,
-  affected REQ/AC identifiers and tasks; bump the minor version on scope changes.
+  affected REQ/AC identifiers; bump the minor version on scope changes.
   Never renumber or reuse retired identifiers. A reconciliation verdict changes
   no scope and does not bump the version. -->
