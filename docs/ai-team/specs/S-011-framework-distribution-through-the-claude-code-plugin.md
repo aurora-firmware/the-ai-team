@@ -1,7 +1,7 @@
 ---
 id: S-011
 title: Framework distribution through the Claude Code plugin
-version: '0.4'
+version: '0.5'
 status: approved  # draft | review | approved | superseded | withdrawn
 created: '2026-12-04'
 author: planner
@@ -502,7 +502,7 @@ and REQ-013 say, not with the missing-key failure.
 #### AC-013.3 — Integration branch missing
 
 - **Given:** a project without `[git] integration_branch` and a pending task
-- **When:** `ai-team task start <id> --branch` runs
+- **When:** `ai-team task start <id>` runs
 - **Then:** it exits 1 naming `[git] integration_branch`, no branch is created, and the
   task stays `pending`
 
@@ -760,3 +760,4 @@ None.
 | 2026-12-04 | spec-truth reconciliation — PASS | re-run on 0.2: AC-003.1, REQ-003, the skill-name Assumptions and the Interfaces "Consumed" items hold of what was built (qualified agent preloads, T-227 run 2); no "pending" wording remains | none |
 | 2026-12-04 | Compatibility, the 1.x journey and Implementation Order phase 4: the migration notes go in the 2.0.0 release notes, not in a setup-guide migration section; no shipped or framework documentation describes removed features or the migration | Product owner decision | none |
 | 2026-12-04 | Interfaces, missing-key failure: a `.ai-team.toml` that cannot be read or parsed fails a command that needs a key with a message saying the file is invalid and why, not that a key is missing. Version bumped to 0.4. No scope change | PR #100 review (C2): an unparsable marker was reported as a missing key, and the agent was told to record a key already present | none |
+| 2026-12-14 | AC-013.3 When: `ai-team task start <id>` runs, without `--branch`: the flag is removed and `start` always claims on a branch. Version bumped to 0.5 | CR-013 "Plan branches and task tier in the CLI", a cross-spec amendment approved with it | none |

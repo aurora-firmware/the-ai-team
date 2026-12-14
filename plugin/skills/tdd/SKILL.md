@@ -68,7 +68,7 @@ Do not run the project's full suite after a change: `integrate` runs it once per
 
 ### Step 7: Commit the Cycle
 
-Commit the red → green → refactor cycle on the assigned `task/…` or `bug/…` branch with the `git-conventions` skill.
+Commit the red → green → refactor cycle on the assigned branch with the `git-conventions` skill.
 When code came before its test, remove the code, commit the failing test on its own, then write the code against it in the next commit; a failing test in a branch's history is acceptable.
 
 ### Step 8: Repeat

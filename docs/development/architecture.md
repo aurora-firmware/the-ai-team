@@ -34,7 +34,7 @@ cli/src/ai_team/templates/ ──> ai-team CLI (release wheel of the plugin's ve
   and `plugin/skills/`, and the plugin is the only route by which they reach a
   project (ADR-005). Nothing exports, copies, links or generates them. The project
   skeleton and the root guidance template are assets of the `setup` skill.
-- **Work item bookkeeping decides on frontmatter.** The commands the loops call (`next`, `start --branch`, `log`, `stage`, `review-package`, `plan activate`) read decisions only from frontmatter fields the CLI writes itself, write each file whole and atomically, and skip a file they cannot parse, reporting it as `invalid`. A work item's body is prose the CLI appends to and never decides on, so a badly written item costs that item and never a loop run.
+- **Work item bookkeeping decides on frontmatter.** The commands the loops call (`next`, `start`, `log`, `stage`, `review-package`, `plan activate`) read decisions only from frontmatter fields the CLI writes itself, write each file whole and atomically, and skip a file they cannot parse, reporting it as `invalid`. A work item's body is prose the CLI appends to and never decides on, so a badly written item costs that item and never a loop run.
 - **Read at runtime.** The `new` commands read the artifact templates
   (`cli/src/ai_team/templates/`) from the installed package. The wheel holds those
   templates and no agent, skill, skeleton or guidance text.
@@ -104,9 +104,7 @@ section records the design that used to sit in their Architecture sections.
 
 ### Plan branches and task tier (CR-013)
 
-How CR-013 is built. Written before its approval: it decides only how CR-013 is
-built and changes nothing for other work. On approval, the "Work item bookkeeping
-decides on frontmatter" bullet above names `start` instead of `start --branch`.
+How CR-013 is built.
 
 - **Choosing the branch.** A `core` function decides the branch and its base from
   frontmatter and the repository, and the command layer runs the checkout and exits
@@ -335,8 +333,8 @@ reads its assets from its own base directory, which Claude Code gives it.
   | Command | Needs |
   |---|---|
   | `spec new`, `spec` transitions, `adr new`, `list specs`, `list adrs`, `show` of an `S-`/`ADR-` ID | `[project] dir` |
-  | `task`, `bug`, `change-request` commands without `--branch`, `list` of work items, `show` of a `T-`/`B-`/`CR-` ID, `next`, `log`, `stage`, `plan activate`, `tracker path` | `[tracker] dir` |
-  | `task start --branch`, `bug start --branch` | `[tracker] dir`, `[git] integration_branch` |
+  | `task`, `bug`, `change-request` commands other than `start`, `list` of work items, `show` of a `T-`/`B-`/`CR-` ID, `next`, `log`, `stage`, `plan activate`, `tracker path` | `[tracker] dir` |
+  | `task start`, `bug start` | `[tracker] dir`, `[git] integration_branch`; `[project] dir` too for a task whose plan is a spec |
   | `review-package` | `[tracker] dir`, `[git] integration_branch` |
   | `validate` | `[project] dir`, `[tracker] dir` |
   | `status`, `report` | `[project] dir`, `[tracker] dir`, `[git] release_branch` |

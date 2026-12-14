@@ -37,11 +37,11 @@ When the product owner invokes it directly, ask only for the missing values.
 ## Procedure
 
 1. Resolve the inputs. When the argument is the only input, it is the title.
-2. Run `ai-team task new "<title>" --priority <priority> --status <status> [--assigned-role <role>] [--spec <spec>] [--plan <plan>] [--depends-on <task-id>]... --json`, with one `--depends-on` for each task that must be completed first, and capture `id` and `path` from the JSON response.
+2. Run `ai-team task new "<title>" --priority <priority> --status <status> [--tier <tier>] [--assigned-role <role>] [--spec <spec>] [--plan <plan>] [--depends-on <task-id>]... --json`, with one `--depends-on` for each task that must be completed first, and capture `id` and `path` from the JSON response.
    The task file is in the local tracker, outside version control: never commit it.
 3. Replace the template text of each section with its input: Description, Source Requirements, Acceptance Criteria, Dependencies, Interfaces, Files to Touch and Verification. For Verification, keep the template comment and replace the command block, as the method requires.
    Delete the Source Requirements, Acceptance Criteria and Interfaces template comments once those sections are filled; keep the Verification, Work Log and Review comments.
-   When `tier` is not `standard`, add the line `tier: <tier>` to the frontmatter, below `priority`. The loop reads it when it dispatches the Developer, and takes `standard` when the line is absent.
+   Pass `--tier` only when the tier is not `standard`: the loop reads the field when it dispatches the Developer, and takes `standard` when it is absent.
 4. Check the filled task against the Task Quality Rules. Fix what fails, or, when an input is the cause, return it to the caller naming the rule.
 5. Confirm creation with the `id` and `path` from the CLI.
 
