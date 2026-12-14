@@ -61,7 +61,7 @@ A `DIAGNOSE` outcome goes to Step 5; every other outcome goes to Step 6.
 
 ### Step 4: Claim the Item
 
-Run the Workspace Hygiene check, then `ai-team task start <id> --branch` or `ai-team bug start <id> --branch`.
+Run `ai-team task start <id> --branch` or `ai-team bug start <id> --branch`.
 The command sets the item `in-progress`, creates and checks out `task/<id>-<slug>` or `bug/<id>-<slug>` from `AI_TEAM_INTEGRATION_BRANCH`, and records `branch` and `base-commit` in the item's frontmatter. When git refuses, nothing is changed: stop and report the git error (Step 7).
 
 For a task, run `review-cycle` from its Step 2, then go to Step 6.
@@ -80,8 +80,9 @@ For a bug, read the bug file and go to Step 5.
 
 The `<base line>` follows the `review-cycle` Green Base rule:
 
-- known green: "The base `<BASE>` is green: <the caller's statement | the baseline run | the integration of <ID>>. Do not run the full suite to establish the base state."
-- not known green: "The base `<BASE>` is not known green: run the full suite on it before any diagnostic edit and record the result."
+> "The base `<BASE>` is green: <the caller's statement | the baseline run | the integration of <ID>>. Do not run the full suite to establish the base state."
+
+In a project with no baseline test command: "The project documents no baseline test command: there is no suite to run to establish the base state."
 
 Read the result (`review-cycle`, Reading a Role's Result):
 

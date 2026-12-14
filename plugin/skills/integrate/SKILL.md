@@ -8,7 +8,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Skill(git-conventions)
 # Integrate
 
 Merge one reviewed task or bug branch into a destination branch once its tests pass.
-The branch already contains the destination: the Developer merged it in before review (`git-conventions`, Syncing a Work Branch), so the merge reproduces the tree that was reviewed and tested here, and a failure merges nothing.
+The branch must contain the destination (Step 4), so the merge reproduces the tree that was reviewed and tested here, and a failure merges nothing.
 This skill also owns the Discovery Order for the project's baseline test command (Step 3).
 
 ## Input Requirements
@@ -38,7 +38,7 @@ Argument: `$ARGUMENTS`
 
 **Command set**, which Step 5 runs on the source branch:
 
-1. The concrete automated commands in the work item's `## Verification` or `## Fix Verification` section. A task whose Verification holds an `Inspection:` or `Demonstration:` line contributes only its full-suite command; its record was checked at review.
+1. The concrete automated commands in the work item's `## Verification` or `## Fix Verification` section. An `Inspection:` or `Demonstration:` list contributes only the full-suite command listed under it; its record was checked at review.
 2. Otherwise the project's verification command, found with the Discovery Order below.
 3. Otherwise stop `BLOCKED` and ask the product owner for the project's verification command.
 
@@ -59,7 +59,7 @@ When several plausible baseline commands are documented, none is named the basel
 ### Step 4: Check the Diff
 
 1. `git checkout <source-branch>`, then read `git diff <destination>...<source-branch> --stat`.
-2. The destination must be an ancestor of the source branch: `git merge-base --is-ancestor <destination> <source-branch>` exits 0. Otherwise stop `FAIL`, nothing merged: the destination moved since the Developer last merged it, and the Developer merges it in again.
+2. The destination must be an ancestor of the source branch: `git merge-base --is-ancestor <destination> <source-branch>` exits 0. Otherwise stop `FAIL`, nothing merged: the destination moved since the branch was created or last synced, and the Developer merges it in (`git-conventions`, Syncing a Work Branch).
 3. An empty diff, with a PASS verdict whose record shows the criteria are met on the destination (Gate 4), has nothing to merge: skip Steps 5 and 6 and go to Step 7. When the record does not show it, stop `FAIL` with a gap report.
 4. A diff that adds or changes a lifecycle file (a tracker file, or legacy `tasks/`, `bugs/` or `change-requests/` files in the project directory) stops `FAIL`: lifecycle state belongs in the tracker, never in a branch.
 5. **Gap check.** Skip it when the caller is a development or bug-fix loop and the latest Review Verdict's `Reviewed through:` commit is the source branch's HEAD (`git rev-parse <source-branch>`): the Reviewer already checked every criterion against this diff. Otherwise read the full diff; a diff that does not address the work item stops `FAIL` with a gap report: an acceptance criterion with no trace in the diff, or a bug fix that leaves the isolated fault of the Diagnosis Log untouched.
