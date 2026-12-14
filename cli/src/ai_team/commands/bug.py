@@ -16,7 +16,7 @@ from slugify import slugify
 from ai_team.commands._shared import (
     append_work_log_entry,
     artifact_object_from_file,
-    create_work_branch,
+    claim_branch,
     hint_missing_overview,
     project_root,
     template_body,
@@ -76,7 +76,7 @@ def _transition_bug(
         raise typer.Exit(code=1)
 
     if branch:
-        fields = create_work_branch(root, path, "bug")
+        fields = claim_branch(root, path, "bug", bug)
         set_fields(path, "bug", {**fields, "stage": "diagnose"})
     if work_log_text is not None:
         append_work_log_entry(path, "bug", work_log_text)
@@ -131,22 +131,19 @@ def new_bug(
 
 
 @app.command("start")
-def start_bug(
-    bug_id: str,
-    branch: bool = typer.Option(
-        False,
-        "--branch",
-        help="Also create and check out the bug branch from the integration "
-        "branch, and record it with its base commit.",
-    ),
-) -> None:
-    """Set an open bug to in-progress."""
+def start_bug(bug_id: str) -> None:
+    """Claim an open bug: check out its branch and set it to in-progress.
+
+    A bug whose task is on a plan branch that still exists is claimed on that
+    branch. Any other bug gets a branch of its own from the integration branch.
+    The branch and its base commit are recorded.
+    """
     _transition_bug(
         bug_id,
         command="start",
         allowed_from=("open",),
         new_status="in-progress",
-        branch=branch,
+        branch=True,
     )
 
 

@@ -144,7 +144,7 @@ def test_show_slug_fragment_with_an_id_prefix_searches_every_folder_req_021(
     assert result.exit_code == 0
 
 
-def test_task_start_branch_without_integration_branch_changes_nothing_ac_1(
+def test_task_start_without_integration_branch_changes_nothing_ac_1(
     tmp_path, monkeypatch
 ):
     _committed_project(tmp_path, "git.integration_branch")
@@ -155,7 +155,7 @@ def test_task_start_branch_without_integration_branch_changes_nothing_ac_1(
     before = path.read_text(encoding="utf-8")
     branches = _git(tmp_path, "branch", "--list")
     task_id = json.loads(created.stdout)["id"]
-    result = runner.invoke(app, ["task", "start", task_id, "--branch"])
+    result = runner.invoke(app, ["task", "start", task_id])
     assert result.exit_code == 1
     assert "[git] integration_branch" in result.stderr
     assert _git(tmp_path, "branch", "--list") == branches

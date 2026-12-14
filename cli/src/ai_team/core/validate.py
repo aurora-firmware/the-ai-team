@@ -9,6 +9,7 @@ from pathlib import Path
 from ai_team.core.locator import ProjectRoot
 from ai_team.core.models import (
     FrontmatterError,
+    Task,
     parse_adr,
     parse_bug,
     parse_change_request,
@@ -20,6 +21,8 @@ from ai_team.core.tracker import (
     BUG_STATUSES,
     CHANGE_REQUEST_STATUSES,
     TASK_STATUSES,
+    TIERS,
+    find_item,
     iter_items,
 )
 
@@ -220,6 +223,36 @@ def spec_reference_aliases(root: ProjectRoot, reference: str) -> set[str]:
     return {reference, wanted}
 
 
+def plan_artifact_stem(root: ProjectRoot, reference: str) -> str | None:
+    """Return the file stem of the change-request or spec that *reference* names.
+
+    Every task of one plan resolves to the same stem, whichever form its
+    ``plan`` field uses. None when *reference* names no artifact. The specs
+    folder is read only when no change-request matches.
+    """
+    wanted = reference[:-3] if reference.endswith(".md") else reference
+    path = find_item(root.change_requests, wanted)
+    if path is not None:
+        return path.stem
+    for folder in (root.specs, root.specs / "archive"):
+        for path in _iter_markdown_files(folder):
+            if wanted in _spec_index_entries(path):
+                return path.stem
+    return None
+
+
+def tier_finding(path: Path, root: ProjectRoot, task: Task) -> Finding | None:
+    """Return a ``tier-invalid`` finding when *task* has a tier outside ``TIERS``."""
+    if task.tier is None or task.tier in TIERS:
+        return None
+    return _finding(
+        path,
+        root,
+        "tier-invalid",
+        f"Tier '{task.tier}' is not one of: " + ", ".join(TIERS),
+    )
+
+
 def _spec_index_entries(path: Path) -> set[str]:
     """Return every reference string that should resolve to the spec at *path*.
 
@@ -290,6 +323,8 @@ def validate_project(
             )
             _check_stateful_filename(findings, root, path, task.id)
             _check_status(findings, root, path, "Task", task.status, TASK_STATUSES)
+            if (finding := tier_finding(path, root, task)) is not None:
+                findings.append(finding)
             for field_name, reference in (("spec", task.spec), ("plan", task.plan)):
                 if reference and not (
                     _spec_reference_exists(reference, spec_slugs)

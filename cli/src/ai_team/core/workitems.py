@@ -18,7 +18,8 @@ from datetime import date
 from pathlib import Path
 
 from ai_team.core.fs import ArtifactKind, read_artifact, write_artifact
-from ai_team.core.tracker import iter_items
+from ai_team.core.locator import ProjectRoot
+from ai_team.core.tracker import find_item, iter_items
 
 STAGES = ("diagnose", "implement", "review", "verdict", "integrate")
 
@@ -163,15 +164,57 @@ def _sort_key(model: object, rank_field: str) -> tuple[int, str, str]:
     return (rank, str(getattr(model, "created", "") or ""), str(model.id))
 
 
+_PLAN_KEY = re.compile(r"^(?:S|CR)-\d+")
+
+
+def plan_key(model: object) -> str | None:
+    """Return the plan a task belongs to: the leading ``S-NNN`` or ``CR-NNN`` of
+    its ``plan`` field, the raw value when it has no such prefix, None with no plan."""
+    plan = getattr(model, "plan", None)
+    if not plan:
+        return None
+    match = _PLAN_KEY.match(str(plan))
+    return match.group(0) if match else str(plan)
+
+
+def _open_plans(
+    tasks: list[tuple[Path, object]], bugs: list[tuple[Path, object]]
+) -> set[str]:
+    """Return the plans whose branch is not treated as integrated.
+
+    A plan is treated as integrated when each of its tasks is ``completed`` or
+    ``cancelled`` and every bug that names one of them is ``resolved``. Nothing
+    records the merge: the loop integrates such a plan before it selects again.
+    """
+    key_by_task = {str(model.id): plan_key(model) for _, model in tasks}
+    unfinished = {
+        key
+        for _, model in tasks
+        if (key := plan_key(model)) and model.status not in ("completed", "cancelled")
+    }
+    with_bug = {
+        key
+        for _, bug in bugs
+        if bug.status != "resolved"
+        and (key := key_by_task.get(str(getattr(bug, "task", None))))
+    }
+    return unfinished | with_bug
+
+
 def select_next(
-    items: list[tuple[Path, object]], *, kind: str
+    items: list[tuple[Path, object]],
+    *,
+    kind: str,
+    bugs: list[tuple[Path, object]] | None = None,
 ) -> tuple[tuple[Path, object] | None, str | None, list[dict[str, object]]]:
     """Pick the next work item: ``(item, action, waiting)``.
 
     An ``in-progress`` item is resumed before anything is claimed. Otherwise the
     claimable item (``pending`` task, ``open`` bug) with the highest priority or
-    severity, then the oldest ``created``, whose ``depends-on`` items are all
-    ``completed``. *waiting* lists the claimable tasks held back by a dependency.
+    severity, then the oldest ``created``. *waiting* lists the pending tasks held
+    back, each with the tasks it waits for: a dependency that is not
+    ``completed``, a ``blocked`` task of its own plan, or a completed dependency
+    in another plan that is still open (``_open_plans``, which reads *bugs*).
     """
     rank_field = "priority" if kind == "task" else "severity"
     claimable = "pending" if kind == "task" else "open"
@@ -182,18 +225,26 @@ def select_next(
     if in_progress:
         return in_progress[0], "resume", []
 
-    status_by_id = {str(model.id): model.status for _, model in items}
+    by_id = {str(model.id): model for _, model in items}
+    open_plans = _open_plans(items, bugs or []) if kind == "task" else set()
     waiting: list[dict[str, object]] = []
     ready: list[tuple[Path, object]] = []
     for item in items:
         model = item[1]
         if model.status != claimable:
             continue
+        own = plan_key(model)
         unmet = [
-            dep
-            for dep in (depends_on(model) or [])
-            if status_by_id.get(dep) != "completed"
+            str(other.id)
+            for _, other in items
+            if own and other.status == "blocked" and plan_key(other) == own
         ]
+        for dep in depends_on(model) or []:
+            needed = by_id.get(dep)
+            if needed is None or needed.status != "completed":
+                unmet.append(dep)
+            elif (key := plan_key(needed)) and key != own and key in open_plans:
+                unmet.append(dep)
         if unmet:
             waiting.append({"id": str(model.id), "waits_for": unmet})
         else:
@@ -202,6 +253,51 @@ def select_next(
         return None, None, waiting
     ready.sort(key=lambda item: _sort_key(item[1], rank_field))
     return ready[0], "claim", waiting
+
+
+def branch_exists(repo: Path, branch: str) -> bool:
+    """Return True when the local branch *branch* exists in *repo*."""
+    return git(repo, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}")[0] == 0
+
+
+def choose_branch(root: ProjectRoot, path: Path, kind: str, model: object) -> str:
+    """Return the branch the work item at *path* is claimed on.
+
+    A task with a ``plan`` goes on ``feature/<stem of the plan artifact>``, so the
+    tasks of one plan meet on one branch. A bug whose ``task`` is on a plan branch
+    that still exists goes on that branch: the branch is deleted when it is
+    integrated, so an existing one is open. Every other item gets
+    ``<kind>/<file stem>``. Raises ``ValueError`` when a plan or a bug's task
+    names nothing.
+    """
+    from ai_team.core.validate import plan_artifact_stem
+
+    own = f"{kind}/{path.stem}"
+    if kind == "task":
+        plan = getattr(model, "plan", None)
+        if not plan:
+            return own
+        stem = plan_artifact_stem(root, str(plan))
+        if stem is None:
+            raise ValueError(
+                f"{model.id} names the plan '{plan}', which is no spec or change-request."
+            )
+        return f"feature/{stem}"
+
+    task_id = getattr(model, "task", None)
+    if not task_id:
+        return own
+    task_path = find_item(root.tasks, str(task_id))
+    if task_path is None:
+        raise ValueError(
+            f"{model.id} names the task '{task_id}', which is not in the tracker. "
+            "Correct or remove the 'task' field of the bug."
+        )
+    task, _ = read_artifact(task_path, "task")
+    recorded = str(field(task, "branch") or "")
+    if recorded.startswith("feature/") and branch_exists(root.repo, recorded):
+        return recorded
+    return own
 
 
 def git(repo: Path, *args: str) -> tuple[int, str]:

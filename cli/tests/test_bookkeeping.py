@@ -1,4 +1,4 @@
-"""Loop bookkeeping commands: next, start --branch, log, stage, review-package,
+"""Loop bookkeeping commands: next, start, log, stage, review-package,
 plan activate, validate --plan, and the status fields the skills read.
 
 The rule under test throughout: commands decide on frontmatter only, and one
@@ -55,7 +55,7 @@ title: "Bug {id}"
 severity: {severity}
 status: {status}
 created: 2026-05-10
----
+{extra}---
 
 ## Summary
 
@@ -109,11 +109,14 @@ def _task(
     return path
 
 
-def _bug(project: Path, bug_id: str, status: str, severity: str) -> Path:
+def _bug(
+    project: Path, bug_id: str, status: str, severity: str, extra: str = ""
+) -> Path:
     path = project / ".ai-team" / "tracker" / "bugs" / f"{bug_id}-demo.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
-        BUG.format(id=bug_id, status=status, severity=severity), encoding="utf-8"
+        BUG.format(id=bug_id, status=status, severity=severity, extra=extra),
+        encoding="utf-8",
     )
     return path
 
@@ -161,6 +164,50 @@ def test_next_holds_back_a_task_whose_dependency_is_not_completed(project):
     assert payload["item"]["id"] == "T-003"
     assert payload["waiting"] == [{"id": "T-002", "waits_for": ["T-001"]}]
     assert payload["blocked"] == ["T-001"]
+
+
+def test_next_holds_back_a_task_whose_plan_has_a_blocked_task(project):
+    _task(project, "T-001", "blocked", extra="plan: CR-001\n")
+    _task(project, "T-002", priority="critical", extra="plan: CR-001\n")
+    _task(project, "T-003", priority="low", extra="plan: CR-002\n")
+
+    payload = _json("next", "tasks", "--json")
+
+    assert payload["item"]["id"] == "T-003"
+    assert payload["waiting"] == [{"id": "T-002", "waits_for": ["T-001"]}]
+
+
+def test_next_holds_back_a_dependency_on_a_plan_that_is_still_open(project):
+    _task(project, "T-001", "completed", extra="plan: CR-001\n")
+    _task(project, "T-002", extra="plan: CR-001\ndepends-on: [T-001]\n")
+    _task(project, "T-003", extra="plan: CR-002\ndepends-on: [T-001]\n")
+    _task(project, "T-004", extra="depends-on: [T-001]\n")
+
+    payload = _json("next", "tasks", "--json")
+
+    # Its own plan's task is available at once; another plan, and a task with
+    # no plan, wait until every task of CR-001 is done.
+    assert payload["item"]["id"] == "T-002"
+    assert payload["waiting"] == [
+        {"id": "T-003", "waits_for": ["T-001"]},
+        {"id": "T-004", "waits_for": ["T-001"]},
+    ]
+
+
+def test_next_releases_a_dependency_once_the_other_plan_is_done(project):
+    _task(project, "T-001", "completed", extra="plan: S-004-feature\n")
+    _task(project, "T-002", "cancelled", extra="plan: S-004\n")
+    _task(project, "T-003", extra="plan: CR-002\ndepends-on: [T-001]\n")
+
+    assert _json("next", "tasks", "--json")["item"]["id"] == "T-003"
+
+    # An unresolved bug on one of that plan's tasks keeps the plan open,
+    # whatever its status.
+    _bug(project, "B-001", "blocked", "low", extra="task: T-001\n")
+    payload = _json("next", "items", "--json")
+
+    assert payload["item"] is None
+    assert payload["waiting"] == [{"id": "T-003", "waits_for": ["T-001"]}]
 
 
 def test_next_reports_nothing_runnable(project):
@@ -257,14 +304,41 @@ def test_task_new_records_dependencies_in_frontmatter(project):
     assert parse_task(Path(second["path"])).depends_on == ["T-001"]
 
 
-# --- start --branch ------------------------------------------------------------
+def test_task_new_tier_writes_the_field_and_rejects_another_value(project):
+    plain = _json("task", "new", "Plain", "--json")
+    top = _json("task", "new", "Large", "--tier", "top", "--json")
+
+    assert "tier" not in plain
+    assert top["tier"] == "top"
+    assert parse_task(Path(top["path"])).tier == "top"
+    assert _run("task", "new", "Bad", "--tier", "huge").exit_code != 0
 
 
-def test_task_start_branch_creates_the_branch_and_records_it(project):
+def test_validate_reports_a_tier_outside_the_allowed_values(project):
+    _task(
+        project, "T-001", "planned", extra="plan: CR-001\ntier: huge\ndepends-on: []\n"
+    )
+    _task(
+        project, "T-002", "planned", extra="plan: CR-001\ntier: cheap\ndepends-on: []\n"
+    )
+
+    assert "tier-invalid" in _codes("CR-001")
+    whole = json.loads(_run("validate", "--tasks", "--json").stdout)
+    assert [
+        finding["path"].rsplit("/", 1)[-1]
+        for finding in whole
+        if finding["code"] == "tier-invalid"
+    ] == ["T-001-demo.md"]
+
+
+# --- start -------------------------------------------------------------------
+
+
+def test_task_start_creates_the_branch_and_records_it(project):
     path = _task(project, "T-001")
     base = _git(project, "rev-parse", "dev-agent")
 
-    result = _run("task", "start", "T-001", "--branch")
+    result = _run("task", "start", "T-001")
 
     assert result.exit_code == 0, result.output
     task = parse_task(path)
@@ -275,11 +349,11 @@ def test_task_start_branch_creates_the_branch_and_records_it(project):
     assert field(task, "stage") == "implement"
 
 
-def test_task_start_branch_changes_nothing_when_git_refuses(project):
+def test_task_start_changes_nothing_when_git_refuses(project):
     path = _task(project, "T-001")
     _git(project, "branch", "task/T-001-demo")
 
-    result = _run("task", "start", "T-001", "--branch")
+    result = _run("task", "start", "T-001")
 
     assert result.exit_code == 1
     task = parse_task(path)
@@ -287,16 +361,104 @@ def test_task_start_branch_changes_nothing_when_git_refuses(project):
     assert field(task, "branch") is None
 
 
-def test_bug_start_branch_records_the_diagnose_stage(project):
+def test_bug_start_records_the_diagnose_stage(project):
     path = _bug(project, "B-001", "open", "high")
 
-    result = _run("bug", "start", "B-001", "--branch")
+    result = _run("bug", "start", "B-001")
 
     assert result.exit_code == 0, result.output
     bug = parse_bug(path)
     assert bug.status == "in-progress"
     assert field(bug, "branch") == "bug/B-001-demo"
     assert field(bug, "stage") == "diagnose"
+
+
+def _commit(project: Path, name: str, text: str) -> str:
+    (project / name).write_text(text, encoding="utf-8")
+    _git(project, "add", name)
+    _git(project, "commit", "-q", "-m", f"feat: {name}")
+    return _git(project, "rev-parse", "HEAD")
+
+
+def _change_request(project: Path, cr_id: str) -> None:
+    path = project / ".ai-team" / "tracker" / "change-requests" / f"{cr_id}-demo.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        f'---\nid: "{cr_id}"\ntitle: "Demo"\nstatus: approved\n'
+        "created: 2026-05-10\n---\n\n# Demo\n",
+        encoding="utf-8",
+    )
+
+
+def test_task_start_puts_the_tasks_of_a_plan_on_one_branch(project):
+    _change_request(project, "CR-001")
+    one = _task(project, "T-001", extra="plan: CR-001\n")
+    two = _task(project, "T-002", extra="plan: CR-001\n")
+    base = _git(project, "rev-parse", "dev-agent")
+
+    assert _run("task", "start", "T-001").exit_code == 0
+    first = _commit(project, "a.txt", "one\n")
+    _run("task", "complete", "T-001")
+    _git(project, "checkout", "-q", "dev-agent")
+    result = _run("task", "start", "T-002")
+
+    assert result.exit_code == 0, result.output
+    assert _git(project, "rev-parse", "--abbrev-ref", "HEAD") == "feature/CR-001-demo"
+    assert field(parse_task(one), "branch") == "feature/CR-001-demo"
+    assert field(parse_task(one), "base-commit") == base
+    assert field(parse_task(two), "branch") == "feature/CR-001-demo"
+    assert field(parse_task(two), "base-commit") == first
+
+
+def test_task_start_refuses_a_plan_that_names_no_artifact(project):
+    path = _task(project, "T-001", extra="plan: CR-404\n")
+
+    result = _run("task", "start", "T-001")
+
+    assert result.exit_code == 1
+    assert "CR-404" in result.output
+    assert parse_task(path).status == "pending"
+    assert _git(project, "branch", "--list", "feature/*") == ""
+
+
+def test_bug_start_uses_the_plan_branch_of_its_task_while_it_exists(project):
+    _change_request(project, "CR-001")
+    _task(project, "T-001", extra="plan: CR-001\n")
+    _run("task", "start", "T-001")
+    head = _commit(project, "a.txt", "one\n")
+    _run("task", "complete", "T-001")
+    _git(project, "checkout", "-q", "dev-agent")
+    on_plan = _bug(project, "B-001", "open", "high", extra="task: T-001\n")
+
+    assert _run("bug", "start", "B-001").exit_code == 0
+    bug = parse_bug(on_plan)
+    assert field(bug, "branch") == "feature/CR-001-demo"
+    assert field(bug, "base-commit") == head
+    assert field(bug, "stage") == "diagnose"
+
+    # Once the plan branch is merged and deleted, a bug on the same task gets
+    # a branch of its own from the integration branch.
+    _git(project, "checkout", "-q", "dev-agent")
+    _git(project, "merge", "-q", "--no-ff", "feature/CR-001-demo", "-m", "merge")
+    _git(project, "branch", "-d", "feature/CR-001-demo")
+    later = _bug(project, "B-002", "open", "high", extra="task: T-001\n")
+
+    assert _run("bug", "start", "B-002").exit_code == 0
+    assert field(parse_bug(later), "branch") == "bug/B-002-demo"
+    assert field(parse_bug(later), "base-commit") == _git(
+        project, "rev-parse", "dev-agent"
+    )
+
+
+def test_bug_start_refuses_a_task_that_is_not_in_the_tracker(project):
+    path = _bug(project, "B-001", "open", "high", extra="task: T-404\n")
+
+    result = _run("bug", "start", "B-001")
+
+    assert result.exit_code == 1
+    assert "T-404" in result.output
+    assert parse_bug(path).status == "open"
+    assert field(parse_bug(path), "branch") is None
 
 
 # --- log and stage -------------------------------------------------------------
@@ -390,7 +552,7 @@ def test_stage_records_and_prints(project):
 
 def test_review_package_holds_the_range_and_the_diff_since_the_last_one(project):
     path = _task(project, "T-001")
-    _run("task", "start", "T-001", "--branch")
+    _run("task", "start", "T-001")
     (project / "a.txt").write_text("one\n", encoding="utf-8")
     _git(project, "add", "a.txt")
     _git(project, "commit", "-q", "-m", "feat: one")
@@ -411,10 +573,43 @@ def test_review_package_holds_the_range_and_the_diff_since_the_last_one(project)
 
 def test_review_package_refuses_another_branch(project):
     _task(project, "T-001")
-    _run("task", "start", "T-001", "--branch")
+    _run("task", "start", "T-001")
     _git(project, "checkout", "-q", "dev-agent")
 
     assert _run("review-package", "T-001").exit_code == 1
+
+
+def test_review_package_on_a_plan_branch_leaves_out_the_earlier_tasks(project):
+    _change_request(project, "CR-001")
+    _task(project, "T-001", extra="plan: CR-001\n")
+    _task(project, "T-002", extra="plan: CR-001\n")
+    _run("task", "start", "T-001")
+    _commit(project, "a.txt", "first task\n")
+    _run("task", "complete", "T-001")
+    _run("task", "start", "T-002")
+    _commit(project, "b.txt", "second task\n")
+
+    package = Path(_run("review-package", "T-002").stdout.strip())
+
+    text = package.read_text(encoding="utf-8")
+    assert "+second task" in text
+    assert "first task" not in text and "a.txt" not in text
+
+
+def test_review_package_on_a_synced_own_branch_leaves_out_the_merged_change(project):
+    _task(project, "T-001")
+    _run("task", "start", "T-001")
+    _commit(project, "mine.txt", "mine\n")
+    _git(project, "checkout", "-q", "dev-agent")
+    _commit(project, "other.txt", "other\n")
+    _git(project, "checkout", "-q", "task/T-001-demo")
+    _git(project, "merge", "-q", "--no-ff", "dev-agent", "-m", "sync")
+
+    package = Path(_run("review-package", "T-001").stdout.strip())
+
+    text = package.read_text(encoding="utf-8")
+    assert "+mine" in text
+    assert "other.txt" not in text
 
 
 # --- plan activate and validate --plan -------------------------------------------
