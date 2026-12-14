@@ -34,7 +34,7 @@ It is the owner of the review criteria; the `code-review` skill carries it out.
 - [ ] Setup, waiting and cleanup come from the project's shared test support.
 - [ ] New tests do not depend on an environment CI does not provide (local git history beyond the checkout depth, network access, locally installed tool versions) or on the host (its ports, its other processes, the person's own settings).
 - [ ] The Work Log records local test evidence or explains why a local test run was not possible. Gate 4 owns the authoritative full test run.
-- [ ] For an inspection or demonstration task, the Work Log record is present and covers every listed criterion and reference, or the listed steps and observed outcome.
+- [ ] For criteria verified by inspection or demonstration, the Work Log record is present and covers every listed criterion and reference, or the listed steps and observed outcome.
 
 ### Security
 - [ ] No hardcoded credentials or secrets.

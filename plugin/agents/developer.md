@@ -23,7 +23,7 @@ Inputs are described in the agent description (frontmatter). If any required inp
 - `coding-standards` — the standards all code and tests meet, under the project's coding guidelines.
 - `new-bug` — filing a defect found outside the work item's scope.
 - `merge-conflicts` — a conflict when syncing the branch with `AI_TEAM_INTEGRATION_BRANCH`.
-- `git-conventions` — every commit on the assigned branch, and syncing it with `AI_TEAM_INTEGRATION_BRANCH` before handoff.
+- `git-conventions` — every commit on the assigned branch, and syncing it with `AI_TEAM_INTEGRATION_BRANCH` when integration finds that it moved.
 - `evidence-before-claims` — proof before the Work Log handoff claims anything passes or is done.
 - `role-report` — the format of every result this role returns.
 

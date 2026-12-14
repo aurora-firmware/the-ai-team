@@ -137,9 +137,17 @@ In the MVP phase the Architect also [designs for change](product_phases.md#the-a
 - The Planner never starts the Architect and never names the next step: its work ends with the planned tasks, and the main session, which owns the order of the steps, starts Gate 2 and activates the plan when it passes.
 - Every requirement that is not deferred has a task. Deferred requirements have none, and neither has a criterion verified by the project's own tests ([verification methods](../guidelines/verification_methods.md#the-projects-own-tests)).
 - The plan is ordered as vertical slices, so that when its tasks are completed the product runs and the spec's journeys can be demonstrated ([increments](product_phases.md#increments)).
-- Each task has a verification method ([verification methods](../guidelines/verification_methods.md)) and regenerates the generated files its own change affects.
+- Each criterion of a task has a verification method ([verification methods](../guidelines/verification_methods.md)), and a task regenerates the generated files its own change affects.
 - Documentation and test updates the spec needs are planned as tasks or acceptance criteria.
 - Gate 2 is the Architect's and needs no product owner approval. Until it passes, the tasks are `planned` and no loop picks them up.
+
+#### Task size
+
+Whoever creates a task decides how large it is, and the model tier its Developer runs on, together.
+A task has one outcome, and is sized so that one Developer session on its tier can build it and one Reviewer pass can review its diff. No count of files, criteria or lines limits it.
+The usual task is one vertical slice, and a small spec can be one task.
+A task is split when its parts can be verified on their own and one could be integrated without the other, when its diff would be too large to review in one pass, or when the product owner wants a checkpoint between the parts.
+The tier is `cheap` for mechanical, fully specified work, `standard` by default, and `top` for a task that is large or needs design judgement within what the architecture decided. The loop dispatches the Developer on the task's tier.
 
 ### Work loop
 
@@ -147,12 +155,12 @@ The product owner starts the loop. From then on it runs without the product owne
 
 - Tasks and bugs are one queue. The loop resumes what is in progress, then takes the item with the highest priority or severity, a bug before a task of the same rank, then the oldest. A task waits until every task it depends on is completed. A bug filed during the run is picked up in the same run. The product owner may limit a run to tasks or to bugs. Only one loop run is active in a repository at a time.
 - Before claiming the first item, the loop checks that the test suite passes ([baseline guard](quality_gates.md#development-loop-baseline-guard)).
-- Each item has its own branch from `dev-agent`. The Developer brings `dev-agent` into it before review, so the Reviewer sees the tree that will be merged.
+- The tasks of one plan share one branch from `dev-agent` and are built on it one after another; a bug, and a task that belongs to no plan, has a branch of its own ([plan branches](../guidelines/git_conventions.md#plan-branches)). A branch is synced with `dev-agent` only when integration finds that `dev-agent` moved.
 - A bug is diagnosed before it is fixed: the recorded diagnosis is the contract the fix must meet. A bug report states the symptom, the reproduction status, the evidence and how the fix will be verified. A test that fails only sometimes or only under load may show that its criterion cannot be tested as written ([a criterion that can be verified](../guidelines/verification_methods.md#a-criterion-that-can-be-verified)); then the fix is a change-request that rewords the criterion or moves it to the project's own tests, not more test code.
 - The Developer knows the suite is green before its first change, and runs only the tests of what it changed; the full suite runs once, at integration.
 - The Reviewer reviews in two stages: does the work achieve what the task and the Work Log claim, and does it respect the project's rules. A finding says what is wrong and why, never how to fix it. The Developer answers every finding with a fix or with evidence that it does not hold, and the item passes only when both agree on every finding (Gate 3).
-- A review may fail twice: the first retry keeps the Developer, the second uses a fresh one on the most capable model tier. A third failure, or an escalation, goes to the Architect and then, if needed, to the product owner ([escalation procedure](escalation_procedure.md)). The Architect may park a finding the two cannot settle: it becomes a filed bug or a recorded deviation, and the item goes on.
-- Integration runs the full suite on the item's branch and merges it only when it passes (Gate 4). `dev-agent` therefore only ever receives trees that passed.
+- A review may fail twice: the first retry keeps the Developer, the second uses a fresh one on the top model tier. A third failure, or an escalation, goes to the Architect and then, if needed, to the product owner ([escalation procedure](escalation_procedure.md)). The Architect may park a finding the two cannot settle: it becomes a filed bug or a recorded deviation, and the item goes on.
+- Integration runs the full suite on the branch and merges it only when it passes (Gate 4): once per plan, when its last task is completed, and once per bug or task with a branch of its own. `dev-agent` therefore only ever receives trees that passed.
 
 #### When the loop stops
 
@@ -198,11 +206,11 @@ In the task and bug tables, a state in backticks is a `status` value in the trac
 |---|---|---|---|
 | `planned` | Planner | Task is created during spec breakdown | Its plan passes Gate 2 (`pending`) or its spec or change-request is abandoned (`cancelled`) |
 | `pending` | Main session, which activates the plan after Gate 2, or whoever created the task | Its plan passed Gate 2; or the task was created outside a breakdown, or is a follow-up routed by spec-truth reconciliation (ADR-002); both are exempt from Gate 2 | The work loop selects it |
-| `in-progress` | Work loop | Task is claimed and a task branch is created, or a `blocked` task is unblocked | Reviewer passes, task is blocked, or task is abandoned. A loop that starts with the task `in-progress` resumes it on its existing branch |
+| `in-progress` | Work loop | Task is claimed, on its plan's branch or on a task branch of its own, or a `blocked` task is unblocked | Reviewer passes, task is blocked, or task is abandoned. A loop that starts with the task `in-progress` resumes it on its existing branch |
 | task branch | Developer | Developer receives assignment | Developer submits for review |
 | review pending | Reviewer | Developer reports completion | PASS, FAIL, or ESCALATE verdict |
-| integration pending | Integration procedure | Reviewer returns PASS | Integration succeeds or fails |
-| `completed` | Integration procedure | Merge and tests pass | Task is included in the Gate 5 status report |
+| integration pending | Integration procedure | Reviewer returns PASS on a task with a branch of its own. A task on a plan branch skips this step: its plan's branch is integrated after its last task | Integration succeeds or fails |
+| `completed` | Work loop for a task on a plan branch; otherwise the integration procedure | On a plan branch: the review passes and the task's Verification passes on the branch. Otherwise: merge and tests pass | Task is included in the Gate 5 status report |
 | `blocked` | Work loop, Architect or Escalation procedure | Max retries, escalation, an Architect ruling that the task file must change, or unresolved blocker | The product owner or Planner resolves the blocker and runs `ai-team task unblock` (`in-progress`); the next loop run resumes the task |
 | `cancelled` | Planner | Its spec or change-request was abandoned before work started | — |
 
@@ -224,7 +232,7 @@ The integration procedure owns the pre-merge test run and the merge.
 | `resolved` | Work loop | Fix is merged and tests pass | Bug is included in the Gate 5 status report |
 | `blocked` | Work loop, Architect or Escalation procedure | Product owner escalation after the Architect consultation fails, an Architect ruling that the bug file must change, or the product owner defers the bug (`ai-team bug block`) | The product owner or Planner resolves the blocker and runs `ai-team bug unblock` (`in-progress`); the next loop run resumes the bug |
 
-Bug branches start from `dev-agent` and merge back into it.
+Bug branches start from `dev-agent` and merge back into it; a bug in work still on an open plan branch is fixed on that branch.
 The work loop records Developer Diagnosis Log and Work Log handoffs in that file, and the Reviewer records verdicts there before the loop reads them.
 
 ### Change-Request Lifecycle
@@ -252,8 +260,8 @@ Only an `approved` spec with no pending amendment binds: tasks are planned from 
 Who may write where, and what may happen when. The full rules are in [`git_conventions.md`](../guidelines/git_conventions.md).
 
 - No automated role ever commits to `main`, merges into it, or tags a release.
-- The Developer commits only on a task or bug branch, never on `dev-agent`.
-- The integration procedure is the only path for a task or bug branch into `dev-agent`.
+- The Developer commits only on a plan, task or bug branch, never on `dev-agent`.
+- The integration procedure is the only path for a plan, task or bug branch into `dev-agent`.
 - Planning (specs, amendments, ADRs, architecture documents) is committed on `dev-agent` and holds no source code. What binds is decided by status, never by a branch ([What Binds](../guidelines/git_conventions.md#what-binds)): only an `approved` spec with no pending amendment is scope.
 - Only the product owner approves scope: a spec, an amendment that changes scope, or a change-request ([one approval rule](quality_gates.md#one-approval-rule)).
 - No loop picks up a task before its plan passes Gate 2. The one exception is a follow-up task routed by spec-truth reconciliation, which the reconciliation re-run checks instead (ADR-002).

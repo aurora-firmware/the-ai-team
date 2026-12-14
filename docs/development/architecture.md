@@ -34,7 +34,7 @@ cli/src/ai_team/templates/ ──> ai-team CLI (release wheel of the plugin's ve
   and `plugin/skills/`, and the plugin is the only route by which they reach a
   project (ADR-005). Nothing exports, copies, links or generates them. The project
   skeleton and the root guidance template are assets of the `setup` skill.
-- **Work item bookkeeping decides on frontmatter.** The commands the loops call (`next`, `start --branch`, `log`, `stage`, `review-package`, `plan activate`) read decisions only from frontmatter fields the CLI writes itself, write each file whole and atomically, and skip a file they cannot parse, reporting it as `invalid`. A work item's body is prose the CLI appends to and never decides on, so a badly written item costs that item and never a loop run.
+- **Work item bookkeeping decides on frontmatter.** The commands the loops call (`next`, `start`, `log`, `stage`, `review-package`, `plan activate`) read decisions only from frontmatter fields the CLI writes itself, write each file whole and atomically, and skip a file they cannot parse, reporting it as `invalid`. A work item's body is prose the CLI appends to and never decides on, so a badly written item costs that item and never a loop run.
 - **Read at runtime.** The `new` commands read the artifact templates
   (`cli/src/ai_team/templates/`) from the installed package. The wheel holds those
   templates and no agent, skill, skeleton or guidance text.
@@ -101,6 +101,71 @@ section records the design that used to sit in their Architecture sections.
   `status` field only; no folder or filename encodes it.
 - Skills create, find and transition work items only through `ai-team` commands.
   They edit the body of a file whose path a command reported.
+
+### Plan branches and task tier (CR-013)
+
+How CR-013 is built.
+
+- **Choosing the branch.** A `core` function decides the branch and its base from
+  frontmatter and the repository, and the command layer runs the checkout and exits
+  on a git refusal, as `create_work_branch` does today. Every check and git step runs
+  before a field or the status is written, so a refusal changes nothing.
+- **Plan branch name.** `feature/<file stem of the plan artifact>`, which is
+  `feature/<plan-id>-<slug>`. A spec plan is resolved through
+  `spec_reference_aliases` (specs and `specs/archive/` in `[project] dir`), and a
+  change-request plan through the tracker's `change-requests/`. The name is computed
+  the same way at every claim, so the tasks of one plan meet on one branch. A plan that
+  resolves to no artifact fails the claim. `task start` on a spec plan therefore needs
+  `[project] dir`, by S-011's rule that a command needs a key when it reads what the
+  key names.
+- **Create or check out.** `git rev-parse --verify refs/heads/<name>`: when the
+  branch exists, `git checkout <name>`, and the base is its head. Otherwise
+  `git checkout -b <name> <integration branch>`, and the base is the head of the
+  integration branch.
+- **A bug's branch.** With no `task`, the bug gets a branch of its own. A `task`
+  that names no task fails the claim. When the named task's recorded `branch` starts
+  with `feature/` and exists in git, the bug is claimed there with the base rule above.
+  Otherwise it gets a branch of its own. The task's `branch` is used rather than its
+  `plan`, because a task that was never claimed has no work on any branch.
+- **Review-package range.** Let `mb` be `git merge-base <integration branch> HEAD`.
+  The diff base is `mb` when the item's `base-commit` is an ancestor of `mb`, which
+  covers a branch of its own, synced or not, and gives today's range. Otherwise the base
+  is `base-commit`, which covers a plan branch. An item with no `base-commit` uses `mb`.
+  The log, the stat and the diff all run from that base. The "since the previous
+  package" diff stays limited to the files changed since that base. A plan branch that
+  is synced during an item is only ever synced by the bug filed at a failed
+  integration. Its package also holds the merged-in change, and the Reviewer reviews
+  only the item's own change and the conflict resolutions.
+- **Selection.** `select_next` receives the bugs beside the tasks, still from
+  frontmatter only, so `next` keeps needing only `[tracker] dir`. A task's plan key is
+  the leading `S-NNN` or `CR-NNN` of its `plan` value, or the raw value when it has
+  none; no spec is read. A pending task waits:
+  - while a task with its plan key is `blocked`, and its `waits_for` lists those
+    tasks;
+  - on a dependency that is not `completed`, as today;
+  - on a `completed` dependency whose plan key differs from its own (or that the task
+    has no plan for) while a task with that key is not `completed` or `cancelled`, or
+    a bug whose `task` names such a task is not `resolved`. Its `waits_for` lists the
+    dependency.
+- **Tier.** The `Task` model gains an optional `tier`, written only when
+  `task new --tier` is given, so a task created without it has no field and its JSON
+  object is unchanged (REQ-017). The option accepts only `cheap`, `standard` and
+  `top`. One check in `core/validate.py` reports a `tier-invalid` error, and both
+  `validate_project` and `validate_plan` call it.
+- **Seams.** None: the product is in the Evolution phase, and no need is volatile.
+  The selection is a pure function over parsed items, which a unit test can reach
+  directly. The git behaviour is tested on the fixture repository the bookkeeping
+  tests already use.
+- **Checks.** Each check is a test:
+  - AC-018.1: integration scope, `next` over tracker fixtures.
+  - AC-018.3 and AC-018.5: integration scope, `start` and `review-package` on a
+    fixture git repository.
+  - AC-018.4: integration scope, `validate` over tracker fixtures.
+  - AC-018.6: integration scope, `task new` writing the tracker file.
+  - AC-003.1, AC-004.3, AC-007.2, their bug equivalents, AC-008.1 and S-011
+    AC-013.3: integration scope, as today.
+
+  The product exposes nothing new for these checks.
 
 ### System overview support (S-007)
 
@@ -268,8 +333,8 @@ reads its assets from its own base directory, which Claude Code gives it.
   | Command | Needs |
   |---|---|
   | `spec new`, `spec` transitions, `adr new`, `list specs`, `list adrs`, `show` of an `S-`/`ADR-` ID | `[project] dir` |
-  | `task`, `bug`, `change-request` commands without `--branch`, `list` of work items, `show` of a `T-`/`B-`/`CR-` ID, `next`, `log`, `stage`, `plan activate`, `tracker path` | `[tracker] dir` |
-  | `task start --branch`, `bug start --branch` | `[tracker] dir`, `[git] integration_branch` |
+  | `task`, `bug`, `change-request` commands other than `start`, `list` of work items, `show` of a `T-`/`B-`/`CR-` ID, `next`, `log`, `stage`, `plan activate`, `tracker path` | `[tracker] dir` |
+  | `task start`, `bug start` | `[tracker] dir`, `[git] integration_branch`; `[project] dir` too for a task whose plan is a spec |
   | `review-package` | `[tracker] dir`, `[git] integration_branch` |
   | `validate` | `[project] dir`, `[tracker] dir` |
   | `status`, `report` | `[project] dir`, `[tracker] dir`, `[git] release_branch` |

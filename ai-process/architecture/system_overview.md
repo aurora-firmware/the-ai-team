@@ -20,11 +20,11 @@ This document describes the architecture of an AI team — how roles are organiz
 │  ┌──────────────────────────────────────────────────────┐   │
 │  │  LOOP: one work item at a time                       │   │
 │  │                                                      │   │
-│  │  DEVELOPER (TDD, merges dev-agent into its branch)   │   │
+│  │  DEVELOPER (TDD; syncs integration branch)           │   │
 │  │      ↓              ↑ FAIL                           │   │
 │  │  REVIEWER ──────────┘                                │   │
 │  │      ↓ PASS                                          │   │
-│  │  INTEGRATE (test the branch, merge into dev-agent)   │   │
+│  │  INTEGRATE (tests, merges to integration branch)     │   │
 │  └──────────────────────────────────────────────────────┘   │
 │                                                             │
 │  ★ GATES: spec, task plan, review, integration, release     │
@@ -58,8 +58,8 @@ For bug fixes, the Developer follows a diagnosis-first debugging procedure befor
 ### Integration Layer
 
 **Procedure:** Integrate, run by the loop itself.
-**Purpose:** Merge completed work into `dev-agent` once its tests pass.
-**Key principle:** The Developer brings `dev-agent` into its branch and resolves conflicts before review, so the merge reproduces a tree that was reviewed and tested. A failure merges nothing and goes back to the Developer.
+**Purpose:** Merge completed work into the integration branch configured by `[git] integration_branch` in `.ai-team.toml` once its tests pass.
+**Key principle:** A branch is merged only when it contains the configured integration branch, so the merge reproduces a tree that was reviewed and tested; when the integration branch moved, the Developer brings it into the branch and resolves the conflicts. A failure merges nothing and goes back to the Developer.
 
 ### Oversight Layer
 
@@ -94,7 +94,7 @@ For bug fixes, the Developer follows a diagnosis-first debugging procedure befor
 | Any role | Architect | Escalation request |
 | Architect | Requesting role | Advisory guidance |
 | Architect | Product Owner | Escalation (if architect cannot resolve) |
-| Product Owner | `main` | Merge from `dev-agent` and release tag after Gate 5 sign-off |
+| Product Owner | configured release branch | Merge from the configured integration branch and release tag after Gate 5 sign-off |
 
 ## Design Decisions
 

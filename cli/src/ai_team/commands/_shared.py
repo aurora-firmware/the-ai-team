@@ -13,7 +13,7 @@ from ai_team.core.fs import ArtifactKind, read_artifact, write_artifact
 from ai_team.core.ids import overview_exists
 from ai_team.core.locator import ProjectRoot, find_project_root
 from ai_team.core.tracker import find_item
-from ai_team.core.workitems import git
+from ai_team.core.workitems import branch_exists, choose_branch, git
 
 OVERVIEW_HINT = (
     "Hint: this project has no system overview (S-000). "
@@ -54,22 +54,34 @@ def find_work_item(root: ProjectRoot, item_id: str) -> tuple[str, Path]:
     raise typer.Exit(code=1)
 
 
-def create_work_branch(root: ProjectRoot, path: Path, kind: str) -> dict[str, object]:
-    """Create ``<kind>/<file stem>`` from the integration branch and check it out.
+def claim_branch(
+    root: ProjectRoot, path: Path, kind: str, model: object
+) -> dict[str, object]:
+    """Check out the branch the work item is claimed on, creating it when needed.
 
-    Returns the ``branch`` and ``base-commit`` fields to record. Exits with the
-    git error, before anything is written, when git refuses.
+    ``choose_branch`` picks it. A plan branch that exists is checked out, and the
+    item starts from its head; any other branch is created from the integration
+    branch. Returns the ``branch`` and ``base-commit`` fields to record. Exits
+    with the error, before anything is written, when the choice fails or git
+    refuses.
     """
+    try:
+        branch = choose_branch(root, path, kind, model)
+    except ValueError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+
     base_branch = integration_branch(root.repo)
-    branch = f"{kind}/{path.stem}"
-    code, out = git(root.repo, "rev-parse", "--verify", f"{base_branch}^{{commit}}")
+    if branch.startswith("feature/") and branch_exists(root.repo, branch):
+        source, checkout = branch, ("checkout", branch)
+    else:
+        source, checkout = base_branch, ("checkout", "-b", branch, base_branch)
+    code, out = git(root.repo, "rev-parse", "--verify", f"{source}^{{commit}}")
     if code == 0:
         base = out.strip()
-        code, out = git(root.repo, "checkout", "-b", branch, base_branch)
+        code, out = git(root.repo, *checkout)
     if code != 0:
-        typer.echo(
-            f"Cannot create {branch} from {base_branch}: {out.strip()}", err=True
-        )
+        typer.echo(f"Cannot check out {branch}: {out.strip()}", err=True)
         raise typer.Exit(code=1)
     return {"branch": branch, "base-commit": base}
 

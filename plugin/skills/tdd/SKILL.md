@@ -30,7 +30,7 @@ The fix contract is the implementation target.
 
 - A bug fix: the Diagnosis Log records the base state; cite it and do not run the suite before starting. This takes precedence over the bullets below.
 - A task whose active loop states the base is green: trust it and do not run the suite before starting. Cite the statement under Verification (Step 9).
-- Any other task (the loop states the base is not known green, or says nothing about it): run the full suite before your first change and list the run under Verification.
+- Any other task (no loop, or the loop says nothing about the base): run the full suite before your first change and list the run under Verification.
 
 A test that fails on the base is pre-existing: name it in the Work Log and leave it alone unless the work item covers it.
 On a later session of the same work item (after a review), the base state is already recorded: do not establish it again.
@@ -64,11 +64,11 @@ If a test fails in a way the cycle does not explain, or code misbehaves, apply t
 ### Step 6: Refactor
 
 Clean up without changing behavior, then run the tests of the code you changed again.
-Do not run the project's full suite after a change: `integrate` runs it once per work item, before the merge (Gate 4), and a failure there returns to you as a review finding.
+Do not run the project's full suite after a change: `integrate` runs it once per branch, before the merge (Gate 4). For an item on a branch of its own, a failure there returns to you as a review finding. On a plan branch it runs when the plan's last item is done, and a failure is filed as a bug on the plan.
 
 ### Step 7: Commit the Cycle
 
-Commit the red → green → refactor cycle on the assigned `task/…` or `bug/…` branch with the `git-conventions` skill.
+Commit the red → green → refactor cycle on the assigned branch with the `git-conventions` skill.
 When code came before its test, remove the code, commit the failing test on its own, then write the code against it in the next commit; a failing test in a branch's history is acceptable.
 
 ### Step 8: Repeat
@@ -96,13 +96,13 @@ Scenarios:
 - Add the inspection or demonstration record, a `debug` fix contract, and the `#### Review answers` block from `receive-code-review` when they apply.
 - `N` increments across all sessions on the work item.
 
-Before returning, sync the branch with `AI_TEAM_INTEGRATION_BRANCH` (`git-conventions`, Syncing a Work Branch) and list the merge commit, if any, in the entry.
+When an open finding says the branch no longer contains `AI_TEAM_INTEGRATION_BRANCH`, sync it (`git-conventions`, Syncing a Work Branch) and list the merge commit in the entry. Otherwise do not sync.
 Return the entry to the active loop, which appends it under `## Work Log`.
 
 ## Inspection and Demonstration Tasks
 
-These apply when the task's Verification section holds an `Inspection:` or `Demonstration:` line, anywhere in the section (a template comment may precede it).
-Work through them in place of Steps 2-6, and write no test:
+These apply to the criteria a task's Verification section lists under an `Inspection:` or `Demonstration:` line, anywhere in the section (a template comment may precede it).
+For those criteria, work through them in place of Steps 2-6 and write no test; the task's other criteria go through Steps 2-6:
 
 1. Make the change within Files to Touch.
 2. **Inspection:** check each listed acceptance criterion against the changed artifact. For prose, read every listed reference (the source spec, the accepted ADRs, and S-000 when listed, read now rather than at session start) and fix every conflict in the changed text.

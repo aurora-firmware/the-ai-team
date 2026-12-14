@@ -15,7 +15,7 @@ It ends with one of the outcomes in Step 9, and the loop continues from there.
 The calling loop provides:
 
 - **Work item:** its ID, its kind (task or bug), and its file `path` from `ai-team show <id> --json`.
-- **Branch:** the work item branch (`task/T-NNN-<slug>` or `bug/B-NNN-<slug>`).
+- **Branch:** the `branch` field of the work item's frontmatter: its plan's `feature/<plan-id>-<slug>`, or `task/T-NNN-<slug>` or `bug/B-NNN-<slug>`.
 - **BASE:** the `base-commit` field of the work item's frontmatter (`ai-team show <id> --json`).
 - **Entry point:** Step 1 (resume), Step 2 (after a claim or a diagnosis), or Step 7 (a diagnosis escalation).
 - **Loop name:** the Next Owner value the roles return to: `Development Loop` for a task, `Bug-Fix Loop` for a bug, whichever loop skill started the run.
@@ -47,10 +47,11 @@ These rules hold for the whole loop run, from its startup to its run summary.
 Apply the Workspace Hygiene check of the `git-conventions` skill:
 
 - **At startup**, on the branch the loop starts from.
-- **Before every branch switch.** Checking out the branch that is already checked out is not a switch. A checkout refused because of a dirty tree is not a stop: run the check, then retry the checkout once.
+- **Before leaving a work item that was not integrated** (an `ESCALATED` or `STOPPED` outcome), on its branch.
 - **Before the loop ends**, including before reporting any stop.
 
-`integrate` runs its own after-point check before it returns, whether it succeeded or stopped; the loop does not repeat it.
+Between these points the tree is clean by construction: `integrate` runs its own check before the merge and before it returns, whether it succeeded or stopped, and the loop does not repeat it.
+A checkout refused because of a dirty tree is not a stop: run the check, then retry the checkout once.
 
 Changes parked by this run are restored when the loop ends, on the branch where they were parked.
 A run never ends with untracked files or uncommitted changes that the run itself created.
@@ -68,19 +69,17 @@ Each spawned subagent starts cold, and the loop's context is the scarce resource
 |---|---|---|
 | cheap | `haiku` | Mechanical, fully specified tasks: a rename, a config change, a transcription from the spec |
 | standard | `sonnet` | The default for the Developer and the Reviewer |
-| most capable | `opus` | The Architect, the Planner, and the fresh Developer of the retry ladder |
+| top | `opus` | The Architect, the Planner, and the fresh Developer of the retry ladder |
+
+A task's Developer runs on the task's `tier`, a field of `ai-team show <id> --json`: whoever created the task sized it for that tier. Take `standard` when the task has no `tier` or a value outside the table, and for every bug.
 
 ### Green Base
 
 A Developer must know that the full suite is green on its base before its first change, so it can tell a failure it introduced from one already there.
-Agents run one at a time, so the loop usually knows it and tells the Developer, who then does not run the suite before starting.
-The integration branch is **known green** in this run when:
-
-- whoever started the loop stated that it is green;
-- the loop's baseline guard passed on it in this run; or
-- `integrate` returned `PASS` into it in this run.
-
-Otherwise the base is **not known green**.
+Inside a loop run the integration branch is always known green: whoever started the loop stated it or the baseline guard passed on it, and after that only `integrate` changes it, with a tree that passed.
+On a plan branch a later task starts from the head left by the items before it. Each of them was reviewed and passed its own verification there, and the full suite runs once, when the plan's branch is integrated.
+The loop tells the Developer so, and the Developer does not run the suite before starting.
+In a project with no baseline test command there is no suite to run, and the loop says that instead.
 
 ### Reading a Role's Result
 
@@ -98,7 +97,7 @@ Read its `Result` and `Next Owner`:
 The loop resumes an `in-progress` item without asking the product owner.
 
 1. Read `branch`, `base-commit` and `stage` from `ai-team show <id> --json`. An item claimed by an older version has none of them: find its branch with `git branch --list '<kind>/<ID>-*'` and BASE in the last `Base commit:` line of its Work Log. If the branch or BASE cannot be found, return `STOPPED`, naming what is missing.
-2. Check out the branch (Workspace Hygiene first).
+2. Check out the branch.
 3. Stage `diagnose`: return `DIAGNOSE`.
 4. When a commit on `AI_TEAM_INTEGRATION_BRANCH` after BASE added an Amendment Log row to the item's approved spec that lists a REQ or AC identifier the item cites (any such row, for an item that cites none), and the work item file does not cite the row yet (a product owner's "Revise the spec" decision), run `ai-team log <id> spec-amendment`, citing the row, and re-enter at Step 2.
 5. Otherwise re-enter by the stage:
@@ -113,7 +112,7 @@ The loop resumes an `in-progress` item without asking the product owner.
 
 ### Step 2: Implementation
 
-**Spawn the Developer subagent** (tier: standard; cheap for a mechanical task; most capable on the fresh-Developer rung of Step 5) with this prompt:
+**Spawn the Developer subagent** (tier: the task's `tier`, or standard for a bug; top on the fresh-Developer rung of Step 5) with this prompt:
 
 > "Implement the <task | bug> in the <task | bug> file `<path>` with the tdd skill. For a bug, the latest Diagnosis Log entry is the fix contract.
 > You are on branch `<branch>`; commit there.
@@ -125,8 +124,11 @@ The loop resumes an `in-progress` item without asking the product owner.
 
 The `<base line>` (Green Base), only for the first Step 2 of a task claimed in this run; omit it otherwise:
 
-- known green: "The base `<BASE>` is green: <the caller's statement | the baseline run | the integration of <ID>>. Do not run the full suite before your first change."
-- not known green: "The base `<BASE>` is not known green: run the full suite before your first change."
+> "The base `<BASE>` is green: <the caller's statement | the baseline run | the integration of <ID>>. Do not run the full suite before your first change."
+
+For a task that is not the first on its plan branch: "The base `<BASE>` is the head of the plan branch after <ID>, which was reviewed and passed its own verification. Do not run the full suite before your first change: it runs when the plan's branch is integrated."
+
+In a project with no baseline test command: "The project documents no baseline test command: there is no suite to run before your first change."
 
 A bug's fix session gets no base line: its Diagnosis Log records the base state.
 
@@ -137,11 +139,11 @@ Append the entry with `ai-team log <id> session`, which records stage `review`, 
 ### Step 3: Review
 
 **Write the review package** with `ai-team review-package <id>`, on the work item branch; it prints the package path.
-The package holds the commits, the changed files and the diff of the branch against `AI_TEAM_INTEGRATION_BRANCH`. The branch contains `AI_TEAM_INTEGRATION_BRANCH` after the Developer's sync, so this is the work item's own change, including any conflict resolution.
-From the second review on it also holds the diff since the previous package. When the Developer merged `AI_TEAM_INTEGRATION_BRANCH` again since then, that diff also carries the merged-in changes; the Reviewer reviews only the work item's own change and the conflict resolutions (`code-review`).
+The package holds the commits, the changed files and the diff of the work item's own change. On a plan branch it starts at the item's base commit, so the earlier tasks of the plan are left out. On a branch of its own it starts where the branch left `AI_TEAM_INTEGRATION_BRANCH`, and includes the conflict resolution of a sync.
+From the second review on it also holds the diff since the previous package. When the Developer synced the branch since then, that diff also carries the merged-in changes; the Reviewer reviews only the work item's own change and the conflict resolutions (`code-review`).
 Run the command before every review so the package covers the whole range. It lives in the tracker and is never committed.
 
-**First review of the work item in this run: spawn the Reviewer subagent** (tier: standard) with this prompt:
+**First review of the work item in this run: spawn the Reviewer subagent** (tier: standard; top for a task whose `tier` is `top`) with this prompt:
 
 > "Review the <task | bug> in the <task | bug> file `<path>` with the code-review skill.
 > The Developer's work is on branch `<branch>`. The review range and its diff are in the review package `<package-path>`; read that file instead of deriving the diff.
@@ -175,7 +177,7 @@ The review-cycle cap is three review attempts per work item.
 Count each failed attempt (a FAIL verdict, or a PASS turned into a failure in Step 4 or Step 6), and record stage `implement` before going back to Step 2:
 
 - **First failure:** Step 2 with the same Developer subagent, which keeps its session.
-- **Second failure:** Step 2 with a fresh Developer subagent on the most capable tier and the Step 2 prompt unchanged. It reads the work item file and inherits nothing from the failed session.
+- **Second failure:** Step 2 with a fresh Developer subagent on the top tier and the Step 2 prompt unchanged. It reads the work item file and inherits nothing from the failed session.
 
 The Reviewer is the same on every rung (Step 3).
 - **Third failure:** the cap is reached. Go to Step 7 with an escalation block written by the loop (Attempted: three review attempts and what each Developer changed).
@@ -184,7 +186,8 @@ The Reviewer is the same on every rung (Step 3).
 
 Record stage `integrate`.
 Confirm that the work item file holds the Developer's Work Log entry, a latest `### Review Verdict` of PASS, and for a bug its Diagnosis Log entry.
-Invoke the `integrate` skill with `<branch> AI_TEAM_INTEGRATION_BRANCH`, naming this loop as the caller; it does not re-check the verdict, so this confirmation is the only one.
+
+**An item on a branch of its own** (`task/…` or `bug/…`): invoke the `integrate` skill with `<branch> AI_TEAM_INTEGRATION_BRANCH`, naming this loop as the caller; it does not re-check the verdict, so this confirmation is the only one.
 Act on its `Result`:
 
 | Result | Action |
@@ -193,12 +196,25 @@ Act on its `Result`:
 | `FAIL` (the branch no longer contains `AI_TEAM_INTEGRATION_BRANCH`, a gap in the diff, lifecycle files in the diff, or a failing test) | Nothing was merged. Add integrate's failure under the latest verdict as a new `Open` finding, as in Step 4, and go to Step 5 |
 | `BLOCKED` | Go to Step 7 with four fields naming what is missing |
 
+**An item on a plan branch** (`feature/…`): the review is what completes it, and the branch is merged once, when the plan is done.
+
+1. Confirm that the Work Log shows the item's own Verification or Fix Verification commands passing on the branch. Then run `ai-team task complete <id>`, or `ai-team bug resolve <id>` for a bug. Nothing is merged yet.
+2. **Plan-done test.** The plan is the leading `S-NNN` or `CR-NNN` of the branch name after `feature/`. Run `ai-team list tasks --plan <plan> --json` and `ai-team list bugs --json`. The plan is done when every task is `completed` or `cancelled` and every bug whose `task` names one of them is `resolved`. This is the test `ai-team next` applies before it lets a task of another plan rely on this one.
+3. When the plan is not done, return `DONE`: its next task continues on the branch.
+4. When the plan is done, invoke the `integrate` skill with `<branch> AI_TEAM_INTEGRATION_BRANCH`, naming this loop as the caller, before anything else is selected.
+
+   | Result | Action |
+   |---|---|
+   | `PASS` | The plan's branch is merged and deleted. Return `DONE` |
+   | `FAIL` | Nothing was merged, and no single item owns the failure. File it with the `new-bug` skill: pass as `task` a task of this plan, and put integrate's failure (the failing tests and their output, the gap, or that the branch no longer contains `AI_TEAM_INTEGRATION_BRANCH`) in the Summary. The bug keeps the plan open, is claimed on the plan branch, and its resolution runs this step again. Return `DONE` |
+   | `BLOCKED` | Return `STOPPED` with what is missing |
+
 ### Step 7: Architect Consultation
 
 A work item gets one Architect consultation per loop run.
 When it already had one, the Architect is spawned only to hand the item to the product owner: add to the prompt "This item already had an Architect consultation in this run and is still blocked: escalate to the product owner."
 
-**Spawn the Architect subagent** (tier: most capable) with this prompt:
+**Spawn the Architect subagent** (tier: top) with this prompt:
 
 > "Use the escalation-review skill for the <task | bug> in `<path>`.
 > Approved spec: `<the spec the task's Source Requirements cite, or the bug's Related section names; or none>`.
@@ -213,7 +229,7 @@ The escalation block is the one the Developer or the Reviewer returned, or the o
 1. Append the Architect's directive with `ai-team log <id> guidance`, adding `--re-review` when step 5 continues at Step 3.
 2. Record each entry of its `Finding rulings` under the latest Review Verdict. An upheld finding stays `Open`.
 3. Make each **parked** finding durable before going on, never just a line in the chat: file it with the `new-bug` skill, naming this work item and the finding (pass `task` only when the work item is a task; for a bug, name the bug in the new bug's Summary and Related section and pass no `task`), or record it with `ai-team log <id> deviation`, with the Architect's rationale. Parked findings never count toward the cap.
-4. When the Classification is `work-item`, the Architect has blocked the item. **Spawn the Planner subagent** (tier: most capable) with this prompt:
+4. When the Classification is `work-item`, the Architect has blocked the item. **Spawn the Planner subagent** (tier: top) with this prompt:
 
    > "The Architect blocked the <task | bug> in `<path>` with a `work-item` ruling: its latest `### Architect guidance` entry names the amendment. Amend the file as it requires, and anything else the item needs to continue, and note the change under `## Work Log` as `### Task amendment — YYYY-MM-DD`.
    > If the item can continue, run `ai-team <task | bug> unblock <id>` and return Next Owner: <loop name>. Otherwise leave it blocked and return `Result: ESCALATE`, Next Owner: Product Owner, with the escalation block.
@@ -241,11 +257,11 @@ An item the product owner defers stays `blocked`.
 
 ### Step 9: Return to the Loop
 
-Delete the review package unless the outcome is `DIAGNOSE`, and hand the loop one outcome:
+Delete the review package unless the outcome is `DIAGNOSE`. For `ESCALATED` and `STOPPED`, run the Workspace Hygiene check on the work item branch. Hand the loop one outcome:
 
 | Outcome | Work item | Loop |
 |---|---|---|
-| `DONE` | Merged; task `completed` or bug `resolved`; branch deleted | Picks the next item |
+| `DONE` | Task `completed` or bug `resolved`. Its own branch is merged and deleted; a plan branch is merged and deleted once its plan is done | Picks the next item |
 | `DIAGNOSE` | Bug, `in-progress` | Runs its diagnosis step, then Step 2 |
 | `ESCALATED` | `blocked`; its file holds the Phase 2 report or the Planner's escalation block | Notes it for the run summary and picks the next item |
 | `STOPPED` | Unchanged | Stops and reports the cause |

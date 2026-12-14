@@ -13,13 +13,17 @@ Project-specific commit scopes and any overrides are in the project's root `AGEN
 | Branch | Holds | Created / merged / deleted | Who commits |
 |---|---|---|---|
 | `AI_TEAM_RELEASE_BRANCH` | Releases: one merge from `AI_TEAM_INTEGRATION_BRANCH` and one release tag per Gate 5 sign-off | — | Product owner only. No automated role ever commits, merges or tags here |
-| `AI_TEAM_INTEGRATION_BRANCH` | Integrated work, and the planning record | — | Merge commits of reviewed task and bug branches; planning commits from the Planner and the Architect (specs, spec amendments, ADRs, architecture documents); hygiene `.gitignore` commits. Never direct source code |
-| `task/T-NNN-<slug>` | One task | Created when the development loop picks the task, from `AI_TEAM_INTEGRATION_BRANCH`. Deleted with `git branch -d` after it integrates | Developer only: source, tests, and project artifacts; the Architect also commits ADRs here |
-| `bug/B-NNN-<slug>` | One bug's diagnosis and fix | Created when the bug-fix loop picks the bug, from `AI_TEAM_INTEGRATION_BRANCH`. Deleted with `git branch -d` after it integrates | Developer only: source, tests, and project artifacts; the Architect also commits ADRs here |
+| `AI_TEAM_INTEGRATION_BRANCH` | Integrated work, and the planning record | — | Merge commits of reviewed plan, task and bug branches; planning commits from the Planner and the Architect (specs, spec amendments, ADRs, architecture documents); hygiene `.gitignore` commits. Never direct source code |
+| `feature/<plan-id>-<slug>` | All the tasks of one plan (one spec or change-request), built one after another, and the bugs found in them | Created from `AI_TEAM_INTEGRATION_BRANCH` when the loop claims a task of a plan that has no branch. Integrated once, when every task of the plan is `completed` or `cancelled` and every bug naming one of them is `resolved`, then deleted with `git branch -d` | Developer only: source, tests, and project artifacts; the Architect also commits ADRs here |
+| `task/T-NNN-<slug>` | One task that belongs to no plan | Created when the loop claims the task, from `AI_TEAM_INTEGRATION_BRANCH`. Deleted with `git branch -d` after it integrates | Developer only: source, tests, and project artifacts; the Architect also commits ADRs here |
+| `bug/B-NNN-<slug>` | One bug's diagnosis and fix, unless the bug is in work still on an open plan branch: that bug is fixed on the plan branch | Created when the loop claims the bug, from `AI_TEAM_INTEGRATION_BRANCH`. Deleted with `git branch -d` after it integrates | Developer only: source, tests, and project artifacts; the Architect also commits ADRs here |
 
 Tasks, bugs and change-requests live in the local tracker (`ai-team tracker path`), outside version control and outside every branch.
 Their state is the frontmatter `status` field.
 Recording state, Work Logs, Diagnosis Logs or Review Verdicts never creates a commit and never needs a branch switch.
+
+`ai-team task start` and `ai-team bug start` pick the branch and check it out; no role names or creates a work branch by hand.
+On a plan branch an item's change is the commits from its recorded `base-commit` to the head at handoff, and the item is `completed` or `resolved` when its review passes. A `blocked` task holds its plan: `ai-team next` offers no further task of that plan until it is unblocked, and a task that depends on another plan waits until that plan is done.
 
 The Architect commits an ADR that belongs to planning on `AI_TEAM_INTEGRATION_BRANCH`, and one decided during an escalation on the work item branch that is checked out. It never commits on `AI_TEAM_RELEASE_BRANCH`: when `AI_TEAM_RELEASE_BRANCH` is checked out it commits nothing and returns `BLOCKED`.
 
@@ -92,7 +96,7 @@ docs(specs): approve S-004
 
 ## Syncing a Work Branch
 
-Before handing a task or bug branch off for review, the Developer brings `AI_TEAM_INTEGRATION_BRANCH` into it, so the Reviewer reviews the merged result and the integration merge reproduces that tree:
+A work branch is synced only when it needs it. One loop works on one item at a time, so `AI_TEAM_INTEGRATION_BRANCH` rarely moves under a work item: only when a planning commit or another integration lands while the item is open. `integrate` detects that and returns the item with a finding. The Developer then brings `AI_TEAM_INTEGRATION_BRANCH` into the branch, so the next review covers the merged result and the integration merge reproduces that tree:
 
 1. When `git merge-base --is-ancestor AI_TEAM_INTEGRATION_BRANCH HEAD` exits 0, the branch is already in sync: do nothing.
 2. Otherwise run `git merge --no-ff AI_TEAM_INTEGRATION_BRANCH -m "chore(<kind>): merge AI_TEAM_INTEGRATION_BRANCH into <work-item-id>"`, with `<kind>` `tasks` or `bugs`. Never rebase a work branch.
@@ -104,18 +108,20 @@ Before handing a task or bug branch off for review, the Developer brings `AI_TEA
 | Role | Commits when | Branch |
 |---|---|---|
 | **Planner** | Each spec or spec amendment is written, revised or approved | `AI_TEAM_INTEGRATION_BRANCH` |
-| **Developer** | After each implementation cycle, for the failing test alone in a `tdd` Step 7 recovery, and one merge commit when it syncs its branch (Syncing a Work Branch) | `task/T-NNN-…` or `bug/B-NNN-…` |
+| **Developer** | After each implementation cycle, for the failing test alone in a `tdd` Step 7 recovery, and one merge commit when it syncs its branch (Syncing a Work Branch) | `feature/<plan-id>-…`, `task/T-NNN-…` or `bug/B-NNN-…` |
 | **Architect** | After producing or amending an ADR | `AI_TEAM_INTEGRATION_BRANCH` in planning; the work item branch that is checked out in an escalation; never `AI_TEAM_RELEASE_BRANCH` |
 | **Architect** | After updating the architecture documents in feature architecture | `AI_TEAM_INTEGRATION_BRANCH` |
-| **The loop running `integrate`** | One merge commit per task or bug branch | `AI_TEAM_INTEGRATION_BRANCH` |
+| **The loop running `integrate`** | One merge commit per plan, task or bug branch | `AI_TEAM_INTEGRATION_BRANCH` |
 
 ## Workspace Hygiene
 
 A dirty working tree must never block a procedure, and no procedure may leave one behind.
 Every procedure that switches branches or merges runs the Hygiene Check — among them `work-loop`, `integrate`, `spec-breakdown`, and every skill that makes a planning commit:
 
-- **Before:** at startup and before every branch switch.
-- **After:** after every merge, and before reporting the procedure complete or stopped.
+- **Before:** at startup, before a merge, and before leaving a branch whose work is not finished.
+- **After:** before reporting the procedure complete or stopped.
+
+A checkout that git refuses because of a dirty tree is not a stop: run the check, then retry the checkout once.
 
 ### Hygiene Check
 

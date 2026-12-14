@@ -30,6 +30,8 @@ from ai_team.core.config import (
     is_valid_tracker_dir,
 )
 
+TIERS = ("cheap", "standard", "top")
+
 TASK_STATUSES = (
     "planned",
     "pending",

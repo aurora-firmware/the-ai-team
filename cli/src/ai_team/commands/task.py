@@ -16,7 +16,7 @@ from slugify import slugify
 from ai_team.commands._shared import (
     append_work_log_entry,
     artifact_object_from_file,
-    create_work_branch,
+    claim_branch,
     hint_missing_overview,
     project_root,
     template_body,
@@ -39,6 +39,7 @@ TaskStatus = Literal[
     "planned", "pending", "in-progress", "blocked", "completed", "cancelled"
 ]
 NewTaskStatus = Literal["planned", "pending"]
+Tier = Literal["cheap", "standard", "top"]
 
 
 def _find_task_or_exit(root: ProjectRoot, task_id: str) -> Path:
@@ -60,9 +61,8 @@ def _transition_task(
 ) -> None:
     """Set *task_id* to *new_status* in place, enforcing *allowed_from* when given.
 
-    With *branch*, the task branch is created first and recorded with its base
-    commit and the ``implement`` stage; a git failure changes nothing.
-
+    With *branch*, the task's branch is checked out first and recorded with its
+    base commit and the ``implement`` stage; a git failure changes nothing.
 
     A *new_status* of None unblocks: it restores the status recorded by `block`.
     """
@@ -88,7 +88,7 @@ def _transition_task(
         raise typer.Exit(code=1)
 
     if branch:
-        fields = create_work_branch(root, path, "task")
+        fields = claim_branch(root, path, "task", task)
         set_fields(path, "task", {**fields, "stage": "implement"})
     if work_log_text is not None:
         append_work_log_entry(path, "task", work_log_text)
@@ -119,6 +119,11 @@ def new_task(
         "--depends-on",
         help="ID of a task that must be completed first; repeat for several.",
     ),
+    tier: Tier | None = typer.Option(
+        None,
+        "--tier",
+        help="Model tier the Developer runs on. A task with none runs on 'standard'.",
+    ),
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """Create a new task in the tracker from the bundled template."""
@@ -139,6 +144,7 @@ def new_task(
             priority=priority,
             assigned_role=assigned_role,
             created=date.today().isoformat(),
+            tier=tier,
             spec=spec,
             plan=plan,
             # Always written, also when empty: an absent field means the
@@ -166,22 +172,19 @@ def new_task(
 
 
 @app.command("start")
-def start_task(
-    task_id: str,
-    branch: bool = typer.Option(
-        False,
-        "--branch",
-        help="Also create and check out the task branch from the integration "
-        "branch, and record it with its base commit.",
-    ),
-) -> None:
-    """Set a pending task to in-progress."""
+def start_task(task_id: str) -> None:
+    """Claim a pending task: check out its branch and set it to in-progress.
+
+    A task with a plan is claimed on its plan's branch, `feature/<plan>`, which
+    is created from the integration branch when the plan has none. Any other
+    task gets a branch of its own. The branch and its base commit are recorded.
+    """
     _transition_task(
         task_id,
         command="start",
         allowed_from=("pending",),
         new_status="in-progress",
-        branch=branch,
+        branch=True,
     )
 
 

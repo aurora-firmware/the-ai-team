@@ -13,21 +13,33 @@ The agents and skills name the configured branches wherever this document says `
 | Branch | Purpose | Who touches it |
 |---|---|---|
 | `main` | Releases: the product owner merges `dev-agent` here and tags the release at each Gate 5 ([product phases](../processes/product_phases.md#how-the-phase-is-known)) | Product owner only — never automated roles |
-| `dev-agent` | Integration target, and where planning is recorded | The integration procedure merges task and bug branches here; the Planner commits specs and spec amendments here; the Architect commits ADRs and architecture-document updates here |
-| `task/T-NNN-short-description` | Single task implementation branch | Developer only for source, tests, and project artifacts; the Architect also commits ADRs here |
+| `dev-agent` | Integration target, and where planning is recorded | The integration procedure merges plan, task and bug branches here; the Planner commits specs and spec amendments here; the Architect commits ADRs and architecture-document updates here |
+| `feature/<plan-id>-short-description` | All the tasks of one plan (one spec or change-request), built one after another ([Plan Branches](#plan-branches)) | Developer only for source, tests, and project artifacts; the Architect also commits ADRs here |
+| `task/T-NNN-short-description` | A single task that belongs to no plan | Developer only for source, tests, and project artifacts; the Architect also commits ADRs here |
 | `bug/B-NNN-short-description` | Single bug diagnosis and fix branch | Developer only for source, tests, and project artifacts; the Architect also commits ADRs here |
 
 **Rules:**
 - No automated role ever commits to `main`.
 - `dev-agent` receives merge commits from the integration procedure, planning commits from the Planner and the Architect (specs, spec amendments, ADRs, architecture documents), and `chore(gitignore)` commits from the workspace hygiene check. No source code is committed on it directly.
 - The Architect commits an ADR on the branch that is checked out, never on `main`: when `main` is checked out it commits nothing and returns `BLOCKED`. An ADR that belongs to planning is committed on `dev-agent`; one decided during an escalation is committed on the work item branch that is checked out.
-- Developer always works on a task or bug branch, never on `dev-agent`.
-- Before handing a branch off for review, the Developer merges `dev-agent` into it when `dev-agent` is not already an ancestor (`git merge --no-ff dev-agent`, never a rebase) and resolves any conflict on the branch. The Reviewer then reviews the merged result, and the integration merge reproduces that tree.
-- Task branches are created when the development loop picks up a task and deleted after successful integration into `dev-agent`.
-- Bug branches are created from `dev-agent` when the bug-fix loop picks up a bug, and deleted after successful integration.
+- Developer always works on a plan, task or bug branch, never on `dev-agent`.
+- A branch is merged into `dev-agent` only when `dev-agent` is its ancestor, so the merge reproduces the tree that was reviewed and tested. One loop works on one item at a time, so `dev-agent` rarely moves under an open branch. When integration finds that it did, the Developer merges `dev-agent` into the branch (`git merge --no-ff dev-agent`, never a rebase) and resolves any conflict there, and the Reviewer reviews the merged result. No branch is synced before that.
+- Plan, task and bug branches are created from `dev-agent` when the work loop claims the work, and deleted after successful integration into `dev-agent`.
 - **No branch holds lifecycle state.** Planning has no branch of its own: specs, spec amendments, ADRs and architecture-document updates are committed on `dev-agent` as they are written. What binds is decided by status, never by the branch a file is on ([What Binds](#what-binds)).
 - Tasks, bugs, and change-requests live in the local tracker (`ai-team tracker path`), outside version control and outside every branch.
   Their lifecycle state is the frontmatter `status` field. Recording state, Work Logs, Diagnosis Logs, or Review Verdicts never creates a commit and never requires a branch switch.
+
+### Plan Branches
+
+The tasks of one plan are built on one branch, one task after another.
+The branch keeps a feature apart from `dev-agent` until the whole plan is done. It does not keep the tasks apart from each other: one loop works on one item at a time, so they need no branch each.
+
+- The loop creates the branch from `dev-agent` when it claims a task of a plan that has no branch, and records on each task the branch and the commit the task starts from.
+- A task's change is the commits from that commit to the head of the branch at handoff. The Reviewer reviews that range (Gate 3). The task is `completed` when the review passes and the task's own Verification passes on the branch, and a task of the same plan that depends on it can then start.
+- The branch is integrated once (Gate 4), when every task of the plan is `completed` or `cancelled`: the full suite runs on it, it is merged into `dev-agent` with one merge commit, and it is deleted. A failure there is filed as a bug and fixed on the plan branch.
+- A `blocked` task holds its plan: the loop takes no further task of that plan and goes on with another plan or a bug. The plan continues when the task is unblocked.
+- A task that depends on a task of another plan waits until that plan's branch is integrated.
+- A task that belongs to no plan, and a bug, each have a branch of their own from `dev-agent`, integrated when their review passes. A bug in work that is still on an open plan branch is fixed on that branch instead.
 
 ### What Binds
 
@@ -96,18 +108,20 @@ docs(specs): approve S-004
 | Role | Commits when | Branch |
 |---|---|---|
 | **Planner** | Each spec or spec amendment is written, revised or approved | `dev-agent` |
-| **Developer** | After each implementation cycle for source, tests, and project artifacts, for the failing test alone in a `tdd` Step 7 recovery, and one merge commit when it merges `dev-agent` into its branch | `task/T-NNN-…` or `bug/B-NNN-…` |
+| **Developer** | After each implementation cycle for source, tests, and project artifacts, for the failing test alone in a `tdd` Step 7 recovery, and one merge commit when it merges `dev-agent` into its branch | `feature/<plan-id>-…`, `task/T-NNN-…` or `bug/B-NNN-…` |
 | **Architect** | After producing or amending an ADR | `dev-agent` in planning; the work item branch that is checked out in an escalation; never `main` |
 | **Architect** | After updating the architecture documents in feature architecture | `dev-agent` |
-| **The loop running `integrate`** | One merge commit per task or bug branch merged into `dev-agent` | `dev-agent` |
+| **The loop running `integrate`** | One merge commit per plan, task or bug branch merged into `dev-agent` | `dev-agent` |
 
 ## Workspace Hygiene
 
 A dirty working tree must never block a procedure, and no procedure may leave one behind.
 Every procedure that switches branches or merges (among them `work-loop`, `integrate`, `spec-breakdown`, and every skill that makes a planning commit) runs the hygiene check:
 
-- **Before** — at startup and before every branch switch.
-- **After** — after every merge, and before reporting the procedure complete or stopped.
+- **Before** — at startup, before a merge, and before leaving a branch whose work is not finished.
+- **After** — before reporting the procedure complete or stopped.
+
+Between these points the tree is clean by construction. A checkout that git refuses because of a dirty tree is not a stop: the procedure runs the check and retries the checkout once.
 
 ### Hygiene Check
 
