@@ -20,11 +20,11 @@ This document describes the architecture of an AI team — how roles are organiz
 │  ┌──────────────────────────────────────────────────────┐   │
 │  │  LOOP: one work item at a time                       │   │
 │  │                                                      │   │
-│  │  DEVELOPER (TDD; syncs integration branch)              │   │
+│  │  DEVELOPER (TDD; syncs integration branch)           │   │
 │  │      ↓              ↑ FAIL                           │   │
 │  │  REVIEWER ──────────┘                                │   │
 │  │      ↓ PASS                                          │   │
-│  │  INTEGRATE (tests, merges to integration branch)        │   │
+│  │  INTEGRATE (tests, merges to integration branch)     │   │
 │  └──────────────────────────────────────────────────────┘   │
 │                                                             │
 │  ★ GATES: spec, task plan, review, integration, release     │

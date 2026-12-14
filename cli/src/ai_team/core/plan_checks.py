@@ -15,7 +15,12 @@ from pathlib import Path
 
 from ai_team.core.locator import ProjectRoot
 from ai_team.core.models import parse_task
-from ai_team.core.validate import Finding, spec_reference_aliases, to_relative_path
+from ai_team.core.validate import (
+    Finding,
+    spec_reference_aliases,
+    tier_finding,
+    to_relative_path,
+)
 from ai_team.core.workitems import load_items
 
 _PLACEHOLDER_WORDS = re.compile(r"\b(TBD|TODO)\b")
@@ -124,6 +129,8 @@ def validate_plan(root: ProjectRoot, plan_id: str) -> list[Finding]:
                 f"{task_id} has no 'depends-on' field; create plan tasks with "
                 "`ai-team task new --depends-on`, or add 'depends-on: []'.",
             )
+        if (finding := tier_finding(path, root, task)) is not None:
+            findings.append(finding)
         for dependency in task.depends_on or []:
             if dependency not in all_ids:
                 add(

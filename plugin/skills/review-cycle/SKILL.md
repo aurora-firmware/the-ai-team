@@ -15,7 +15,7 @@ It ends with one of the outcomes in Step 9, and the loop continues from there.
 The calling loop provides:
 
 - **Work item:** its ID, its kind (task or bug), and its file `path` from `ai-team show <id> --json`.
-- **Branch:** the work item branch (`task/T-NNN-<slug>` or `bug/B-NNN-<slug>`).
+- **Branch:** the `branch` field of the work item's frontmatter: its plan's `feature/<plan-id>-<slug>`, or `task/T-NNN-<slug>` or `bug/B-NNN-<slug>`.
 - **BASE:** the `base-commit` field of the work item's frontmatter (`ai-team show <id> --json`).
 - **Entry point:** Step 1 (resume), Step 2 (after a claim or a diagnosis), or Step 7 (a diagnosis escalation).
 - **Loop name:** the Next Owner value the roles return to: `Development Loop` for a task, `Bug-Fix Loop` for a bug, whichever loop skill started the run.
@@ -77,6 +77,7 @@ A task's Developer runs on the task's `tier`, a field of `ai-team show <id> --js
 
 A Developer must know that the full suite is green on its base before its first change, so it can tell a failure it introduced from one already there.
 Inside a loop run the integration branch is always known green: whoever started the loop stated it or the baseline guard passed on it, and after that only `integrate` changes it, with a tree that passed.
+On a plan branch a later task starts from the head left by the items before it. Each of them was reviewed and passed its own verification there, and the full suite runs once, when the plan's branch is integrated.
 The loop tells the Developer so, and the Developer does not run the suite before starting.
 In a project with no baseline test command there is no suite to run, and the loop says that instead.
 
@@ -125,6 +126,8 @@ The `<base line>` (Green Base), only for the first Step 2 of a task claimed in t
 
 > "The base `<BASE>` is green: <the caller's statement | the baseline run | the integration of <ID>>. Do not run the full suite before your first change."
 
+For a task that is not the first on its plan branch: "The base `<BASE>` is the head of the plan branch after <ID>, which was reviewed and passed its own verification. Do not run the full suite before your first change: it runs when the plan's branch is integrated."
+
 In a project with no baseline test command: "The project documents no baseline test command: there is no suite to run before your first change."
 
 A bug's fix session gets no base line: its Diagnosis Log records the base state.
@@ -136,7 +139,7 @@ Append the entry with `ai-team log <id> session`, which records stage `review`, 
 ### Step 3: Review
 
 **Write the review package** with `ai-team review-package <id>`, on the work item branch; it prints the package path.
-The package holds the commits, the changed files and the diff of the branch against `AI_TEAM_INTEGRATION_BRANCH`. The diff starts where the branch left `AI_TEAM_INTEGRATION_BRANCH`, so this is the work item's own change, including the conflict resolution of a sync.
+The package holds the commits, the changed files and the diff of the work item's own change. On a plan branch it starts at the item's base commit, so the earlier tasks of the plan are left out. On a branch of its own it starts where the branch left `AI_TEAM_INTEGRATION_BRANCH`, and includes the conflict resolution of a sync.
 From the second review on it also holds the diff since the previous package. When the Developer synced the branch since then, that diff also carries the merged-in changes; the Reviewer reviews only the work item's own change and the conflict resolutions (`code-review`).
 Run the command before every review so the package covers the whole range. It lives in the tracker and is never committed.
 
@@ -183,7 +186,8 @@ The Reviewer is the same on every rung (Step 3).
 
 Record stage `integrate`.
 Confirm that the work item file holds the Developer's Work Log entry, a latest `### Review Verdict` of PASS, and for a bug its Diagnosis Log entry.
-Invoke the `integrate` skill with `<branch> AI_TEAM_INTEGRATION_BRANCH`, naming this loop as the caller; it does not re-check the verdict, so this confirmation is the only one.
+
+**An item on a branch of its own** (`task/…` or `bug/…`): invoke the `integrate` skill with `<branch> AI_TEAM_INTEGRATION_BRANCH`, naming this loop as the caller; it does not re-check the verdict, so this confirmation is the only one.
 Act on its `Result`:
 
 | Result | Action |
@@ -191,6 +195,19 @@ Act on its `Result`:
 | `PASS` | A task is already `completed`. For a bug, run `ai-team bug resolve <id>`. Return `DONE` |
 | `FAIL` (the branch no longer contains `AI_TEAM_INTEGRATION_BRANCH`, a gap in the diff, lifecycle files in the diff, or a failing test) | Nothing was merged. Add integrate's failure under the latest verdict as a new `Open` finding, as in Step 4, and go to Step 5 |
 | `BLOCKED` | Go to Step 7 with four fields naming what is missing |
+
+**An item on a plan branch** (`feature/…`): the review is what completes it, and the branch is merged once, when the plan is done.
+
+1. Confirm that the Work Log shows the item's own Verification or Fix Verification commands passing on the branch. Then run `ai-team task complete <id>`, or `ai-team bug resolve <id>` for a bug. Nothing is merged yet.
+2. **Plan-done test.** The plan is the leading `S-NNN` or `CR-NNN` of the branch name after `feature/`. Run `ai-team list tasks --plan <plan> --json` and `ai-team list bugs --json`. The plan is done when every task is `completed` or `cancelled` and every bug whose `task` names one of them is `resolved`. This is the test `ai-team next` applies before it lets a task of another plan rely on this one.
+3. When the plan is not done, return `DONE`: its next task continues on the branch.
+4. When the plan is done, invoke the `integrate` skill with `<branch> AI_TEAM_INTEGRATION_BRANCH`, naming this loop as the caller, before anything else is selected.
+
+   | Result | Action |
+   |---|---|
+   | `PASS` | The plan's branch is merged and deleted. Return `DONE` |
+   | `FAIL` | Nothing was merged, and no single item owns the failure. File it with the `new-bug` skill: pass as `task` a task of this plan, and put integrate's failure (the failing tests and their output, the gap, or that the branch no longer contains `AI_TEAM_INTEGRATION_BRANCH`) in the Summary. The bug keeps the plan open, is claimed on the plan branch, and its resolution runs this step again. Return `DONE` |
+   | `BLOCKED` | Return `STOPPED` with what is missing |
 
 ### Step 7: Architect Consultation
 
@@ -244,7 +261,7 @@ Delete the review package unless the outcome is `DIAGNOSE`. For `ESCALATED` and 
 
 | Outcome | Work item | Loop |
 |---|---|---|
-| `DONE` | Merged; task `completed` or bug `resolved`; branch deleted | Picks the next item |
+| `DONE` | Task `completed` or bug `resolved`. Its own branch is merged and deleted; a plan branch is merged and deleted once its plan is done | Picks the next item |
 | `DIAGNOSE` | Bug, `in-progress` | Runs its diagnosis step, then Step 2 |
 | `ESCALATED` | `blocked`; its file holds the Phase 2 report or the Planner's escalation block | Notes it for the run summary and picks the next item |
 | `STOPPED` | Unchanged | Stops and reports the cause |

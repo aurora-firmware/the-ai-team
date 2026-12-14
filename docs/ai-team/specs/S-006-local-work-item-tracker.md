@@ -1,6 +1,6 @@
 ---
 title: Local Work-Item Tracker
-version: '0.15'
+version: '0.16'
 status: approved  # draft | review | approved | superseded
 created: '2026-10-15'
 author: planner
@@ -19,8 +19,9 @@ switches on top of the work, and task-regression bugs needed their content relay
 hand. Tasks, bugs and change-requests now live in a local tracker folder outside
 version control, configured in `.ai-team.toml`, with the frontmatter `status` field as
 the only lifecycle state, while specs and ADRs stay in the repository. Recording any
-lifecycle change produces no commit and no branch switch, so the only commits a task
-produces are its implementation commits and its merge commit. Because `new`, `list`
+lifecycle change produces no commit, and only claiming an item checks out a branch, so
+the only commits a task produces are its implementation commits and the merge commit of
+its branch. Because `new`, `list`
 and `show` are shared by every artifact kind, this spec also owns the `--json` object
 shape of those commands for every kind, specs and ADRs included (REQ-017).
 
@@ -31,7 +32,7 @@ GitHub backend) is excluded below and depends on the CLI seam this spec creates.
 
 | Actor | Goal | Priority | Outcome | Requirements |
 |---|---|---|---|---|
-| Development and bug loops (agents) | Claim, log, review and complete work items without lifecycle commits or branch switches | P1 | Every state change is an `ai-team` command; Work Logs and verdicts are appended to the tracker file from any branch | REQ-003, REQ-004, REQ-007, REQ-008, REQ-017 |
+| Development and bug loops (agents) | Claim, log, review and complete work items without lifecycle commits; only the claim checks out a branch | P1 | Every state change is an `ai-team` command; Work Logs and verdicts are appended to the tracker file from any branch | REQ-003, REQ-004, REQ-007, REQ-008, REQ-017 |
 | Planner | Create a task plan that the development loop cannot pick up before Gate 2 | P1 | Planned tasks stay out of the `pending` queue until set to `pending`, and the plan selects every task its breakdown introduced, whatever spec the task implements | REQ-005, REQ-014, REQ-016 |
 | Planner taking a small change | Record it as a change-request instead of a full spec | P1 | `ai-team change-request new` creates a pending change-request in the tracker from the bundled template | REQ-015 |
 | Developer or Reviewer in a separate worktree | See the same work items as the loop in the main checkout | P1 | Every worktree resolves the same tracker folder | REQ-001, REQ-002 |
@@ -41,7 +42,7 @@ GitHub backend) is excluded below and depends on the CLI seam this spec creates.
 ## Exclusions
 
 - **GitHub or any other remote tracker backend.** Deferred to phase 2. This spec provides the `ai-team` commands through which the skills reach tracker data, so that a later backend changes only the CLI.
-- **Moving specs, ADRs, or docs.** They are design documents that belong next to the code and stay in the project directory under version control. Spec amendments and ADRs raised by a change-request are still committed on its planning branch.
+- **Moving specs, ADRs, or docs.** They are design documents that belong next to the code and stay in the project directory under version control. Spec amendments and ADRs raised by a change-request are committed on the integration branch.
 - **Sharing the tracker across machines or collaborators.** The tracker is local to one working copy. Making the tracker folder its own repository, or syncing it, is left to the product owner.
 - **History of task, bug, and change-request files.** Git history no longer records them or their lifecycle changes. The Work Log and Review Verdict entries inside each file remain the record.
 - **Changing the Work Log, Diagnosis Log, or Review Verdict formats.** Only where they are written changes, not what they contain.
@@ -77,7 +78,9 @@ GitHub backend) is excluded below and depends on the CLI seam this spec creates.
 - `ai-team task set-status`, `ai-team bug set-status` and
   `ai-team change-request set-status <id> <status>` set any allowed status; for tasks
   and bugs, `--reason` records why. The named transitions are `task start`, `block`,
-  `unblock`, `complete` and `bug start`, `block`, `unblock`, `resolve`. For tasks and
+  `unblock`, `complete` and `bug start`, `block`, `unblock`, `resolve`. `task start`
+  and `bug start` claim the item: they also check out its branch (REQ-018) and need
+  `[git] integration_branch`. For tasks and
   bugs alike, `block <id> --reason <text>` sets `blocked` from any status, records
   the reason in the Work Log and records the previous status in a `blocked_from`
   frontmatter field; `unblock <id>` sets a `blocked` item back to that status (to
@@ -87,7 +90,8 @@ GitHub backend) is excluded below and depends on the CLI seam this spec creates.
   `list tasks` also filters by `--spec <id>` (REQ-014) and by `--plan <id>`
   (REQ-016), and the two filters combine.
 - `ai-team task new --plan <id>` records the spec or change-request whose breakdown
-  introduced the task (REQ-016).
+  introduced the task (REQ-016), and `--tier <cheap|standard|top>` records the model
+  tier of the task (REQ-018).
 - `ai-team show <id>` finds a work item in the tracker.
 - A command that cannot find an ID reports the tracker folder it searched and exits
   non-zero.
@@ -112,12 +116,12 @@ the change-request's JSON object, REQ-017), and refuses to overwrite an existing
 ## Workflow
 
 1. `/ai-team:setup` records `[tracker] dir` with the folder the product owner gives and makes git ignore it (S-011 REQ-006, REQ-009); the first command that writes a work item creates the folder (REQ-001).
-2. `/change-request` creates the change-request in the tracker with status `pending` and opens a planning branch for any spec amendments or ADRs it drives; product owner approval sets it to `approved`, rejection to `rejected` (REQ-004). `/new-spec` opens its planning branch as before.
-3. `spec-breakdown` creates tasks with status `planned` on the planning branch's behalf, and sets each task's `plan` to the spec or change-request being broken down; the tracker is shared, so the tasks exist immediately but stay invisible to `/dev-loop` (REQ-005, REQ-016).
-4. After Gate 2 and the planning-branch merge, `spec-breakdown` selects that plan's tasks by their `plan` field and sets them to `pending`. A planning branch with no commits — a change-request that amends no spec and raises no ADR — is deleted instead of merged. If a spec or change-request is abandoned, its planned tasks, those whose `plan` names it, become `cancelled` (REQ-004, REQ-005, REQ-016).
-5. `/dev-loop` lists `pending` tasks, sets the chosen one to `in-progress`, and creates the task branch. No commit (REQ-008).
+2. `/change-request` creates the change-request in the tracker with status `pending`; product owner approval sets it to `approved`, rejection to `rejected` (REQ-004). The spec amendments and ADRs it drives are committed on the integration branch.
+3. `spec-breakdown` creates tasks with status `planned`, and sets each task's `plan` to the spec or change-request being broken down; the tasks exist immediately but stay invisible to `/dev-loop` (REQ-005, REQ-016).
+4. After Gate 2, `ai-team plan activate` selects that plan's tasks by their `plan` field and sets them to `pending`. If a spec or change-request is abandoned, its planned tasks, those whose `plan` names it, become `cancelled` (REQ-004, REQ-005, REQ-016).
+5. `/dev-loop` takes the next task (`next`) and claims it (`task start`): the task becomes `in-progress` on its plan's branch, created when the plan has none, or on a branch of its own when it has no plan. No commit (REQ-008, REQ-018).
 6. The loop appends the Developer's Work Log and the Reviewer appends the Review Verdict to the task file, from whatever branch is checked out. No commit, no switch (REQ-008).
-7. `integrate` reads the verdict from the task file, merges, and on success sets the task to `completed`. The merge commit is the only commit on `dev-agent` (REQ-008).
+7. A task on a plan branch is set to `completed` when its review passes, and `integrate` merges the plan's branch once, after its last task. For a task on a branch of its own, `integrate` merges and on success sets the task to `completed`. The merge commit is the only commit on `dev-agent` (REQ-008).
 8. The bug loop follows the same pattern: the bug file is outside every branch, so no bug content is relayed between branches.
 9. ★ The product owner runs `/status-report` on demand; it reads state from the tracker (REQ-007).
 
@@ -196,9 +200,9 @@ ADRs SHALL stay in the project directory.
 
 #### AC-003.1 — Transition in place
 
-- **Given:** a pending task
-- **When:** `ai-team task start` runs on it
-- **Then:** its `status` becomes `in-progress` and the file keeps its path
+- **Given:** an in-progress task
+- **When:** `ai-team task complete` runs on it
+- **Then:** its `status` becomes `completed` and the file keeps its path
 
 **Verification:** Tests: `test_transition_updates_status_in_place` in
 `cli/tests/test_task_lifecycle.py` and `test_bug_transition_updates_status_in_place` in
@@ -236,9 +240,11 @@ Bugs SHALL have `block` and `unblock` transitions that behave as the task ones d
 
 #### AC-004.3 — Idempotent and guarded transitions
 
-- **Given:** a task already `in-progress`, and a `completed` task
+- **Given:** a project with `[git] integration_branch` set, a task already
+  `in-progress`, and a `completed` task
 - **When:** `task start` runs on each
-- **Then:** the first succeeds without change; the second is rejected
+- **Then:** the first succeeds without change; the second is rejected; neither checks
+  out a branch
 
 **Verification:** Tests:
 `test_lifecycle_command_is_idempotent_when_already_in_destination_status` and
@@ -322,7 +328,7 @@ in `cli/tests/test_tracker.py` and
 
 #### AC-007.2 — Not found
 
-- **Given:** no task `T-999`
+- **Given:** a project with `[git] integration_branch` set and no task `T-999`
 - **When:** `task start T-999` runs
 - **Then:** it fails and names the tracker folder searched
 
@@ -346,13 +352,16 @@ in `cli/tests/test_task_lifecycle.py` and
 ### REQ-008 — No lifecycle commits
 
 Creating a task, bug or change-request, moving it through every status and appending
-text to it SHALL leave the repository's working tree unchanged.
+text to it SHALL create no commit and SHALL leave the repository's working tree
+unchanged. The one exception is the claim: `task start` and `bug start` check out the
+item's branch (REQ-018), and still create no commit.
 
 #### AC-008.1 — Clean working tree
 
 - **Given:** an initialised git repository with a clean working tree
 - **When:** a task, a bug and a change-request are created, moved through their
-  statuses, and a Review Verdict is appended to the task file
+  statuses with `set-status` and the named transitions other than `start`, and a
+  Review Verdict is appended to the task file
 - **Then:** `git status --porcelain` prints nothing
 
 **Verification:** Test: `test_full_lifecycle_leaves_the_working_tree_clean` in
@@ -531,27 +540,38 @@ B-040).
 ### REQ-018 — Loop bookkeeping commands
 
 The CLI SHALL provide the bookkeeping the loops need as commands: `next tasks|bugs`,
-`task new --depends-on`, `task start --branch` and `bug start --branch`, `log`, `stage`,
+`task new --depends-on` and `--tier`, `task start` and `bug start`, `log`, `stage`,
 `review-package`, `plan activate` and `validate --plan`. `status --json` SHALL report
 `phase`, `product_version`, `baseline_test_command` (the optional `[test] baseline`
 setting) and `invalid`. These commands SHALL decide only on frontmatter fields the CLI
-writes (`depends-on`, `branch`, `base-commit`, `stage`, `reviewed-through`, beside
-`status`), never on the body of a work item. `next`, `list` and `status` SHALL skip a
-work item file they cannot parse and report it, instead of failing. `log` SHALL create
-a missing section and keep headings inside the appended text below the entry's own.
+writes (`depends-on`, `plan`, the bug's `task`, `branch`, `base-commit`, `stage`,
+`reviewed-through`, beside `status`), never on the body of a work item. No command
+decides on `tier`, and no field records that a plan's branch is integrated. One git
+fact is added to what a command may decide on: `bug start` also reads whether the plan
+branch named by its task's `branch` field still exists in git. It is the only git fact
+by which a command decides which kind of branch an item goes on. `next`, `list` and
+`status` SHALL skip a work item file they cannot parse and report it, instead of
+failing. `log` SHALL create a missing section and keep headings inside the appended
+text below the entry's own.
 [`cli/docs/usage.md`](../../../cli/docs/usage.md#commands-the-loops-use) describes each
 command.
 
 #### AC-018.1 — Selection reads frontmatter only
 
-- **Given:** pending tasks with `depends-on` fields, and one with a dependency written
-  only in its body
+- **Given:** pending tasks with `depends-on` fields; one with a dependency written
+  only in its body; one whose plan has a `blocked` task; one that depends on a
+  completed task of another plan; and one with no plan that depends on a completed
+  task of a plan
 - **When:** `next tasks --json` runs
 - **Then:** an in-progress task is resumed first; otherwise the task with the highest
-  priority, then the oldest, whose `depends-on` tasks are completed is claimed; held
-  back tasks are listed under `waiting`; the body is not read
+  priority, then the oldest, that waits for nothing is claimed. A task waits for a
+  dependency that is not completed, for a blocked task of its own plan, and for a
+  completed dependency in another plan while a task of that plan is not `completed`
+  or `cancelled` or a bug naming one of its tasks is not `resolved`. Held back tasks
+  are listed under `waiting`; the body is not read
 
-**Verification:** Tests: the `test_next_*` tests in `cli/tests/test_bookkeeping.py`.
+**Verification:** Test (integration): the `test_next_*` tests in
+`cli/tests/test_bookkeeping.py`.
 
 #### AC-018.2 — An unreadable file costs one item
 
@@ -565,25 +585,61 @@ command.
 
 #### AC-018.3 — Claiming, logging and packaging
 
-- **Given:** a pending task on a repository with the integration branch
-- **When:** `task start --branch`, `log`, `stage` and `review-package` run for it
-- **Then:** the branch is created and recorded with its base commit, or nothing changes
-  when git refuses; entries land in their section with no heading that ends it; the
-  stage is recorded; the package holds the diff and records `reviewed-through`
+- **Given:** a repository with the integration branch; two pending tasks of one plan;
+  a pending task with no plan; and a task on a branch of its own that was synced with
+  the integration branch
+- **When:** `task start`, `log`, `stage` and `review-package` run for them
+- **Then:** the first task of the plan creates `feature/<plan>` from the integration
+  branch, and the second checks that branch out and records its head as its base
+  commit; the task with no plan gets `task/<id>` from the integration branch; each
+  claim records the branch with its base commit, or changes nothing when git refuses
+  or the plan names no spec or change-request; entries land in their section with no
+  heading that ends it; the stage is recorded; the package holds the item's own
+  change and records `reviewed-through`: the second task's package leaves out the
+  first task's commits, and the synced branch's package leaves out the merged-in
+  change
 
-**Verification:** Tests: the `test_task_start_branch_*`, `test_log_*`, `test_stage_*` and
-`test_review_package_*` tests in `cli/tests/test_bookkeeping.py`.
+**Verification:** Test (integration), on a fixture git repository: the
+`test_task_start_*`, `test_log_*`, `test_stage_*` and `test_review_package_*` tests in
+`cli/tests/test_bookkeeping.py`.
 
 #### AC-018.4 — Plan checks and activation
 
 - **Given:** planned tasks of one plan
 - **When:** `validate --plan` and `plan activate` run
 - **Then:** `validate --plan` reports missing, unrecorded and circular dependencies,
-  shared files with no dependency, placeholder text and a missing verification, and a
-  warning for a file list it cannot read; `plan activate` sets only that plan's planned
-  tasks to pending
+  shared files with no dependency, placeholder text, a missing verification and a
+  `tier` outside `cheap`, `standard` and `top`, and a warning for a file list it
+  cannot read; `validate` without `--plan` reports such a `tier` too;
+  `plan activate` sets only that plan's planned tasks to pending
 
-**Verification:** Tests: the `test_validate_plan_*` and `test_plan_activate_*` tests in
+**Verification:** Test (integration): the `test_validate_plan_*`,
+`test_validate_reports_a_tier_*` and `test_plan_activate_*` tests in
+`cli/tests/test_bookkeeping.py`.
+
+#### AC-018.5 — Claiming a bug
+
+- **Given:** a repository with the integration branch; a bug whose `task` is on a plan
+  branch that exists; a bug whose task's plan branch was merged and deleted; a bug
+  with no `task`; and a bug whose `task` names no task
+- **When:** `bug start` runs for each
+- **Then:** the first is claimed on the plan branch, with that branch's head as its
+  base commit; the second and the third get `bug/<id>` from the integration branch;
+  the fourth is refused and stays `open`; every claim records the stage `diagnose`
+
+**Verification:** Test (integration), on a fixture git repository: the
+`test_bug_start_*` tests in `cli/tests/test_bookkeeping.py`.
+
+#### AC-018.6 — Task tier
+
+- **Given:** a project with a tracker
+- **When:** `task new` runs with no `--tier`, with `--tier top`, and with a value
+  outside `cheap`, `standard` and `top`
+- **Then:** the first task has no `tier` field; the second has `tier: top`, in the
+  file and in the `--json` object; the third is rejected and creates no task
+
+**Verification:** Test (integration):
+`test_task_new_tier_writes_the_field_and_rejects_another_value` in
 `cli/tests/test_bookkeeping.py`.
 
 ## Quality Requirements
@@ -667,3 +723,4 @@ None.
 - **2026-12-02 (product owner decision from the process review, finding C4; a direct change with no change-request):** added REQ-018 with AC-018.1–AC-018.4, the loop bookkeeping commands and the rule that they decide on frontmatter only and skip an unreadable file. All of it is additive: no existing command, flag or JSON field changes, except that a `--json` value that is a list (`depends-on`) is emitted as a list. Version bumped to 0.14. Affected work: none in flight.
 - **2026-12-04 (cross-spec amendment for S-011, approved with S-011 at its Gate 1):** REQ-001 and AC-001.1: `[tracker] dir` has no default; when it is absent, empty or invalid, a command that needs the tracker fails naming the key (S-011 REQ-013); `test_tracker_path_defaults_to_repository_root` leaves the Verification. Retired REQ-009 with AC-009.1 and AC-009.2 (identifiers not reused): `ai-team init` no longer exists; `/ai-team:setup` records `[tracker] dir` and the root `.gitignore` rule (S-011 REQ-006, REQ-009), the project skeleton holds no work-item folders (S-011 REQ-008), and the CLI creates the folder on the first write (REQ-001, unchanged). The setup journey, Workflow step 1 and its failure paths, the Tracker folder and Git ignore configuration, and Success Criteria 1 and 6 follow. Version bumped to 0.15. Affected work: the S-011 task plan.
 - **2026-12-04 (spec-truth reconciliation — PASS):** no drift source recorded (T-208–T-227 and B-056 searched); B-056 and the whitespace-only `[tracker] dir` handling fit REQ-001 and the Git ignore configuration. No correction.
+- **2026-12-14 (CR-013, approved by the product owner: "Plan branches and task tier in the CLI"; released as a new major version):** the tasks of one plan are built on one branch, and whoever creates a task sets its model tier. `task start` and `bug start` always claim on a branch and `--branch` is removed; a task with a plan is claimed on `feature/<plan>`, a bug whose task is on an existing plan branch on that branch, anything else on a branch of its own; `review-package` holds the item's own change; `next` also holds back a task whose plan has a blocked task and a task that depends on another plan that is still open, with no field recording the merge; `task new --tier` writes `tier`, and `validate` reports a value outside `cheap`, `standard` and `top`. Changed: REQ-018, AC-018.1, AC-018.3, AC-018.4, REQ-008, AC-008.1, AC-003.1, AC-004.3, AC-007.2, the Purpose, the loops journey, Interfaces, and Workflow steps 5 and 7. Added: AC-018.5, AC-018.6. Workflow steps 2 to 4 and the first Exclusions bullet no longer describe planning branches, which the rules dropped earlier (no scope change). Version bumped to 0.16.

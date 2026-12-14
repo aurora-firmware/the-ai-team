@@ -239,12 +239,13 @@ and work the same when you run them yourself.
 ai-team next tasks --json
 ai-team next bugs --json
 
-# Record what a task waits for when creating it
+# Record what a task waits for, and the model tier it is sized for, when creating it
 ai-team task new "Add the export endpoint" --depends-on T-004 --depends-on T-006
+ai-team task new "Build the export slice" --plan S-012 --tier top
 
-# Claim an item: set it in-progress, create its branch from the integration branch, record both
-ai-team task start T-007 --branch
-ai-team bug start B-002 --branch
+# Claim an item: set it in-progress, check out its branch, record both
+ai-team task start T-007
+ai-team bug start B-002
 
 # Append a dated entry (text on stdin, or --file, or --text)
 ai-team log T-007 session < handoff.md
@@ -266,11 +267,13 @@ ai-team plan activate S-012
 These commands follow four rules, so that a badly written work item never
 breaks a loop run:
 
-- **They decide on frontmatter only.** The fields are `depends-on`, `branch`,
-  `base-commit`, `stage` and `reviewed-through`, and the CLI writes them. The
-  body of a work item is prose; the CLI appends to it and reads no decision
-  from it. A dependency written only under `## Dependencies` is not seen by
-  `next`.
+- **They decide on frontmatter only.** The fields are `depends-on`, `plan`, a
+  bug's `task`, `branch`, `base-commit`, `stage` and `reviewed-through`, and the
+  CLI writes them. The body of a work item is prose; the CLI appends to it and
+  reads no decision from it. A dependency written only under `## Dependencies`
+  is not seen by `next`. Git is read only to check out a branch and to find a
+  package's range, with one exception: `bug start` reads whether a plan branch
+  still exists to decide which kind of branch the bug goes on.
 - **Every write is whole and atomic.** A command parses the file before it
   writes, so a failure leaves the file as it was.
 - **One unreadable file costs one item.** `next`, `list` and `status` skip a
@@ -292,6 +295,43 @@ and bugs as one queue) return one object:
 | `waiting` | Pending tasks held back, each with `id` and the `waits_for` IDs |
 | `blocked` | IDs of the blocked items |
 | `invalid` | Files that could not be read, each with `path` and `reason` |
+
+**Which branch `start` checks out.** `task start` and `bug start` always claim
+on a branch, and need `[git] integration_branch`. To change a status with no
+branch, use `set-status`.
+
+| Item | Branch | Base commit recorded |
+|---|---|---|
+| Task with a `plan` | `feature/<plan-id>-<slug>`, the file stem of the spec or change-request. Created from the integration branch when the plan has none, checked out otherwise | The head of that branch at the claim |
+| Bug whose `task` is on a plan branch that still exists | That plan branch | The head of that branch at the claim |
+| Any other task or bug | `task/<id>-<slug>` or `bug/<id>-<slug>`, created from the integration branch | The head of the integration branch |
+
+A task whose `plan` names no spec or change-request, and a bug whose `task`
+names no task, are refused, and nothing changes.
+
+**What `review-package` holds.** The item's own change: on a plan branch, the
+commits since the item's base commit, without the earlier tasks of the plan;
+on a branch of its own, the diff against the integration branch, also after
+the branch was synced with it.
+
+**What a task waits for.** `next` holds a pending task back, and lists it under
+`waiting`, when:
+
+- a task it depends on is not `completed`;
+- a task of its own plan is `blocked`;
+- it depends on a completed task of another plan that is still open. A plan is
+  open while one of its tasks is not `completed` or `cancelled`, or a bug that
+  names one of its tasks is not `resolved`.
+
+No field records that a plan's branch was merged. The loop integrates a plan
+branch when its last task is completed, before it selects again, and at its
+next start when a run stopped in between. On a plan branch a task is
+therefore `completed` when its review passes, before its change reaches the
+integration branch.
+
+**The tier.** `--tier` takes `cheap`, `standard` or `top`. The CLI only stores
+it: the loop dispatches the Developer on it, and reads a task with no `tier`
+as `standard`. `ai-team validate` reports any other value.
 
 `ai-team status --json` also reports `phase` (`mvp` or `evolution`),
 `product_version` (the latest `X.Y.Z` or `vX.Y.Z` tag merged into the release

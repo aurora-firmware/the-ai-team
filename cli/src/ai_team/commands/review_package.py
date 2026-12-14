@@ -30,9 +30,11 @@ def default(
 ) -> None:
     """Write the review package for the checked-out work item branch and print its path.
 
-    The package holds the commits, the changed files and the diff against the
-    integration branch, plus the diff since the previous package when there was
-    one. It lives in the tracker and is never committed.
+    The package holds the commits, the changed files and the diff of the item's
+    own change, plus the diff since the previous package when there was one. On a
+    plan branch the change starts at the item's base commit, so the earlier tasks
+    of the plan are left out; on a branch of its own it is the diff against the
+    integration branch. It lives in the tracker and is never committed.
     """
     root = project_root("tracker", "integration_branch")
     kind, path = find_work_item(root, item_id)
@@ -53,17 +55,30 @@ def default(
         )
         raise typer.Exit(code=1)
 
+    # A base commit that is not behind the merge base with the integration
+    # branch is a claim on a plan branch that already held earlier tasks.
+    started = field(model, "base-commit")
+    code, merge_base = git(root.repo, "merge-base", base, "HEAD")
+    on_plan_branch = bool(started) and (
+        code != 0
+        or git(
+            root.repo, "merge-base", "--is-ancestor", str(started), merge_base.strip()
+        )[0]
+        != 0
+    )
+    changes = f"{started}..HEAD" if on_plan_branch else f"{base}...HEAD"
+    commits = f"{started}..HEAD" if on_plan_branch else f"{base}..HEAD"
     commands = [
-        ("log", "--oneline", f"{base}..HEAD"),
-        ("diff", "--stat", f"{base}...HEAD"),
-        ("diff", "-U10", f"{base}...HEAD"),
+        ("log", "--oneline", commits),
+        ("diff", "--stat", changes),
+        ("diff", "-U10", changes),
     ]
     last = field(model, "reviewed-through")
     if last and str(last) != head:
         if git(root.repo, "merge-base", "--is-ancestor", str(last), "HEAD")[0] == 0:
             # Limited to the files this item changes: after the integration branch
             # is merged in, the plain range would show other items' work too.
-            _, names = git(root.repo, "diff", "--name-only", f"{base}...HEAD")
+            _, names = git(root.repo, "diff", "--name-only", changes)
             changed = [name for name in names.splitlines() if name]
             if changed:
                 commands.append(("diff", "-U10", f"{last}..HEAD", "--", *changed))

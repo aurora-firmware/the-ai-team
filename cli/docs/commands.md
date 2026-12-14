@@ -92,7 +92,7 @@ $ ai-team bug [OPTIONS] COMMAND [ARGS]...
 **Commands**:
 
 * `new`: Create a new open bug in the tracker from...
-* `start`: Set an open bug to in-progress.
+* `start`: Claim an open bug: check out its branch...
 * `resolve`: Set an in-progress bug to resolved.
 * `unblock`: Set a blocked bug back to the status it...
 * `block`: Set a bug to blocked and record the...
@@ -121,7 +121,11 @@ $ ai-team bug new [OPTIONS] TITLE
 
 ### `ai-team bug start`
 
-Set an open bug to in-progress.
+Claim an open bug: check out its branch and set it to in-progress.
+
+A bug whose task is on a plan branch that still exists is claimed on that
+branch. Any other bug gets a branch of its own from the integration branch.
+The branch and its base commit are recorded.
 
 **Usage**:
 
@@ -135,7 +139,6 @@ $ ai-team bug start [OPTIONS] BUG_ID
 
 **Options**:
 
-* `--branch`: Also create and check out the bug branch from the integration branch, and record it with its base commit.
 * `--help`: Show this message and exit.
 
 ### `ai-team bug resolve`
@@ -451,7 +454,9 @@ $ ai-team next items [OPTIONS]
 ### `ai-team next tasks`
 
 Pick the next task: an in-progress one to resume, else the pending task
-with the highest priority, then the oldest, whose depends-on tasks are completed.
+with the highest priority, then the oldest, that waits for nothing: its
+depends-on tasks are completed, its plan has no blocked task, and no
+dependency is in another plan that is still open.
 
 **Usage**:
 
@@ -660,7 +665,7 @@ $ ai-team task [OPTIONS] COMMAND [ARGS]...
 **Commands**:
 
 * `new`: Create a new task in the tracker from the...
-* `start`: Set a pending task to in-progress.
+* `start`: Claim a pending task: check out its branch...
 * `complete`: Set an in-progress task to completed.
 * `unblock`: Set a blocked task back to the status it...
 * `block`: Set a task to blocked and record the...
@@ -688,12 +693,17 @@ $ ai-team task new [OPTIONS] TITLE
 * `--plan TEXT`: Spec or change-request ID of the plan that introduces the task.
 * `--status [planned|pending]`: &#x27;planned&#x27; keeps the task out of /dev-loop until its plan passes Gate 2.  [default: pending]
 * `--depends-on TEXT`: ID of a task that must be completed first; repeat for several.
+* `--tier [cheap|standard|top]`: Model tier the Developer runs on. A task with none runs on &#x27;standard&#x27;.
 * `--json`: Emit JSON output.
 * `--help`: Show this message and exit.
 
 ### `ai-team task start`
 
-Set a pending task to in-progress.
+Claim a pending task: check out its branch and set it to in-progress.
+
+A task with a plan is claimed on its plan&#x27;s branch, `feature/&lt;plan&gt;`, which
+is created from the integration branch when the plan has none. Any other
+task gets a branch of its own. The branch and its base commit are recorded.
 
 **Usage**:
 
@@ -707,7 +717,6 @@ $ ai-team task start [OPTIONS] TASK_ID
 
 **Options**:
 
-* `--branch`: Also create and check out the task branch from the integration branch, and record it with its base commit.
 * `--help`: Show this message and exit.
 
 ### `ai-team task complete`

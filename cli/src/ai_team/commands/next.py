@@ -19,7 +19,9 @@ def _emit_next(kind: str, as_json: bool) -> None:
         (root.tasks, parse_task) if kind == "task" else (root.bugs, parse_bug)
     )
     items, invalid = load_items(folder, parser)
-    selected, action, waiting = select_next(items, kind=kind)
+    # A task can wait on a plan with an unresolved bug, so tasks need the bugs.
+    bugs_found = load_items(root.bugs, parse_bug)[0] if kind == "task" else None
+    selected, action, waiting = select_next(items, kind=kind, bugs=bugs_found)
     payload: dict[str, object] = {
         "action": action,
         "item": None if selected is None else artifact_object(selected[1], selected[0]),
@@ -50,7 +52,7 @@ def items(
     root = project_root("tracker")
     tasks_found, invalid_tasks = load_items(root.tasks, parse_task)
     bugs_found, invalid_bugs = load_items(root.bugs, parse_bug)
-    task_pick = select_next(tasks_found, kind="task")
+    task_pick = select_next(tasks_found, kind="task", bugs=bugs_found)
     bug_pick = select_next(bugs_found, kind="bug")
 
     def rank(pick: tuple, kind: str) -> tuple:
@@ -96,7 +98,9 @@ def tasks(
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """Pick the next task: an in-progress one to resume, else the pending task
-    with the highest priority, then the oldest, whose depends-on tasks are completed."""
+    with the highest priority, then the oldest, that waits for nothing: its
+    depends-on tasks are completed, its plan has no blocked task, and no
+    dependency is in another plan that is still open."""
     _emit_next("task", as_json)
 
 

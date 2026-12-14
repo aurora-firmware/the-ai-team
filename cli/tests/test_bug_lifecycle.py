@@ -45,7 +45,6 @@ def _write_bug(tmp_path: Path, bug_id: str, status: str) -> Path:
 @pytest.mark.parametrize(
     ("command", "from_status", "to_status"),
     [
-        ("start", "open", "in-progress"),
         ("resolve", "in-progress", "resolved"),
         ("unblock", "blocked", "in-progress"),
     ],

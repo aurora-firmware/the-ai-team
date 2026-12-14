@@ -344,7 +344,7 @@ def process_overview():
 def review_cycle():
     b = []
     b.append(card(40, 170, 160, 90, "neutral", "Pending task", "local tracker", "d2"))
-    b.append(card(240, 170, 200, 90, "agent", "Developer", "task branch · TDD", "d3"))
+    b.append(card(240, 170, 200, 90, "agent", "Developer", "plan branch · TDD", "d3"))
     b.append(card(480, 170, 200, 90, "agent", "Reviewer", "Gate 3 · two-stage review", "d4", l2fill=BLUE))
     b.append(card(715, 170, 210, 90, "pass", "Integration", "Gate 4 · merge into dev-agent", "d5", l2fill=BLUE))
     b.append(card(960, 170, 120, 90, "pass", "completed", "tests pass", "d6", l1cls="h mono"))

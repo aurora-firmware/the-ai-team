@@ -50,7 +50,6 @@ def _write_task(tmp_path: Path, task_id: str, status: str) -> Path:
 @pytest.mark.parametrize(
     ("command", "from_status", "to_status"),
     [
-        ("start", "pending", "in-progress"),
         ("complete", "in-progress", "completed"),
         ("unblock", "blocked", "in-progress"),
     ],

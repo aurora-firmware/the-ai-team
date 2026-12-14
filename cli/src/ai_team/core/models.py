@@ -133,6 +133,7 @@ class Task:
     priority: str
     assigned_role: str  # YAML key: assigned-role
     created: str
+    tier: str | None = None  # Model tier the Developer runs on; None when not set
     spec: str | None = None  # Optional reference to a spec slug
     plan: str | None = None  # Optional spec or change-request whose plan introduced it
     blocked_from: str | None = None  # Status before `block`; `unblock` restores it
@@ -232,6 +233,7 @@ def parse_task(path: Path) -> Task:
         priority=str(_require(data, "priority", path)),
         assigned_role=str(_require(data, "assigned-role", path)),
         created=str(_require(data, "created", path)),
+        tier=str(data["tier"]) if data.get("tier") is not None else None,
         spec=str(data["spec"]) if data.get("spec") is not None else None,
         plan=str(data["plan"]) if data.get("plan") is not None else None,
         blocked_from=_optional(data, "blocked_from"),
@@ -342,6 +344,7 @@ _TASK_FIELDS: list[tuple[str, str]] = [
     ("priority", "priority"),
     ("assigned-role", "assigned_role"),
     ("created", "created"),
+    ("tier", "tier"),  # optional — omitted when None
     ("spec", "spec"),  # optional — omitted when None
     ("plan", "plan"),  # optional — omitted when None
     ("blocked_from", "blocked_from"),  # optional — omitted when None

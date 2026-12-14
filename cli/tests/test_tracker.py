@@ -121,12 +121,12 @@ def test_tracker_dir_honours_relative_absolute_and_home_paths(
 def test_full_lifecycle_leaves_the_working_tree_clean(initialized_repo):
     created = json.loads(_invoke("task", "new", "Ship it", "--json").stdout)
     for args in (
-        ("task", "start", created["id"]),
+        ("task", "set-status", created["id"], "in-progress"),
         ("task", "block", created["id"], "--reason", "waiting"),
         ("task", "unblock", created["id"]),
         ("task", "complete", created["id"]),
         ("bug", "new", "Crash", "--json"),
-        ("bug", "start", "B-001"),
+        ("bug", "set-status", "B-001", "in-progress"),
         ("bug", "resolve", "B-001"),
         ("change-request", "new", "Tweak scope", "--json"),
         ("change-request", "set-status", "CR-001", "approved"),

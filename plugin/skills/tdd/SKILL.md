@@ -64,11 +64,11 @@ If a test fails in a way the cycle does not explain, or code misbehaves, apply t
 ### Step 6: Refactor
 
 Clean up without changing behavior, then run the tests of the code you changed again.
-Do not run the project's full suite after a change: `integrate` runs it once per work item, before the merge (Gate 4), and a failure there returns to you as a review finding.
+Do not run the project's full suite after a change: `integrate` runs it once per branch, before the merge (Gate 4). For an item on a branch of its own, a failure there returns to you as a review finding. On a plan branch it runs when the plan's last item is done, and a failure is filed as a bug on the plan.
 
 ### Step 7: Commit the Cycle
 
-Commit the red → green → refactor cycle on the assigned `task/…` or `bug/…` branch with the `git-conventions` skill.
+Commit the red → green → refactor cycle on the assigned branch with the `git-conventions` skill.
 When code came before its test, remove the code, commit the failing test on its own, then write the code against it in the next commit; a failing test in a branch's history is acceptable.
 
 ### Step 8: Repeat
