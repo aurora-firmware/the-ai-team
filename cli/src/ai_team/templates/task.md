@@ -55,8 +55,9 @@ AC-3: ...
 
 ## Interfaces
 
-<!-- Name each interface exactly as it will appear in code. A name consumed here
-must be produced by a task listed under Dependencies, or already exist. -->
+<!-- Name each interface that crosses a task boundary, exactly as it will appear
+in code. A name consumed here must be produced by a task listed under
+Dependencies, or already exist. -->
 
 - **Consumes:** `name(signature)` from `T-XXX`, or "none"
 - **Produces:** `name(signature)` this task adds or changes, or "none"
@@ -71,14 +72,15 @@ must be produced by a task listed under Dependencies, or already exist. -->
 <!-- Run context: each line runs from the repository root in a fresh shell,
 independently of the other lines; a line that needs another directory changes
 into it on that line (`cd <dir> && <command>`).
-Method (chosen during planning; see the new-task skill's Verification Methods):
-a test task keeps the command block and names its scope (unit, integration or
-journey). An inspection task replaces it with an
+Method, per criterion (chosen during planning; see the new-task skill's
+Verification Methods): criteria verified by test keep the command block and name
+the scope (unit, integration or journey). Criteria verified by inspection add an
 `Inspection:` line, one bullet per acceptance criterion to check, and one per
 reference: the source spec, each accepted ADR it must agree with, and S-000 when
-it exists. A demonstration task replaces it with a `Demonstration:` line, the
-command or steps, and the expected observation. Every task also lists the
-project's full test suite command, when the project documents one. -->
+it exists. Criteria verified by demonstration add a `Demonstration:` line, the
+command or steps, and the expected observation. A task with no test replaces the
+command block. Every task also lists the project's full test suite command, when
+the project documents one. -->
 
 ```bash
 # Command(s) to verify the task is complete

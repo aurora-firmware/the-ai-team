@@ -47,10 +47,11 @@ These rules hold for the whole loop run, from its startup to its run summary.
 Apply the Workspace Hygiene check of the `git-conventions` skill:
 
 - **At startup**, on the branch the loop starts from.
-- **Before every branch switch.** Checking out the branch that is already checked out is not a switch. A checkout refused because of a dirty tree is not a stop: run the check, then retry the checkout once.
+- **Before leaving a work item that was not integrated** (an `ESCALATED` or `STOPPED` outcome), on its branch.
 - **Before the loop ends**, including before reporting any stop.
 
-`integrate` runs its own after-point check before it returns, whether it succeeded or stopped; the loop does not repeat it.
+Between these points the tree is clean by construction: `integrate` runs its own check before the merge and before it returns, whether it succeeded or stopped, and the loop does not repeat it.
+A checkout refused because of a dirty tree is not a stop: run the check, then retry the checkout once.
 
 Changes parked by this run are restored when the loop ends, on the branch where they were parked.
 A run never ends with untracked files or uncommitted changes that the run itself created.
@@ -70,17 +71,14 @@ Each spawned subagent starts cold, and the loop's context is the scarce resource
 | standard | `sonnet` | The default for the Developer and the Reviewer |
 | most capable | `opus` | The Architect, the Planner, and the fresh Developer of the retry ladder |
 
+A task's Developer runs on the task's `tier`, a field of `ai-team show <id> --json`: whoever created the task sized it for that tier. Take `standard` when the task has no `tier` or a value outside the table, and for every bug.
+
 ### Green Base
 
 A Developer must know that the full suite is green on its base before its first change, so it can tell a failure it introduced from one already there.
-Agents run one at a time, so the loop usually knows it and tells the Developer, who then does not run the suite before starting.
-The integration branch is **known green** in this run when:
-
-- whoever started the loop stated that it is green;
-- the loop's baseline guard passed on it in this run; or
-- `integrate` returned `PASS` into it in this run.
-
-Otherwise the base is **not known green**.
+Inside a loop run the integration branch is always known green: whoever started the loop stated it or the baseline guard passed on it, and after that only `integrate` changes it, with a tree that passed.
+The loop tells the Developer so, and the Developer does not run the suite before starting.
+In a project with no baseline test command there is no suite to run, and the loop says that instead.
 
 ### Reading a Role's Result
 
@@ -98,7 +96,7 @@ Read its `Result` and `Next Owner`:
 The loop resumes an `in-progress` item without asking the product owner.
 
 1. Read `branch`, `base-commit` and `stage` from `ai-team show <id> --json`. An item claimed by an older version has none of them: find its branch with `git branch --list '<kind>/<ID>-*'` and BASE in the last `Base commit:` line of its Work Log. If the branch or BASE cannot be found, return `STOPPED`, naming what is missing.
-2. Check out the branch (Workspace Hygiene first).
+2. Check out the branch.
 3. Stage `diagnose`: return `DIAGNOSE`.
 4. When a commit on `AI_TEAM_INTEGRATION_BRANCH` after BASE added an Amendment Log row to the item's approved spec that lists a REQ or AC identifier the item cites (any such row, for an item that cites none), and the work item file does not cite the row yet (a product owner's "Revise the spec" decision), run `ai-team log <id> spec-amendment`, citing the row, and re-enter at Step 2.
 5. Otherwise re-enter by the stage:
@@ -113,7 +111,7 @@ The loop resumes an `in-progress` item without asking the product owner.
 
 ### Step 2: Implementation
 
-**Spawn the Developer subagent** (tier: standard; cheap for a mechanical task; most capable on the fresh-Developer rung of Step 5) with this prompt:
+**Spawn the Developer subagent** (tier: the task's `tier`, or standard for a bug; most capable on the fresh-Developer rung of Step 5) with this prompt:
 
 > "Implement the <task | bug> in the <task | bug> file `<path>` with the tdd skill. For a bug, the latest Diagnosis Log entry is the fix contract.
 > You are on branch `<branch>`; commit there.
@@ -125,8 +123,9 @@ The loop resumes an `in-progress` item without asking the product owner.
 
 The `<base line>` (Green Base), only for the first Step 2 of a task claimed in this run; omit it otherwise:
 
-- known green: "The base `<BASE>` is green: <the caller's statement | the baseline run | the integration of <ID>>. Do not run the full suite before your first change."
-- not known green: "The base `<BASE>` is not known green: run the full suite before your first change."
+> "The base `<BASE>` is green: <the caller's statement | the baseline run | the integration of <ID>>. Do not run the full suite before your first change."
+
+In a project with no baseline test command: "The project documents no baseline test command: there is no suite to run before your first change."
 
 A bug's fix session gets no base line: its Diagnosis Log records the base state.
 
@@ -137,11 +136,11 @@ Append the entry with `ai-team log <id> session`, which records stage `review`, 
 ### Step 3: Review
 
 **Write the review package** with `ai-team review-package <id>`, on the work item branch; it prints the package path.
-The package holds the commits, the changed files and the diff of the branch against `AI_TEAM_INTEGRATION_BRANCH`. The branch contains `AI_TEAM_INTEGRATION_BRANCH` after the Developer's sync, so this is the work item's own change, including any conflict resolution.
-From the second review on it also holds the diff since the previous package. When the Developer merged `AI_TEAM_INTEGRATION_BRANCH` again since then, that diff also carries the merged-in changes; the Reviewer reviews only the work item's own change and the conflict resolutions (`code-review`).
+The package holds the commits, the changed files and the diff of the branch against `AI_TEAM_INTEGRATION_BRANCH`. The diff starts where the branch left `AI_TEAM_INTEGRATION_BRANCH`, so this is the work item's own change, including the conflict resolution of a sync.
+From the second review on it also holds the diff since the previous package. When the Developer synced the branch since then, that diff also carries the merged-in changes; the Reviewer reviews only the work item's own change and the conflict resolutions (`code-review`).
 Run the command before every review so the package covers the whole range. It lives in the tracker and is never committed.
 
-**First review of the work item in this run: spawn the Reviewer subagent** (tier: standard) with this prompt:
+**First review of the work item in this run: spawn the Reviewer subagent** (tier: standard; most capable for a task whose `tier` is `most capable`) with this prompt:
 
 > "Review the <task | bug> in the <task | bug> file `<path>` with the code-review skill.
 > The Developer's work is on branch `<branch>`. The review range and its diff are in the review package `<package-path>`; read that file instead of deriving the diff.
@@ -241,7 +240,7 @@ An item the product owner defers stays `blocked`.
 
 ### Step 9: Return to the Loop
 
-Delete the review package unless the outcome is `DIAGNOSE`, and hand the loop one outcome:
+Delete the review package unless the outcome is `DIAGNOSE`. For `ESCALATED` and `STOPPED`, run the Workspace Hygiene check on the work item branch. Hand the loop one outcome:
 
 | Outcome | Work item | Loop |
 |---|---|---|

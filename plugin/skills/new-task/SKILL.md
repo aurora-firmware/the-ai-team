@@ -25,11 +25,12 @@ Argument: `$ARGUMENTS`
 - `files-to-touch` — each file and the change it needs
 - `verification` — the content for the method chosen (see Verification Methods)
 - `assigned-role` — optional; defaults to `unassigned`
+- `tier` — optional; the model tier the Developer runs on: `cheap`, `standard` or `most capable` (Task Quality Rules, Sized). Defaults to `standard`
 - `spec` — optional; the ID of the spec or change-request whose requirements the task implements
 - `plan` — optional; the ID of the spec or change-request whose breakdown introduces the task, which can differ from `spec` when the task implements an amendment to another spec
 - `status` — `planned` for a task created during spec breakdown (the caller passes its `plan`): the task stays out of the loops until its plan passes Gate 2. `pending` for every other task, which is exempt from Gate 2: a task created outside a breakdown, or a follow-up task routed by spec-truth reconciliation
 
-Every input except `assigned-role`, `spec`, `plan` and `status` is needed before the task can leave this skill.
+Every input except `assigned-role`, `tier`, `spec`, `plan` and `status` is needed before the task can leave this skill.
 A calling skill provides them all in the invocation text, and this skill uses them without follow-up questions.
 When the product owner invokes it directly, ask only for the missing values.
 
@@ -40,13 +41,14 @@ When the product owner invokes it directly, ask only for the missing values.
    The task file is in the local tracker, outside version control: never commit it.
 3. Replace the template text of each section with its input: Description, Source Requirements, Acceptance Criteria, Dependencies, Interfaces, Files to Touch and Verification. For Verification, keep the template comment and replace the command block, as the method requires.
    Delete the Source Requirements, Acceptance Criteria and Interfaces template comments once those sections are filled; keep the Verification, Work Log and Review comments.
+   When `tier` is not `standard`, add the line `tier: <tier>` to the frontmatter, below `priority`. The loop reads it when it dispatches the Developer, and takes `standard` when the line is absent.
 4. Check the filled task against the Task Quality Rules. Fix what fails, or, when an input is the cause, return it to the caller naming the rule.
 5. Confirm creation with the `id` and `path` from the CLI.
 
 ## Verification Methods
 
 This section is the delivered owner of the verification rules: what makes a criterion verifiable, the three methods, test scope, and how to choose the check. The other skills point here.
-A task is verified by one method. `spec-breakdown` chooses it; this skill records it in the Verification section.
+Each acceptance criterion of a task is verified by one method. `spec-breakdown` chooses it; this skill records it in the Verification section.
 
 ### A criterion that can be verified
 
@@ -76,8 +78,9 @@ A criterion is about the product, never about a test or a helper.
 - **Demonstration** — someone runs the product or a pipeline once, outside the test suite, and observes the outcome. It is used when the behavior depends on an environment the test suite cannot reproduce, such as a CI run, and must be observable from the task branch, because its record is checked before integration. Prefer a demonstration an agent can run, for example in a container that simulates the remote environment, over a manual step for the product owner, and state in the record what the simulation does not cover. A figure measured again and again (a speed, a load limit) is not a demonstration: it belongs to the project's own tests.
   The Verification section holds the line `Demonstration:`, the command or steps to run, and the expected observation.
 
-A task is an inspection or demonstration task when its Verification section holds an `Inspection:` or `Demonstration:` line. The template's comment may precede that line, so detect the line, not the first line of the section.
-Every task also runs the project's full test suite as a regression check when the project documents one; an inspection or demonstration task lists that command under its method's bullets.
+A task has inspected or demonstrated criteria when its Verification section holds an `Inspection:` or `Demonstration:` line. The template's comment may precede that line, so detect the line, not the first line of the section.
+A task whose criteria name different methods holds a part for each: the test command block, then the `Inspection:` list, then the `Demonstration:`.
+Every task also runs the project's full test suite as a regression check when the project documents one; a task with no test of its own lists that command under its method's bullets.
 
 **The project's own tests.** The project may keep tests outside the work loop (performance, stress, soak and others); its guidance says which exist, the command for each and when each runs. A spec criterion whose Verification names the project's own tests gets no task, and is not uncovered.
 
@@ -94,7 +97,7 @@ Every task also runs the project's full test suite as a regression check when th
 
 What a check needs the product to expose (a clock the test moves, a start value for a period, a state to wait on, a named checkpoint) is a reason for a seam, which Feature Architecture records.
 
-**Choosing the method.** A task has the one method its source acceptance criteria name. When the criteria a piece of work covers name different methods, split it into one task per method; a requirement that needs two methods has one scenario per method. The Developer may prove a criterion at a smaller scope than planned and records it in the Work Log; a change of method goes to the Architect. For a change-request, which has no acceptance criteria: a test for product behavior that is added or changed, an inspection for prose, configuration or a change that only removes something, and a demonstration for behavior that depends on the environment.
+**Choosing the method.** Each criterion of a task has the method its source acceptance criterion names. A task may cover criteria with different methods, such as a behavior and its documentation: its Verification section then holds a part for each. A requirement that needs two methods has one scenario per method. The Developer may prove a criterion at a smaller scope than planned and records it in the Work Log; a change of method goes to the Architect. For a change-request, which has no acceptance criteria: a test for product behavior that is added or changed, an inspection for prose, configuration or a change that only removes something, and a demonstration for behavior that depends on the environment.
 
 **Run context.** Each Verification line runs from the repository root in a fresh shell, independently of the other lines. A line that needs another directory changes into it on that line: `cd <dir> && <command>`.
 
@@ -103,12 +106,12 @@ What a check needs the product to expose (a clock the test moves, a start value 
 Every task file this skill produces is:
 
 - **Atomic** — one clear outcome. "Implement X and migrate Y" is two tasks.
-- **One-shottable** — completable in one agent session: at most **3–4 files**, at most **5 acceptance criteria**, and a Description of about **20 lines**. Split or narrow a draft that exceeds them.
-- **Verifiable** — its Verification section proves the task done by its method: a test command, an `Inspection:` list, or a `Demonstration:` with steps and the expected observation.
+- **Sized** — one Developer session on the task's `tier` can build it, and one Reviewer pass can review its diff. Whoever creates the task decides the size and the tier together; no count of files, criteria or lines limits it. The usual task is one vertical slice, and a small spec can be one task. Split a draft when its parts can be verified on their own and one could be integrated without the other, when its diff would be too large to review in one pass, or when the product owner wants a checkpoint between the parts. The `tier` is `cheap` for mechanical, fully specified work, `standard` by default, and `most capable` for a task that is large or needs design judgement within what the architecture decided.
+- **Verifiable** — its Verification section proves every criterion by its method: a test command, an `Inspection:` list, or a `Demonstration:` with steps and the expected observation.
 - **Self-contained** — the Description gives an agent enough context to start without questions, naming every prior decision, file and convention it depends on.
 - **Source-traceable** — Source Requirements cites the source spec ID, REQ identifiers and AC scenarios implemented or verified; for a change-request, its sections, never invented identifiers. Approved behavior is preserved in the derived criteria.
 - **About the product** — every acceptance criterion states what the product does, never what a test or a test helper does. A task's criteria are the spec's criteria it covers, not new copies of them.
 - **EARS-compliant** — every acceptance criterion matches one of the five EARS patterns in the template, and is repeatable, as A criterion that can be verified describes ("works well under load" and "within 2 seconds" are not). A criterion that resists EARS usually means the task is not atomic.
 - **Dependency-honest** — a task that reads or modifies something another pending task creates lists that task under `Dependencies` and was created with `--depends-on` for it. The loop reads the `depends-on` field, never the section.
-- **Interface-explicit** — `Interfaces` names, exactly as they will appear in code, each type, function or file the task **Consumes** (with the task that produces it) and **Produces**, copied from the producing task (a task consuming `clearFullLayers()` from one that produces `clearLayers()` fails). `none` when there are none; never empty.
+- **Interface-explicit** — `Interfaces` names, exactly as they will appear in code, each type, function or file the task **Consumes** from another task (with the task that produces it) and each it **Produces** for another task, copied from the producing task (a task consuming `clearFullLayers()` from one that produces `clearLayers()` fails). Names used only inside the task are the Developer's to choose and are not listed. `none` when there are none; never empty.
 - **No placeholders** — no `TBD`, `TODO`, "implement later" or "fill in details"; no "add appropriate error handling", "add validation" or "handle edge cases" without saying what; no "write tests for the above" without naming the behavior; no "similar to Task N" in place of the content; no reference to a type, function or method that no task defines.
