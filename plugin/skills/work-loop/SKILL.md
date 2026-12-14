@@ -45,7 +45,7 @@ Among the listed items take an `in-progress` one first (Step 3), then the one wi
 **Without IDs:** run `ai-team next items --json` (`next tasks --json` or `next bugs --json` when the run is limited to one kind) and act on its `action`:
 
 - `resume` — `item` is an `in-progress` work item. Go to Step 3.
-- `claim` — `item` is the work item to start: the highest `priority` or `severity`, a bug before a task of the same rank, then the oldest; a task only when its `depends-on` tasks are all `completed`. Go to Step 4.
+- `claim` — `item` is the work item to start: the highest `priority` or `severity`, a bug before a task of the same rank, then the oldest; a task only when it waits for nothing: its `depends-on` tasks are all `completed`, its plan has no `blocked` task, and none of its dependencies is in another plan that is still open. Go to Step 4.
 - `null` — nothing can run. Go to Step 7.
 
 `item` holds the item's frontmatter fields and its file `path`; `kind` says whether it is a task or a bug.

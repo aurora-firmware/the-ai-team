@@ -271,8 +271,9 @@ breaks a loop run:
   bug's `task`, `branch`, `base-commit`, `stage` and `reviewed-through`, and the
   CLI writes them. The body of a work item is prose; the CLI appends to it and
   reads no decision from it. A dependency written only under `## Dependencies`
-  is not seen by `next`. The one fact read from git is whether a plan branch
-  still exists, when `bug start` chooses the branch of a bug.
+  is not seen by `next`. Git is read only to check out a branch and to find a
+  package's range, with one exception: `bug start` reads whether a plan branch
+  still exists to decide which kind of branch the bug goes on.
 - **Every write is whole and atomic.** A command parses the file before it
   writes, so a failure leaves the file as it was.
 - **One unreadable file costs one item.** `next`, `list` and `status` skip a
