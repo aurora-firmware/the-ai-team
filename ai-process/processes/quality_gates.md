@@ -85,7 +85,7 @@ An amendment to an approved spec that a new spec or change-request needs (for ex
 - File conflict risks are identified and resolved through dependencies or task changes.
 - Interfaces are consistent across tasks: every type, function, or file a task consumes is produced by a task it depends on (or already exists), under the same name and signature.
 - Task plan is architecturally consistent with the architecture documents and existing decisions, and Feature Architecture recorded every technology or design decision the plan relies on.
-- Tasks are atomic, independently verifiable, and ready for implementation. Each task's Verification records one method (test, inspection, or demonstration, as defined in `ai-process/guidelines/verification_methods.md`), the method matches the task's source criteria (work whose criteria name different methods is split into one task per method), and the full test suite, when the project documents one, runs as a regression check. No task plans a test the Verification methods (`ai-process/guidelines/verification_methods.md`) rule out.
+- Tasks are atomic (one outcome each), independently verifiable, and ready for implementation. Task size is not a pass criterion: the Planner decides it ([task size](workflow_overview.md#task-size)), and the Architect notes a task that looks too large to review in one pass as non-blocking feedback. Each task's Verification records, for every criterion, the method its source criterion names (test, inspection, or demonstration, as defined in `ai-process/guidelines/verification_methods.md`), and the full test suite, when the project documents one, runs as a regression check. No task plans a test the Verification methods (`ai-process/guidelines/verification_methods.md`) rule out.
 - An approved criterion that cannot be planned as a loop test, an inspection or a demonstration ([a criterion that can be verified](../guidelines/verification_methods.md#a-criterion-that-can-be-verified)) is not planned around: the plan can be made ready only by changing the approved spec, so Gate 2 escalates it to the product owner, who decides on a spec amendment or a change-request.
 - No task contains placeholder text (`TBD`, `TODO`, "implement later", "add appropriate error handling", "similar to Task N", or a reference to something no task defines).
 
@@ -123,7 +123,7 @@ The Reviewer checks the work against what the Developer claims it achieves (the 
 - Code follows the coding standards: `ai-process/guidelines/coding_standards.md` (general) and the project's coding guidelines, as `ai-process/guidelines/coding_standards.md` locates them (project-specific tech-stack rules, if present).
 - Relevant tests exist for the changed product behavior, and every test is one the Verification methods (`ai-process/guidelines/verification_methods.md`) allow.
 - The Developer's Work Log records local test evidence or explains why a local test run was not possible.
-- For an inspection or demonstration task, the Work Log records the inspection (criteria and references checked, each conflict found and fixed, and the result) or the demonstration (steps run and the observed outcome), and the Reviewer checks the planning choice.
+- For criteria verified by inspection or demonstration, the Work Log records the inspection (criteria and references checked, each conflict found and fixed, and the result) or the demonstration (steps run and the observed outcome), and the Reviewer checks the planning choice.
 - No security vulnerabilities introduced.
 - No performance regressions.
 - Code is readable and maintainable.
@@ -142,16 +142,16 @@ For bug fixes, the Reviewer also verifies:
 
 ## Gate 4: Integration Tests
 
-**When:** After each task or bug fix passes code review (Gate 3), during integration by the active loop.
+**When:** During integration by the active loop, once per branch ([plan branches](../guidelines/git_conventions.md#plan-branches)): for a plan branch, after the last task of the plan passes code review (Gate 3); for the branch of a bug or of a task that belongs to no plan, after that item passes it.
 **Evaluator:** The integration procedure: its pre-merge checks and the automated test suite.
-**Entry condition:** The branch passed Gate 3, and it contains the destination's tip: before handing off for review the Developer merges the destination into the work item branch and resolves any conflict there, so the Reviewer reviews the merged result. The active loop confirms the latest PASS verdict before it starts integration; the integration procedure does not check it again.
+**Entry condition:** Every work item on the branch passed Gate 3. The active loop confirms the latest PASS verdict before it starts integration; the integration procedure does not check it again.
 **Pass criteria:**
 - The destination is an ancestor of the source branch, so the merge reproduces the source branch's tree.
 - All unit and integration tests pass on the source branch, including the project's full baseline command. Because the merge reproduces that tree, nothing runs after the merge.
 - In a manual integration, or when the branch changed after its latest Review Verdict, the `integrate` diff check (gap check) finds every acceptance criterion or the bug's isolated fault addressed in the diff; it can turn a Reviewer PASS into a finding. A loop that integrates a branch reviewed through its HEAD does not run it: Gate 3 Stage 1 already checked the same diff.
 - An empty diff with a PASS verdict whose record shows the criteria are met on the destination (an inspection-only task, or a bug already fixed there) skips the merge and the tests: the task is completed or the bug resolved, and the branch is deleted with `git branch -d`.
 
-**On failure:** Nothing is merged, and the work item goes back to the Developer as a review finding: a failing test, a gap, or a destination that moved since the Developer last merged it. The destination therefore only ever receives trees that already passed, and integration has no revert path.
+**On failure:** Nothing is merged, and the work item goes back to the Developer as a review finding: a failing test, a gap, or a destination that moved since the branch was created or last synced, which the Developer then merges into the branch. A failure on a plan branch is filed as a bug and fixed on that branch. The destination therefore only ever receives trees that already passed, and integration has no revert path.
 
 ## Development Loop Baseline Guard
 

@@ -82,7 +82,7 @@ Each agent implements a distinct role defined in [`ai-process/architecture/compo
 |---|---|
 | **Planner** | Creates specifications with the product owner, then decomposes approved specifications into executable tasks |
 | **Architect** | Owns the architecture and structural review: feature architecture, Gate 2 preflight, architectural consistency, escalation analysis, and ADR decisions |
-| **Developer** | Implements tasks and fixes bugs; diagnoses bugs before changing production code; merges `dev-agent` into its branch and resolves conflicts before review |
+| **Developer** | Implements tasks and fixes bugs; diagnoses bugs before changing production code; merges `dev-agent` into its branch and resolves conflicts when integration finds it moved |
 | **Reviewer** | Reviews task acceptance, bug diagnosis, targeted fixes, verification evidence, and code quality |
 
 ## Skills

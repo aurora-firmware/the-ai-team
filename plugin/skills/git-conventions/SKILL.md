@@ -92,7 +92,7 @@ docs(specs): approve S-004
 
 ## Syncing a Work Branch
 
-Before handing a task or bug branch off for review, the Developer brings `AI_TEAM_INTEGRATION_BRANCH` into it, so the Reviewer reviews the merged result and the integration merge reproduces that tree:
+A work branch is synced only when it needs it. One loop works on one item at a time, so `AI_TEAM_INTEGRATION_BRANCH` rarely moves under a work item: only when a planning commit or another integration lands while the item is open. `integrate` detects that and returns the item with a finding. The Developer then brings `AI_TEAM_INTEGRATION_BRANCH` into the branch, so the next review covers the merged result and the integration merge reproduces that tree:
 
 1. When `git merge-base --is-ancestor AI_TEAM_INTEGRATION_BRANCH HEAD` exits 0, the branch is already in sync: do nothing.
 2. Otherwise run `git merge --no-ff AI_TEAM_INTEGRATION_BRANCH -m "chore(<kind>): merge AI_TEAM_INTEGRATION_BRANCH into <work-item-id>"`, with `<kind>` `tasks` or `bugs`. Never rebase a work branch.
@@ -114,8 +114,10 @@ Before handing a task or bug branch off for review, the Developer brings `AI_TEA
 A dirty working tree must never block a procedure, and no procedure may leave one behind.
 Every procedure that switches branches or merges runs the Hygiene Check — among them `work-loop`, `integrate`, `spec-breakdown`, and every skill that makes a planning commit:
 
-- **Before:** at startup and before every branch switch.
-- **After:** after every merge, and before reporting the procedure complete or stopped.
+- **Before:** at startup, before a merge, and before leaving a branch whose work is not finished.
+- **After:** before reporting the procedure complete or stopped.
+
+A checkout that git refuses because of a dirty tree is not a stop: run the check, then retry the checkout once.
 
 ### Hygiene Check
 
