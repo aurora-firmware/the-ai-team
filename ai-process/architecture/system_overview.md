@@ -59,7 +59,7 @@ For bug fixes, the Developer follows a diagnosis-first debugging procedure befor
 
 **Procedure:** Integrate, run by the loop itself.
 **Purpose:** Merge completed work into `dev-agent` once its tests pass.
-**Key principle:** The Developer brings `dev-agent` into its branch and resolves conflicts before review, so the merge reproduces a tree that was reviewed and tested. A failure merges nothing and goes back to the Developer.
+**Key principle:** A branch is merged only when it contains `dev-agent`, so the merge reproduces a tree that was reviewed and tested; when `dev-agent` moved, the Developer brings it into the branch and resolves the conflicts. A failure merges nothing and goes back to the Developer.
 
 ### Oversight Layer
 
