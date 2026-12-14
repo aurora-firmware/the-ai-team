@@ -69,7 +69,7 @@ Each spawned subagent starts cold, and the loop's context is the scarce resource
 |---|---|---|
 | cheap | `haiku` | Mechanical, fully specified tasks: a rename, a config change, a transcription from the spec |
 | standard | `sonnet` | The default for the Developer and the Reviewer |
-| most capable | `opus` | The Architect, the Planner, and the fresh Developer of the retry ladder |
+| top | `opus` | The Architect, the Planner, and the fresh Developer of the retry ladder |
 
 A task's Developer runs on the task's `tier`, a field of `ai-team show <id> --json`: whoever created the task sized it for that tier. Take `standard` when the task has no `tier` or a value outside the table, and for every bug.
 
@@ -111,7 +111,7 @@ The loop resumes an `in-progress` item without asking the product owner.
 
 ### Step 2: Implementation
 
-**Spawn the Developer subagent** (tier: the task's `tier`, or standard for a bug; most capable on the fresh-Developer rung of Step 5) with this prompt:
+**Spawn the Developer subagent** (tier: the task's `tier`, or standard for a bug; top on the fresh-Developer rung of Step 5) with this prompt:
 
 > "Implement the <task | bug> in the <task | bug> file `<path>` with the tdd skill. For a bug, the latest Diagnosis Log entry is the fix contract.
 > You are on branch `<branch>`; commit there.
@@ -140,7 +140,7 @@ The package holds the commits, the changed files and the diff of the branch agai
 From the second review on it also holds the diff since the previous package. When the Developer synced the branch since then, that diff also carries the merged-in changes; the Reviewer reviews only the work item's own change and the conflict resolutions (`code-review`).
 Run the command before every review so the package covers the whole range. It lives in the tracker and is never committed.
 
-**First review of the work item in this run: spawn the Reviewer subagent** (tier: standard; most capable for a task whose `tier` is `most capable`) with this prompt:
+**First review of the work item in this run: spawn the Reviewer subagent** (tier: standard; top for a task whose `tier` is `top`) with this prompt:
 
 > "Review the <task | bug> in the <task | bug> file `<path>` with the code-review skill.
 > The Developer's work is on branch `<branch>`. The review range and its diff are in the review package `<package-path>`; read that file instead of deriving the diff.
@@ -174,7 +174,7 @@ The review-cycle cap is three review attempts per work item.
 Count each failed attempt (a FAIL verdict, or a PASS turned into a failure in Step 4 or Step 6), and record stage `implement` before going back to Step 2:
 
 - **First failure:** Step 2 with the same Developer subagent, which keeps its session.
-- **Second failure:** Step 2 with a fresh Developer subagent on the most capable tier and the Step 2 prompt unchanged. It reads the work item file and inherits nothing from the failed session.
+- **Second failure:** Step 2 with a fresh Developer subagent on the top tier and the Step 2 prompt unchanged. It reads the work item file and inherits nothing from the failed session.
 
 The Reviewer is the same on every rung (Step 3).
 - **Third failure:** the cap is reached. Go to Step 7 with an escalation block written by the loop (Attempted: three review attempts and what each Developer changed).
@@ -197,7 +197,7 @@ Act on its `Result`:
 A work item gets one Architect consultation per loop run.
 When it already had one, the Architect is spawned only to hand the item to the product owner: add to the prompt "This item already had an Architect consultation in this run and is still blocked: escalate to the product owner."
 
-**Spawn the Architect subagent** (tier: most capable) with this prompt:
+**Spawn the Architect subagent** (tier: top) with this prompt:
 
 > "Use the escalation-review skill for the <task | bug> in `<path>`.
 > Approved spec: `<the spec the task's Source Requirements cite, or the bug's Related section names; or none>`.
@@ -212,7 +212,7 @@ The escalation block is the one the Developer or the Reviewer returned, or the o
 1. Append the Architect's directive with `ai-team log <id> guidance`, adding `--re-review` when step 5 continues at Step 3.
 2. Record each entry of its `Finding rulings` under the latest Review Verdict. An upheld finding stays `Open`.
 3. Make each **parked** finding durable before going on, never just a line in the chat: file it with the `new-bug` skill, naming this work item and the finding (pass `task` only when the work item is a task; for a bug, name the bug in the new bug's Summary and Related section and pass no `task`), or record it with `ai-team log <id> deviation`, with the Architect's rationale. Parked findings never count toward the cap.
-4. When the Classification is `work-item`, the Architect has blocked the item. **Spawn the Planner subagent** (tier: most capable) with this prompt:
+4. When the Classification is `work-item`, the Architect has blocked the item. **Spawn the Planner subagent** (tier: top) with this prompt:
 
    > "The Architect blocked the <task | bug> in `<path>` with a `work-item` ruling: its latest `### Architect guidance` entry names the amendment. Amend the file as it requires, and anything else the item needs to continue, and note the change under `## Work Log` as `### Task amendment — YYYY-MM-DD`.
    > If the item can continue, run `ai-team <task | bug> unblock <id>` and return Next Owner: <loop name>. Otherwise leave it blocked and return `Result: ESCALATE`, Next Owner: Product Owner, with the escalation block.

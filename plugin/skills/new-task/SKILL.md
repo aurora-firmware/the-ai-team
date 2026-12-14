@@ -25,7 +25,7 @@ Argument: `$ARGUMENTS`
 - `files-to-touch` — each file and the change it needs
 - `verification` — the content for the method chosen (see Verification Methods)
 - `assigned-role` — optional; defaults to `unassigned`
-- `tier` — optional; the model tier the Developer runs on: `cheap`, `standard` or `most capable` (Task Quality Rules, Sized). Defaults to `standard`
+- `tier` — optional; the model tier the Developer runs on: `cheap`, `standard` or `top` (Task Quality Rules, Sized). Defaults to `standard`
 - `spec` — optional; the ID of the spec or change-request whose requirements the task implements
 - `plan` — optional; the ID of the spec or change-request whose breakdown introduces the task, which can differ from `spec` when the task implements an amendment to another spec
 - `status` — `planned` for a task created during spec breakdown (the caller passes its `plan`): the task stays out of the loops until its plan passes Gate 2. `pending` for every other task, which is exempt from Gate 2: a task created outside a breakdown, or a follow-up task routed by spec-truth reconciliation
@@ -106,7 +106,7 @@ What a check needs the product to expose (a clock the test moves, a start value 
 Every task file this skill produces is:
 
 - **Atomic** — one clear outcome. "Implement X and migrate Y" is two tasks.
-- **Sized** — one Developer session on the task's `tier` can build it, and one Reviewer pass can review its diff. Whoever creates the task decides the size and the tier together; no count of files, criteria or lines limits it. The usual task is one vertical slice, and a small spec can be one task. Split a draft when its parts can be verified on their own and one could be integrated without the other, when its diff would be too large to review in one pass, or when the product owner wants a checkpoint between the parts. The `tier` is `cheap` for mechanical, fully specified work, `standard` by default, and `most capable` for a task that is large or needs design judgement within what the architecture decided.
+- **Sized** — one Developer session on the task's `tier` can build it, and one Reviewer pass can review its diff. Whoever creates the task decides the size and the tier together; no count of files, criteria or lines limits it. The usual task is one vertical slice, and a small spec can be one task. Split a draft when its parts can be verified on their own and one could be integrated without the other, when its diff would be too large to review in one pass, or when the product owner wants a checkpoint between the parts. The `tier` is `cheap` for mechanical, fully specified work, `standard` by default, and `top` for a task that is large or needs design judgement within what the architecture decided.
 - **Verifiable** — its Verification section proves every criterion by its method: a test command, an `Inspection:` list, or a `Demonstration:` with steps and the expected observation.
 - **Self-contained** — the Description gives an agent enough context to start without questions, naming every prior decision, file and convention it depends on.
 - **Source-traceable** — Source Requirements cites the source spec ID, REQ identifiers and AC scenarios implemented or verified; for a change-request, its sections, never invented identifiers. Approved behavior is preserved in the derived criteria.
