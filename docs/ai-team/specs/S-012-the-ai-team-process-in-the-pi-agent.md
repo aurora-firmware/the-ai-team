@@ -1,7 +1,7 @@
 ---
 id: S-012
 title: The ai-team process in the pi agent
-version: '0.2'
+version: '0.3'
 status: approved  # draft | review | approved | superseded | withdrawn
 created: '2026-12-17'
 author: planner
@@ -296,7 +296,10 @@ owner wrote during a failed `branch_compact` SHALL be back in pi's editor.
 - **Then:** no role starts, the main conversation is open again, the product owner is
   told, and what they wrote is in pi's editor
 
-**Verification:** Test (integration), in pi's terminal interface.
+**Verification:** Test (integration), two tests that cover it together: in pi's terminal
+interface, a failed compaction starts no role, is reported, and puts what the product
+owner wrote back in the editor; with the stand-in model in RPC mode, an interrupted
+compaction, which ends the same way, leaves the main conversation open.
 
 ### REQ-009 — Refused operations
 
@@ -304,8 +307,9 @@ In a role's conversation the extension SHALL refuse `fresh`, `branch`, `branch_c
 and `resume`; in the main conversation it SHALL refuse `return`, and `resume` of a role
 with no earlier conversation. In a conversation that pi does not save, it SHALL refuse
 every operation except `compact`. It SHALL also refuse a second operation in the same
-run, and `return` when the file of the conversation that started the role no longer
-exists. A refusal SHALL tell the agent why and leave it in the same conversation.
+run, a start or `resume` that names no role, and `return` when the file of the
+conversation that started the role no longer exists. A refusal SHALL tell the agent why
+and leave it in the same conversation.
 
 #### AC-009.1 — A role starts no role
 
@@ -324,6 +328,18 @@ exists. A refusal SHALL tell the agent why and leave it in the same conversation
 - **Then:** each is refused with its reason, and `compact` is accepted in all three
 
 **Verification:** Test (unit).
+
+#### AC-009.3 — Refusals that depend on the request
+
+- **Given:** a run that has already asked for an operation, a main conversation, and a
+  role's conversation whose starting conversation's file is gone
+- **When:** the first asks for another operation, the second asks for a start and for
+  `resume` without naming a role, and the third asks for `return`
+- **Then:** each is refused with its reason, and the third stays in the role's
+  conversation
+
+**Verification:** Test (unit) for the first two; Test (integration), with the stand-in
+model, for `return`.
 
 ### REQ-010 — A run that ends with no report
 
@@ -633,3 +649,4 @@ None.
 |------|-------------|-----|----------------|
 | 2026-12-17 | spec-truth reconciliation — FAIL | REQ-010 (a Planner is asked for its report), REQ-008 (failed compaction) and two Assumptions are stale; amend the spec, no follow-up tasks | none |
 | 2026-12-17 | REQ-010 statement: every role, the Planner included, is asked once for a missing report (was: the Developer, the Reviewer and the Architect); a Planner's run whose last answer holds a question mark waits for the product owner. AC-010.3 added. REQ-008 statement: what follows a compaction that fails or is interrupted. AC-008.3 added. REQ-009 statement: a second operation in the same run, and `return` when the file of the starting conversation is gone, are refused too. Failure and boundary paths follow (REQ-008, REQ-010). Assumptions: the full run with a real model was made (T-237), and the `AGENTS.md` row for `extension/` landed after development had started. Version bumped to 0.2. Driven by spec-truth reconciliation. No scope change | The built work is right and the spec was stale: a Planner's report written as text stalled the main conversation (B-058), a failed compaction was not specified (T-232, B-057), and two Assumptions described the time before development (T-228, T-237) | none |
+| 2026-12-17 | REQ-009 statement: a start or `resume` that names no role is refused too. AC-009.3 added: the refusals that depend on the request. AC-008.3 Verification names the two tests that prove it together. Version bumped to 0.3. Driven by spec-truth reconciliation, re-run on 0.2. No scope change | The built work is right: the extension already refuses these requests and its tests show it (T-231, T-232), but the spec left out one refusal and had no scenario for three | none |
