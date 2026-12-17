@@ -221,14 +221,13 @@ async function openBranch(ctx: ExtensionCommandContext): Promise<OpenedSession> 
 }
 
 /**
- * Puts what the product owner wrote during a compaction back in the editor, after what is there.
- * pi has already put some notes there itself when the run was stopped: they are not added twice.
+ * Puts what the product owner wrote during a compaction back in the editor, before the draft that
+ * was there. When pi stops a run it puts the notes that were still queued in the editor itself
+ * (in front of the draft), so the editor is set from the notes and the draft, never from that text.
  */
-function giveBack(main: OpenedSession, notes: readonly string[]): void {
-  const kept = main.ui.getEditorText();
-  const missing = notes.filter((note) => !kept.includes(note));
-  if (missing.length === 0) return;
-  main.ui.setEditorText([...(kept === "" ? [] : [kept]), ...missing].join("\n\n"));
+function giveBack(main: OpenedSession, notes: readonly string[], draft: string): void {
+  if (notes.length === 0) return;
+  main.ui.setEditorText([...notes, ...(draft.trim() === "" ? [] : [draft])].join("\n\n"));
 }
 
 async function startCompactedBranch(
@@ -239,8 +238,12 @@ async function startCompactedBranch(
   const session = await openBranch(ctx);
   notes.length = 0;
   const failure = await compact(session);
+  // pi hands the notes written during the compaction to the conversation one after another, and
+  // does not say when it is done: let it finish before the notes are counted.
+  await new Promise((done) => setImmediate(done));
   // pi starts a run with what the product owner wrote during the compaction. It has no role, so it
   // is stopped: what was written stays in the conversation, and the role reads it with its brief.
+  const draft = session.ui.getEditorText();
   session.abort();
   await session.waitForIdle();
   if (failure !== undefined) {
@@ -248,7 +251,7 @@ async function startCompactedBranch(
     await session.switchSession(brief.parent, {
       withSession: async (main) => {
         warnNotCompacted(main, failure, written.length > 0);
-        giveBack(main, written);
+        giveBack(main, written, draft);
       },
     });
     return;
