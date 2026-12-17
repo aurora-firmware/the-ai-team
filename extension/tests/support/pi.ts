@@ -81,7 +81,8 @@ export async function setUpPi(options: PiOptions): Promise<PiSetup> {
     baseUrl: model.url,
     api: "openai-completions",
     apiKey: "none",
-    models: models.map((id) => ({ id })),
+    // With reasoning, pi keeps the thinking level a test sets.
+    models: models.map((id) => ({ id, reasoning: true })),
   };
   await writeJson(join(personalDir, "models.json"), {
     providers: { [PROVIDER]: provider },

@@ -4,9 +4,21 @@ import { dirname, join } from "node:path";
 /** The absolute path of `plugin/`. */
 export const PLUGIN_DIR = join(import.meta.dirname, "../plugin");
 const SKILLS_DIR = join(PLUGIN_DIR, "skills");
+const AGENTS_DIR = join(PLUGIN_DIR, "agents");
 /** The skills that only work in Claude Code. */
 const NOT_OFFERED = ["board", "changes"];
 const ARGUMENTS_PLACE = "$ARGUMENTS";
+const SKILL_PREFIX = "ai-team:";
+
+export const ROLES = ["planner", "architect", "developer", "reviewer"] as const;
+export type Role = (typeof ROLES)[number];
+
+export interface RoleDefinition {
+  /** The body of the definition and the text of each skill it preloads. */
+  instructions: string;
+  /** The `model` field of the definition. */
+  model: string;
+}
 
 export interface Skill {
   name: string;
@@ -63,6 +75,23 @@ export function skillsSection(skills: Skill[]): string {
     (skill) => `- ai-team:${skill.name}: ${skill.description} (file: ${skill.file})`,
   );
   return [rule, ...lines].join("\n");
+}
+
+/** The role's definition in `plugin/agents/`, with its skills, read from the files now. */
+export function readRole(role: Role): RoleDefinition {
+  const file = join(AGENTS_DIR, `${role}.md`);
+  const { frontmatter, body } = splitFrontmatter(readFileSync(file, "utf8"));
+  const skills = readSkills();
+  const preloaded = (frontmatter.get("skills") ?? "").split(/\s+/).filter((name) => name !== "");
+  const texts = preloaded.map((name) => {
+    const skill = skills.find((candidate) => `${SKILL_PREFIX}${candidate.name}` === name);
+    if (skill === undefined) throw new Error(`${file} preloads "${name}", which is no skill of the plugin.`);
+    return skillMessage(skill, "");
+  });
+  return {
+    instructions: [body.trim(), ...texts].join("\n\n"),
+    model: frontmatter.get("model") ?? "",
+  };
 }
 
 function splitFrontmatter(text: string): { frontmatter: Map<string, string>; body: string } {

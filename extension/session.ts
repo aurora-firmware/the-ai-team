@@ -1,0 +1,138 @@
+import type {
+  ExtensionAPI,
+  ExtensionCommandContext,
+  ExtensionContext,
+} from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
+import { Value } from "typebox/value";
+import { type Role, ROLES } from "./plugin.ts";
+
+const BRIEF_TYPE = "ai-team-brief";
+const COMMAND = "ai-team-session";
+const OPERATIONS = ["fresh", "return"] as const;
+const TIERS = ["cheap", "standard", "top"] as const;
+
+type ThinkingLevel = ReturnType<ExtensionAPI["getThinkingLevel"]>;
+const THINKING_LEVELS = [
+  "off",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+] as const satisfies readonly ThinkingLevel[];
+
+export interface RoleModel {
+  provider: string;
+  id: string;
+  thinkingLevel: ThinkingLevel;
+}
+
+/** The details of the message that starts a role. They make its conversation that role's. */
+export interface Brief {
+  role: Role;
+  /** The file of the conversation that started the role. */
+  parent: string;
+  /** The model the role runs on. */
+  model: RoleModel;
+}
+
+const BriefSchema = Type.Object({
+  role: Type.Enum(ROLES),
+  parent: Type.String(),
+  model: Type.Object({
+    provider: Type.String(),
+    id: Type.String(),
+    thinkingLevel: Type.Enum(THINKING_LEVELS),
+  }),
+});
+
+/** What the agent asks for with the tool. */
+export interface SessionRequest {
+  operation: (typeof OPERATIONS)[number];
+  role?: Role;
+  tier?: (typeof TIERS)[number];
+  /** The brief or the report. */
+  text: string;
+}
+
+/** The brief of the open conversation, or nothing in the main conversation. */
+export function currentBrief(ctx: ExtensionContext): Brief | undefined {
+  const last = ctx.sessionManager
+    .getBranch()
+    .findLast((entry) => entry.type === "custom_message" && entry.customType === BRIEF_TYPE);
+  return last?.type === "custom_message" ? readBrief(last) : undefined;
+}
+
+/** The brief in a message, or nothing when the message is no brief. */
+export function readBrief(message: { customType: string; details?: unknown }): Brief | undefined {
+  const { customType, details } = message;
+  return customType === BRIEF_TYPE && Value.Check(BriefSchema, details) ? details : undefined;
+}
+
+/** The model and thinking level in use in the open conversation. */
+function currentModel(pi: ExtensionAPI, ctx: ExtensionContext): RoleModel {
+  if (ctx.model === undefined) throw new Error("No model is selected in pi.");
+  return { provider: ctx.model.provider, id: ctx.model.id, thinkingLevel: pi.getThinkingLevel() };
+}
+
+async function startFresh(ctx: ExtensionCommandContext, brief: Brief, text: string): Promise<void> {
+  const message = { customType: BRIEF_TYPE, content: text, display: true, details: brief };
+  await ctx.newSession({
+    parentSession: brief.parent,
+    withSession: (session) => session.sendMessage(message, { triggerTurn: true }),
+  });
+}
+
+async function returnReport(ctx: ExtensionCommandContext, brief: Brief, text: string): Promise<void> {
+  await ctx.switchSession(brief.parent, {
+    withSession: (session) => session.sendUserMessage(`Report of the ${brief.role}:\n\n${text}`),
+  });
+}
+
+export function registerSession(pi: ExtensionAPI): void {
+  let remembered: SessionRequest | undefined;
+
+  pi.registerTool({
+    name: "ai_team_session",
+    label: "ai-team session",
+    description:
+      "Moves the ai-team's work to another conversation, which ends the current run. " +
+      "`fresh` starts a role in a new conversation that knows only the brief. " +
+      "`return` ends a role's work and gives its report to the conversation that started it.",
+    parameters: Type.Object({
+      operation: Type.Enum(OPERATIONS),
+      role: Type.Optional(Type.Enum(ROLES, { description: "The role to start." })),
+      tier: Type.Optional(Type.Enum(TIERS, { description: "The model tier the role needs." })),
+      text: Type.String({ description: "The brief for the role, or the role's report." }),
+    }),
+    async execute(_id, request) {
+      remembered = request;
+      const text = `Accepted: \`${request.operation}\` is carried out when this run ends.`;
+      return { content: [{ type: "text", text }], details: undefined, terminate: true };
+    },
+  });
+
+  // pi changes sessions only from a command.
+  pi.on("agent_settled", () => {
+    if (remembered !== undefined) pi.sendUserMessage(`/${COMMAND}`, { expandPromptTemplates: true });
+  });
+
+  pi.registerCommand(COMMAND, {
+    description: "Used by the ai-team itself: carries out what its agent asked for",
+    handler: async (_args, ctx) => {
+      const request = remembered;
+      remembered = undefined;
+      if (request === undefined) return;
+      const { operation, role, text } = request;
+      const parent = ctx.sessionManager.getSessionFile();
+      const brief = currentBrief(ctx);
+      if (operation === "fresh" && role !== undefined && parent !== undefined) {
+        await startFresh(ctx, { role, parent, model: currentModel(pi, ctx) }, text);
+      } else if (operation === "return" && brief !== undefined) {
+        await returnReport(ctx, brief, text);
+      }
+    },
+  });
+}
