@@ -16,19 +16,20 @@ The product owner decides what gets built and what ships: they approve each spec
 They also start the development and bug-fix loops and decide escalations.
 The agents do the rest, and stop to ask only when the rules say they must.
 
-ai-team is made of four components (see [S-000](docs/ai-team/specs/S-000-system-overview.md)):
+ai-team is made of five components (see [S-000](docs/ai-team/specs/S-000-system-overview.md)):
 
 - **Team definition**: the process rules in `ai-process/`, and the agent roles and procedures (skills) that carry them out, authored under `plugin/agents/` and `plugin/skills/`.
 - **Plugin** (`plugin/`): the Claude Code plugin that delivers the agents and skills to a project as their only copy, sets a project up (`/ai-team:setup`), puts the `ai-team` command on Claude's PATH at the plugin's version, and shows the project's state.
+- **Extension** (`extension/`): the pi extension that delivers the same agents and skills, read from the plugin's copy, to a project in the pi agent, moves the conversation from role to role, runs the roles on the models you choose, puts the `ai-team` command at the extension's version in front of pi's PATH, and opens and edits files from pi.
 - **CLI** (`cli/`): the `ai-team` command that people and agents use to check a project's layout, and create, validate and move specs, tasks, bugs, ADRs and change-requests through their lifecycle, with tasks, bugs and change-requests kept in a local tracker outside the project's history.
 - **End-user documentation**: how to install, set up, customise and use ai-team (`cli/docs/`, `guides/`).
 
-A project installs the plugin and runs `/ai-team:setup`, which records the four required settings in `.ai-team.toml`, writes the project skeleton and optionally offers starter root guidance in that project's repository.
-The agents and skills stay in the plugin: the project holds no copy of them.
+A project installs the plugin in Claude Code, or the extension in pi, and runs `/ai-team:setup`, which records the four required settings in `.ai-team.toml`, writes the project skeleton and optionally offers starter root guidance in that project's repository.
+The agents and skills stay in the plugin, which the extension also reads: the project holds no copy of them.
 This repository's own `.claude/` folder is git-ignored local configuration, used only when running agents here; the plugin does not read or ship it.
 
 <p align="center">
-  <img src="docs/images/readme/04_init_stamp.svg" alt="This repository's four components (team definition, plugin, CLI, end-user docs) feed the /ai-team:setup command, which writes the ai-team artifact folders, .ai-team.toml, an optional AGENTS.md, .gitignore and the local tracker into any project; the plugin keeps the agents and skills" width="100%">
+  <img src="docs/images/readme/04_init_stamp.svg" alt="This repository's five components (team definition, plugin, extension, CLI, end-user docs) feed the /ai-team:setup command, which writes the ai-team artifact folders, .ai-team.toml, an optional AGENTS.md, .gitignore and the local tracker into any project; the plugin keeps the agents and skills, and the extension reads them" width="100%">
 </p>
 
 Developer documentation for working on ai-team itself is in [`docs/development/`](docs/development/AGENTS.md).
@@ -125,13 +126,16 @@ Every skill except `role-report`, `coding-standards` and `review-cycle`, which o
 
 ## Agent Platform Compatibility
 
-The framework delivers agent and skill definitions for Claude Code only. They are authored once as Markdown under `plugin/` (`agents/*.md` and `skills/<name>/SKILL.md`) and reach a project only through the plugin, as `ai-team:<name>`; nothing copies them into the project.
+The framework supports two agent tools: Claude Code and [pi](https://pi.dev).
+The agent and skill definitions are authored once as Markdown under `plugin/` (`agents/*.md` and `skills/<name>/SKILL.md`).
+Claude Code loads them through the plugin, and pi through the extension, both as `ai-team:<name>`; nothing copies them into the project.
+The work board and its notices are Claude Code only.
 
-The `.claude/` folder at this repository's root is local, git-ignored agent configuration (see [What This Is](#what-this-is)); neither the CLI nor the plugin reads from it.
+The `.claude/` folder at this repository's root is local, git-ignored agent configuration (see [What This Is](#what-this-is)); neither the CLI, the plugin nor the extension reads from it.
 
 ## Using This Framework in Your Project
 
-Adopting the framework means installing the plugin, running `/ai-team:setup` to set up your project, then adding project-local guidance for your stack and commands.
+Adopting the framework means installing the plugin or the extension, running `/ai-team:setup` to set up your project, then adding project-local guidance for your stack and commands.
 The full walkthrough is in [`guides/setup_guide.md`](guides/setup_guide.md).
 For a narrated usage guide see [`cli/docs/usage.md`](cli/docs/usage.md); for an exhaustive command and flag reference see [`cli/docs/commands.md`](cli/docs/commands.md).
 
@@ -141,9 +145,9 @@ For a narrated usage guide see [`cli/docs/usage.md`](cli/docs/usage.md); for an 
 |---|---|
 | Linux | Supported: the framework is developed and tested on Linux |
 | macOS | Best effort: expected to work, but not tested |
-| Windows | Not supported yet: the plugin's hook and its `ai-team` command are bash scripts. Claude Code running inside WSL is a Linux environment |
+| Windows | Not supported yet: the plugin's hook and its `ai-team` command are bash scripts, and the extension runs that command. An agent tool running inside WSL is a Linux environment |
 
-### Install the Plugin
+### Install the Plugin or the Extension
 
 The Claude Code plugin, which needs [uv](https://docs.astral.sh/uv/), run in Claude Code:
 
@@ -151,7 +155,17 @@ The Claude Code plugin, which needs [uv](https://docs.astral.sh/uv/), run in Cla
 /plugin install ai-team --marketplace aurora-firmware/the-ai-team
 ```
 
-The plugin puts `ai-team` on Claude's PATH and runs the matching CLI release through `uvx`. In an ai-team project it also shows the progress, what needs you and the role at work above the prompt and in a pane (`/ai-team:board`), with toasts on changes and `/ai-team:changes`. It is also how the agents and skills reach the project: the project holds no copy of them. Ask Claude to run the `ai-team` commands below. See [`guides/setup_guide.md`](guides/setup_guide.md#step-1-install-the-ai-team-cli) for details.
+The plugin puts `ai-team` on Claude's PATH and runs the matching CLI release through `uvx`. In an ai-team project it also shows the progress, what needs you and the role at work above the prompt and in a pane (`/ai-team:board`), with toasts on changes and `/ai-team:changes`. It is also how the agents and skills reach the project: the project holds no copy of them. Ask the agent to run the `ai-team` commands below: in either tool the command is the agent's, not on your own PATH. See [`guides/setup_guide.md`](guides/setup_guide.md#step-1-install-the-ai-team-cli) for details.
+
+The pi extension, which needs [uv](https://docs.astral.sh/uv/) and pi 1.10.0 or newer, run in a terminal:
+
+```bash
+pi install git:github.com/aurora-firmware/the-ai-team
+```
+
+Add `@<release tag>` to install a release.
+It offers the skills as `/ai-team:<name>` commands, runs the roles on your own models (`/ai-models`), and adds `/open` and `/edit`.
+See [`cli/docs/usage.md`](cli/docs/usage.md#with-the-pi-extension) for how to use and update it.
 
 For a standalone install, which requires Python 3.14 or later, download and install the wheel from the project's GitHub Releases page:
 
@@ -169,14 +183,14 @@ pipx install --force dist/*.whl
 
 ### Set Up a Project
 
-From the target repository root, in Claude Code:
+From the target repository root, in Claude Code or pi:
 
 ```text
 /ai-team:setup
 ```
 
 The setup skill asks for each required setting `.ai-team.toml` lacks (the specs and ADRs folder, the tracker folder, the integration branch and the release branch), writes only what is missing of the project skeleton in the specs and ADRs folder it was given, and offers a starter root `AGENTS.md`.
-Run it again after a plugin update to refresh the ai-team docs.
+Run it again after a plugin or extension update to refresh the ai-team docs.
 The `ai-process/` specification documents are not delivered; they live in this meta-repository only and serve as the authoritative spec for the rules the agents and skills implement.
 
 ### Daily CLI Commands
@@ -254,6 +268,8 @@ See `guides/setup_guide.md` for the complete file list, AGENTS.md starter templa
 ├── guides/              Adopter setup and customization guides, and the authoring contracts
 ├── plugin/              The Claude Code plugin: the agents and skills (plugin/agents/,
 │                        plugin/skills/), the setup skill's assets, hooks and bin/ai-team
+├── extension/           The pi extension, which reads the agents and skills from plugin/
+├── package.json         The package manifest pi reads, with the extension's scripts
 └── cli/                 `ai-team` CLI package
 ```
 
