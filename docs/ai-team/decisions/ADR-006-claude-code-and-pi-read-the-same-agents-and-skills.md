@@ -1,7 +1,7 @@
 ---
 id: ADR-006
 title: Claude Code and pi read the same agents and skills
-status: proposed
+status: accepted
 created: '2026-12-17'
 supersedes: ADR-005
 ---

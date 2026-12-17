@@ -67,7 +67,7 @@ these answers record the setup that already exists.
   builds the wheel and sdist with `uv build` (a `-label` suffix becomes a PEP 440
   local version) and publishes a GitHub Release with the wheel, the sdist and
   `cli/docs/commands.md`, with generated release notes.
-- **Plugin tests and checks (S-011; ADR-005).** S-010's two checks are the whole
+- **Plugin tests and checks (S-011; ADR-006).** S-010's two checks are the whole
   pipeline. The `lint` job's plugin step parses the plugin's JSON files
   (`.claude-plugin/marketplace.json`, `plugin.json`, `hooks.json`), runs `bash -n` on
   `plugin/bin/ai-team` and `plugin/hooks/session-start.sh`, and tests that both are
@@ -82,10 +82,9 @@ these answers record the setup that already exists.
   tag. `cli/scripts/gen_docs.sh` regenerates `cli/docs/commands.md` from the CLI's
   commands and help text.
 
-## The pi extension (S-012, not approved yet; ADR-006 proposed)
+## The pi extension (S-012; ADR-006)
 
-These answers bind when S-012 is approved. The design is in
-[`architecture.md`](architecture.md#the-pi-extension-s-012-not-approved-yet).
+The design is in [`architecture.md`](architecture.md#the-pi-extension-s-012).
 
 - **Language and runtime.** TypeScript, which pi loads without a build. Development and
   CI use Node 24, added to `mise.toml`; pi 1.10.0 itself needs 22.19 or newer. The code

@@ -1,7 +1,7 @@
 ---
 id: ADR-005
 title: The Claude Code plugin is the only source and route of the agents and skills
-status: accepted
+status: superseded
 created: '2026-12-04'
 supersedes: ADR-003
 ---

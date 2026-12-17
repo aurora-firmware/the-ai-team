@@ -10,7 +10,8 @@ in [`docs/ai-team/`](../ai-team/).
 | Component | Lives in | Role |
 |---|---|---|
 | Team definition | `ai-process/`, `plugin/agents/`, `plugin/skills/` | The process rules, and the agent roles and procedures that carry them out |
-| Plugin | `plugin/` (`.claude-plugin/plugin.json`, `bin/ai-team`, `hooks/`, the `board`, `changes` and `setup` skills and the setup skill's `assets/`) | Delivers the Team definition to Claude Code as its only copy, sets a project up, puts the CLI on Claude's `PATH` at the plugin's version, and shows the state of the project (ADR-005) |
+| Plugin | `plugin/` (`.claude-plugin/plugin.json`, `bin/ai-team`, `hooks/`, the `board`, `changes` and `setup` skills and the setup skill's `assets/`) | Holds the only copy of the agents and skills and delivers it to Claude Code, sets a project up, puts the CLI on Claude's `PATH` at the plugin's version, and shows the state of the project (ADR-006) |
+| Extension | `extension/` and the root `package.json` | Delivers the same agents and skills to pi, read from `plugin/`; moves the conversation from role to role, gives each role its model and the CLI at the plugin's version, and opens and edits files (ADR-006, S-012) |
 | CLI | `cli/src/ai_team/` (`cli.py`, `commands/`, `core/`, `templates/`) | The `ai-team` command: `check-layout`, artifact creation from the templates, listing, validation, lifecycle moves, the local tracker and reports. It sets nothing up and assumes no project setting |
 | End-user documentation | `cli/docs/usage.md`, `cli/docs/commands.md` (generated), `guides/setup_guide.md`, `guides/customization_guide.md` | How to install, set up, customise and use ai-team |
 
@@ -26,13 +27,17 @@ ai-process/ ──(rules)──> plugin/agents, plugin/skills ──┐
                               │ setup skill writes           ▼
                               └──────────────> .ai-team.toml, <project dir>/, .gitignore, AGENTS.md
 
+plugin/agents, plugin/skills, plugin/bin ──(read at run time)──> extension/ ──> pi session
+        pi install git:<repository> ──> the repository as a pi package ──┘  (/ai-team:<name>,
+                                                                             ai-team command)
+
 cli/src/ai_team/templates/ ──> ai-team CLI (release wheel of the plugin's version,
                                 run through uvx) ── gen_docs.sh ──> cli/docs/commands.md
 ```
 
 - **Single source.** The agents and skills are authored once, under `plugin/agents/`
-  and `plugin/skills/`, and the plugin is the only route by which they reach a
-  project (ADR-005). Nothing exports, copies, links or generates them. The project
+  and `plugin/skills/`, and reach a project through the plugin in Claude Code and the
+  extension in pi, which read the same files (ADR-006). Nothing exports, copies, links or generates them. The project
   skeleton and the root guidance template are assets of the `setup` skill.
 - **Work item bookkeeping decides on frontmatter.** The commands the loops call (`next`, `start`, `log`, `stage`, `review-package`, `plan activate`) read decisions only from frontmatter fields the CLI writes itself, write each file whole and atomically, and skip a file they cannot parse, reporting it as `invalid`. A work item's body is prose the CLI appends to and never decides on, so a badly written item costs that item and never a loop run.
 - **Read at runtime.** The `new` commands read the artifact templates
@@ -51,13 +56,13 @@ cli/src/ai_team/templates/ ──> ai-team CLI (release wheel of the plugin's ve
   they are created or introduced: the bootstrap in the `spec-breakdown` skill, the
   `feature-architecture` skill (which creates missing architecture documents), the
   root `AGENTS.md` template and the project folder's `AGENTS.md`.
-- **One agent tool.** Claude Code is the only agent tool, and root `AGENTS.md` the only
-  guidance file (ADR-005, which superseded ADR-003).
+- **Two agent tools.** Claude Code and pi are the supported agent tools, and root
+  `AGENTS.md` the only guidance file (ADR-006, which superseded ADR-005).
 - **No project setting is assumed.** The folder of specs and ADRs, the tracker folder
   and the integration and release branches have no default in the CLI. A command that
   needs one fails without it, naming the key and `/ai-team:setup`; the setup skill
   asks the product owner for it and records it in `.ai-team.toml`.
-- **One version.** A plugin release ships the agents, skills and CLI of one version,
+- **One version.** A release ships the plugin, the extension, the agents, the skills and the CLI of one version,
   so no version is compared at run time and `.ai-team.toml` records none.
 - **CLI layering.** `cli.py` wires the Typer app; `commands/` holds one module per
   command group; `core/` holds the shared logic; the module map is in
@@ -224,7 +229,7 @@ Every rule that treats S-000 differently from other specs is keyed on the ID
 How S-011 and its S-003, S-006 and S-000 amendments are built, with the decisions
 that shaped it.
 
-**Where things live (ADR-005).**
+**Where things live (ADR-006).**
 
 | Part | Path | Component |
 |---|---|---|
@@ -447,12 +452,9 @@ an agent as the main thread and does not preload `skills:`.
 - Deferred: `claude plugin validate` in CI. The CI container has no Claude Code, and
   no criterion needs it; the maintainer runs it before a release.
 
-### The pi extension (S-012, not approved yet)
+### The pi extension (S-012)
 
-How S-012 is built. It binds when S-012 is approved and ADR-006 accepted. Until then
-ADR-005 stands, and the Components table, the diagram and the "Single source", "One
-agent tool" and "One version" points above describe Claude Code only; they change when
-ADR-006 is accepted. Tried on pi 1.10.0 with a stand-in model on 2026-12-17: the six
+How S-012 is built. Tried on pi 1.10.0 with a stand-in model on 2026-12-17: the six
 operations, the brief that marks the role, the model switch, the system-prompt sections,
 the refusal, the `PATH` order, and both ways to drive pi in a test. The earlier trial
 S-012 cites showed rendered Markdown on pi 1.10.0, and the browser and both ways of
