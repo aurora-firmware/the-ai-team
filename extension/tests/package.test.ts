@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { startModel } from "./support/model.ts";
 import { setUpPi, startPi } from "./support/pi.ts";
 
-test("pi loads the package and shows the main conversation in its status (AC-004.2)", async () => {
+test("pi loads the package and shows the main conversation in its status", async () => {
   const pi = await startPi({ model: await startModel() });
 
   const statuses = pi.events.filter(
