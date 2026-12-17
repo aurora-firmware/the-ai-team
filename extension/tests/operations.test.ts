@@ -279,6 +279,7 @@ async function sendDuringCompaction(
   operation: Answer,
   notes: string[],
   summary: Answer = { text: "SUMMARY" },
+  draft = "",
 ): Promise<PiScreen> {
   const screen = await startPiScreen({ model, settings: SETTINGS });
   model.answer({ text: "The word is walrus." }, { text: "So it is." }, operation, summary, { text: "How deep is it?" });
@@ -292,6 +293,10 @@ async function sendDuringCompaction(
   await model.waitForRequest(() => true, 3);
   for (const note of notes) await screen.enter(note);
   await screen.waitForText("Queued message for after compaction");
+  if (draft !== "") {
+    screen.tmux("send-keys", "-t", screen.pane, "-l", draft);
+    await screen.waitForText(draft);
+  }
   finishSummary();
   return screen;
 }
@@ -333,20 +338,33 @@ test("`branch_compact` starts the role when the product owner wrote meanwhile (R
   });
 });
 
+/** The lines of pi's editor: the text between the last two rules of the screen. */
+function editorLines(screen: PiScreen): string[] {
+  const lines = screen.visible().split("\n");
+  const rules = lines.flatMap((line, index) => (line.startsWith("──") ? [index] : []));
+  return lines
+    .slice(rules.at(-2)! + 1, rules.at(-1))
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+}
+
 test("a `branch_compact` that fails gives back what the product owner wrote meanwhile (REQ-008)", async () => {
   const model = await startModel();
-  const notes = ["Mind the reeds.", "Mind the frogs."];
+  // A note that is part of the draft, and a note written twice, must not be taken for one another.
+  const notes = ["no", "Mind the frogs.", "no"];
+  const draft = "I know the pond";
   // pi takes a summary that calls a tool for a failure, and does not try again.
   const screen = await sendDuringCompaction(
     model,
     ask("branch_compact", "Plan the pond.", "planner"),
     notes,
     { tool: "bash", arguments: { command: "true" } },
+    draft,
   );
 
   await screen.waitForText("did not finish");
 
-  await screen.waitUntil(() => notes.every((note) => screen.visible().includes(note)));
-  for (const note of notes) assert.equal(screen.visible().split(note).length, 2, note);
+  await screen.waitUntil(() => editorLines(screen).includes("Mind the frogs."));
+  assert.deepEqual(editorLines(screen), [...notes, draft]);
   assert.equal(model.requests.length, 4);
 });
