@@ -13,6 +13,10 @@ const COMMAND = "ai-team-session";
 const OPERATIONS = ["fresh", "branch", "branch_compact", "resume", "return", "compact"] as const;
 const TIERS = ["cheap", "standard", "top"] as const;
 
+type WithSession = NonNullable<NonNullable<Parameters<ExtensionCommandContext["fork"]>[1]>["withSession"]>;
+/** A conversation this extension has opened. Only its own context may be used from then on. */
+type OpenedSession = Parameters<WithSession>[0];
+
 type ThinkingLevel = ReturnType<ExtensionAPI["getThinkingLevel"]>;
 const THINKING_LEVELS = [
   "off",
@@ -130,11 +134,25 @@ export async function applyModel(pi: ExtensionAPI, ctx: ExtensionContext, wanted
   pi.setThinkingLevel(wanted.thinkingLevel);
 }
 
-async function startFresh(ctx: ExtensionCommandContext, brief: Brief, text: string): Promise<void> {
+/** Starts the role's run in the open conversation. */
+async function sendBrief(session: OpenedSession, brief: Brief, text: string): Promise<void> {
   const message = { customType: BRIEF_TYPE, content: text, display: true, details: brief };
+  await session.sendMessage(message, { triggerTurn: true });
+}
+
+async function startFresh(ctx: ExtensionCommandContext, brief: Brief, text: string): Promise<void> {
   await ctx.newSession({
     parentSession: brief.parent,
-    withSession: (session) => session.sendMessage(message, { triggerTurn: true }),
+    withSession: (session) => sendBrief(session, brief, text),
+  });
+}
+
+async function startBranch(ctx: ExtensionCommandContext, brief: Brief, text: string): Promise<void> {
+  const last = ctx.sessionManager.getLeafId();
+  if (last === null) throw new Error("This conversation is empty, so there is nothing to branch from.");
+  await ctx.fork(last, {
+    position: "at",
+    withSession: (session) => sendBrief(session, brief, text),
   });
 }
 
@@ -189,10 +207,12 @@ export function registerSession(pi: ExtensionAPI): void {
       const { operation, role, text } = request;
       const parent = ctx.sessionManager.getSessionFile();
       const brief = currentBrief(ctx);
-      if (operation === "fresh" && role !== undefined && parent !== undefined) {
-        await startFresh(ctx, { role, parent, model: currentModel(pi, ctx) }, text);
-      } else if (operation === "return" && brief !== undefined) {
+      if (operation === "return" && brief !== undefined) {
         await returnReport(ctx, brief, text);
+      } else if (role !== undefined && parent !== undefined) {
+        const started = { role, parent, model: currentModel(pi, ctx) };
+        if (operation === "fresh") await startFresh(ctx, started, text);
+        if (operation === "branch") await startBranch(ctx, started, text);
       }
     },
   });

@@ -72,6 +72,12 @@ export async function startModel(): Promise<StandInModel> {
   };
 }
 
+/** What was said in the conversation: every message but the system's. */
+export function conversation(request: ModelRequest | undefined): ModelRequest["messages"] {
+  if (request === undefined) throw new Error("The model did not receive this request.");
+  return request.messages.filter((message) => message.role !== "system");
+}
+
 /** What a test has recorded so far, and the wait for what is still to come. */
 export class Recording<T> {
   readonly items: T[] = [];

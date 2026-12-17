@@ -194,6 +194,24 @@ export async function startPi(options: PiOptions): Promise<PiSession> {
   };
 }
 
+/** Sends a prompt and waits until it and the runs that follow from it, `count` in all, have ended. */
+export async function runs(pi: PiSession, count: number, message: string): Promise<void> {
+  let from = pi.events.length;
+  await pi.prompt(message);
+  for (let ended = 0; ended < count; ended++) {
+    from = pi.events.indexOf(await pi.waitForRunEnd(from), from) + 1;
+  }
+}
+
+/** The file of the conversation that is open. */
+export async function sessionFile(pi: PiSession): Promise<string> {
+  const state = await pi.send({ type: "get_state" });
+  if (!isRecord(state) || typeof state.sessionFile !== "string") {
+    throw new Error(`pi has no session file: ${JSON.stringify(state)}`);
+  }
+  return state.sessionFile;
+}
+
 /**
  * Creates a folder outside this repository, because pi and the CLI also look in the
  * parent folders.
