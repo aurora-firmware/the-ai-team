@@ -66,18 +66,35 @@ export async function startPiScreen(options: PiOptions, { isOutsideTmux = false 
   };
   const waitForText = (text: string) => waitUntil(() => read().includes(text));
 
+  // The pid is asked for while pi is up: once the server has ended, nobody can say.
+  let panePid: number | undefined;
+  const readPanePid = () => (panePid ??= Number(tmux("display-message", "-p", "-t", paneId(), "#{pane_pid}")));
+  const killGroup = () => {
+    // pi leads the pane's process group, which holds an editor it started too.
+    if (panePid === undefined) return;
+    try {
+      process.kill(-panePid, "SIGKILL");
+    } catch {
+      // Nothing of the group is left.
+    }
+  };
   atTestEnd(async () => {
-    if (client.exitCode !== null || client.signalCode !== null) return;
-    const exit = once(client, "exit");
-    const guard = setTimeout(() => tmux("kill-server"), STOP_LIMIT_MS);
-    // tmux ends with its only program, so pi has stopped before its folders are removed.
-    process.kill(Number(tmux("display-message", "-p", "-t", paneId(), "#{pane_pid}")), "SIGTERM");
-    await exit;
-    clearTimeout(guard);
+    if (client.exitCode === null && client.signalCode === null) {
+      const exit = once(client, "exit");
+      // While an editor holds pi's terminal, pi waits for it and does not handle SIGTERM.
+      const guard = setTimeout(() => (panePid === undefined ? client.kill("SIGKILL") : killGroup()), STOP_LIMIT_MS);
+      // tmux ends with its only program, so pi has stopped before its folders are removed.
+      if (panePid === undefined) client.kill("SIGTERM");
+      else process.kill(panePid, "SIGTERM");
+      await exit;
+      clearTimeout(guard);
+    }
+    killGroup();
   });
 
   // The footer names the model once pi takes input.
   await waitForText(options.models?.[0] ?? "main");
+  readPanePid();
   return {
     project,
     read,

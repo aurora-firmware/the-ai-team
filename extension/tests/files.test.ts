@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
@@ -61,13 +62,13 @@ const EDITOR_REPORT = `tty
 tmux display-message -p '#{window_id}'
 printf '%s\\n' "$1"`;
 
-test("a Markdown file is shown, whatever the case of its extension (AC-018.1)", () => {
+test("a Markdown file is told by its extension, in any case (REQ-018)", () => {
   for (const file of ["/work/spec.md", "/work/SPEC.MD", "/work/my notes.markdown"]) {
     assert.deepEqual(decideOpen(file, true), { kind: "markdown" }, file);
   }
 });
 
-test("an HTML file is handed to the opener (AC-019.1)", () => {
+test("an HTML file is told by its extension, in any case (REQ-019)", () => {
   for (const file of ["/work/page.html", "/work/PAGE.HTM"]) {
     assert.deepEqual(decideOpen(file, true), { kind: "html" }, file);
   }
@@ -91,7 +92,7 @@ test("a file that is neither Markdown nor HTML is refused with the reason (AC-01
   }
 });
 
-test("the editor is VISUAL, else EDITOR, else nano (AC-020.1)", () => {
+test("the editor is VISUAL, else EDITOR, else nano (Configuration Requirements, Editor)", () => {
   assert.equal(editorCommand({ VISUAL: "vis", EDITOR: "ed" }), "vis");
   assert.equal(editorCommand({ EDITOR: "ed" }), "ed");
   assert.equal(editorCommand({ VISUAL: "", EDITOR: "" }), "nano");
@@ -227,10 +228,11 @@ test("a role edited with /edit is what the Reviewer gets (AC-020.2)", async () =
   const model = await startModel();
   const packageDir = await mkdtemp(join(tmpdir(), "ai-team-package-"));
   atTestEnd(() => rm(packageDir, { recursive: true, force: true }));
+  const ownTests = join(REPOSITORY, "extension/tests");
   for (const name of ["package.json", "extension", "plugin"]) {
     await cp(join(REPOSITORY, name), join(packageDir, name), {
       recursive: true,
-      filter: (source) => !source.includes("/tests"),
+      filter: (source) => source !== ownTests,
     });
   }
   const editor = await standIn("editor", `printf '\\n${marker}\\n' >> "$1"`, { waits: false });
@@ -248,3 +250,32 @@ test("a role edited with /edit is what the Reviewer gets (AC-020.2)", async () =
   const system = reviewer.messages.filter((message) => message.role === "system").map((message) => message.text);
   assert.ok(system.join("\n").includes(marker));
 });
+
+test("pi and the editor that holds its terminal are gone when a test ends", async (t) => {
+  let running: { pi: number; editor: number; folders: string[] } | undefined;
+  await t.test("a test that ends while the editor runs", async () => {
+    const model = await startModel();
+    const editor = await standIn("editor", `printf '%s\\n' "$$"`);
+    const screen = await startPiScreen({ model, env: { EDITOR: editor.file } }, { isOutsideTmux: true });
+    await writeFile(join(screen.project, "notes.txt"), "The pond.\n");
+    const pi = Number(screen.tmux("display-message", "-p", "-t", screen.pane, "#{pane_pid}"));
+
+    await screen.enter("/edit notes.txt");
+    const editorPid = Number((await editor.started()).trim());
+    running = { pi, editor: editorPid, folders: [screen.project] };
+    assert.ok([pi, editorPid].every(isRunning));
+  });
+
+  assert.ok(running);
+  assert.deepEqual([running.pi, running.editor].filter(isRunning), []);
+  assert.deepEqual(running.folders.filter((folder) => existsSync(folder)), []);
+});
+
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
