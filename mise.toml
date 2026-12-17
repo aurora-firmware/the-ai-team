@@ -1,3 +1,4 @@
 [tools]
 python = "3.14"
 uv = "latest"
+node = "24"
