@@ -8,7 +8,8 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
-import { type Role, ROLES } from "./plugin.ts";
+import { chooseModel, type RoleModel, RoleModelSchema, readTiers, TIERS, type Tier } from "./models.ts";
+import { type Role, ROLES, readRole } from "./plugin.ts";
 
 const BRIEF_TYPE = "ai-team-brief";
 /** How pi 1.10.0 says that a conversation is too short to compact, or was compacted just before. */
@@ -17,28 +18,10 @@ const REPORT_REQUEST =
   "Your run ended without a report. Return it now with the tool `ai_team_session`, operation `return`.";
 const COMMAND = "ai-team-session";
 const OPERATIONS = ["fresh", "branch", "branch_compact", "resume", "return", "compact"] as const;
-const TIERS = ["cheap", "standard", "top"] as const;
 
 type WithSession = NonNullable<NonNullable<Parameters<ExtensionCommandContext["fork"]>[1]>["withSession"]>;
 /** A conversation this extension has opened. Only its own context may be used from then on. */
 type OpenedSession = Parameters<WithSession>[0];
-
-type ThinkingLevel = ReturnType<ExtensionAPI["getThinkingLevel"]>;
-const THINKING_LEVELS = [
-  "off",
-  "minimal",
-  "low",
-  "medium",
-  "high",
-  "xhigh",
-  "max",
-] as const satisfies readonly ThinkingLevel[];
-
-export interface RoleModel {
-  provider: string;
-  id: string;
-  thinkingLevel: ThinkingLevel;
-}
 
 /** The details of the message that starts a role. They make its conversation that role's. */
 export interface Brief {
@@ -52,11 +35,7 @@ export interface Brief {
 const BriefSchema = Type.Object({
   role: Type.Enum(ROLES),
   parent: Type.String(),
-  model: Type.Object({
-    provider: Type.String(),
-    id: Type.String(),
-    thinkingLevel: Type.Enum(THINKING_LEVELS),
-  }),
+  model: RoleModelSchema,
 });
 
 /** What the agent asks for with the tool. */
@@ -170,6 +149,25 @@ function currentModel(ctx: ExtensionContext): RoleModel {
   const { model, thinkingLevel } = ctx;
   if (model === undefined || thinkingLevel === undefined) throw new Error("No model is selected in pi.");
   return { provider: model.provider, id: model.id, thinkingLevel };
+}
+
+/** The model the role runs on. The product owner is told when the model of its tier is gone. */
+function decideModel(ctx: ExtensionContext, role: Role, tier: Tier | undefined): RoleModel {
+  const { model, unavailable } = chooseModel({
+    tier,
+    definitionModel: readRole(role).model,
+    tiers: readTiers(),
+    available: ctx.modelRegistry.getAvailable(),
+    main: currentModel(ctx),
+  });
+  if (unavailable !== undefined) {
+    const { tier: lost, model: gone } = unavailable;
+    ctx.ui.notify(
+      `The model of ${lost}, ${gone.provider}/${gone.id}, is not available in pi: the ${role} runs on the main conversation's model.`,
+      "warning",
+    );
+  }
+  return model;
 }
 
 /** Puts the open conversation on the model: a new one starts on pi's defaults. */
@@ -334,7 +332,7 @@ export function registerSession(pi: ExtensionAPI): void {
       } else if (operation === "return" && brief !== undefined) {
         await returnReport(ctx, brief, text);
       } else if (role !== undefined && parent !== undefined) {
-        const started = { role, parent, model: currentModel(ctx) };
+        const started = { role, parent, model: decideModel(ctx, role, request.tier) };
         if (operation === "fresh") await startFresh(ctx, started, text);
         if (operation === "branch") await sendBrief(await openBranch(ctx), started, text);
         if (operation === "branch_compact") await startCompactedBranch(ctx, started, text);
