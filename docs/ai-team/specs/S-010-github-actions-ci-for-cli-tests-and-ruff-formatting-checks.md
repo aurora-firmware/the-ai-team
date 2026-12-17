@@ -1,6 +1,6 @@
 ---
 title: GitHub Actions CI for CLI tests and Ruff formatting checks
-version: '0.2'
+version: '0.3'
 status: approved  # draft | review | approved | superseded
 created: '2026-05-14'
 author: planner
@@ -12,9 +12,10 @@ id: S-010
 ## Purpose
 
 This spec covers the S-000 **CI pipelines** component. The `ai-team` CLI under `cli/`
-has a test suite, a generated command reference and a Ruff configuration, but none of
-them is checked unless someone remembers to run them locally, and releases would
-otherwise be built by hand. Every pull request and every push to `main` gets
+has a test suite, a generated command reference and a Ruff configuration, and the pi
+extension under `extension/` has a type check and a test suite, but none of them is
+checked unless someone remembers to run them locally, and releases would otherwise be
+built by hand. Every pull request and every push to `main` gets
 independent `lint` and `test` checks, and a version tag that passes both produces a
 GitHub Release carrying the built packages and the command reference.
 
@@ -22,7 +23,7 @@ GitHub Release carrying the built packages and the command reference.
 
 | Actor | Goal | Priority | Outcome | Requirements |
 |---|---|---|---|---|
-| Contributor (human or agent) opening a pull request | Learn whether the change keeps the CLI formatted, lint-clean, documented and passing its tests | P1 | The pull request shows a pass or fail result for `lint` and for `test` | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006 |
+| Contributor (human or agent) opening a pull request | Learn whether the change keeps the CLI formatted, lint-clean and documented, the pi extension and the plugin files valid, and both test suites passing | P1 | The pull request shows a pass or fail result for `lint` and for `test` | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-010 |
 | Product owner merging into `main` | Merge only changes whose checks pass, without running them locally | P1 | The checks on the pull request and on `main` commits are visible before and after the merge | REQ-001, REQ-005 |
 | Product owner cutting a release | Publish a version without building it by hand | P2 | Pushing a version tag publishes a GitHub Release once the checks pass | REQ-007, REQ-008 |
 | Project owner installing ai-team | Download a released version | P2 | The release holds the wheel, the source distribution and the command reference for that tag | REQ-008 |
@@ -77,6 +78,8 @@ version `0.0.0`.
 **Consumed.**
 - The Ruff configuration in `cli/pyproject.toml` (see Configuration Requirements).
 - The CLI test suite under `cli/tests/`, run with `uv run pytest` from `cli/`.
+- The root `package.json` and `package-lock.json`: `npm ci`, `npm run check` and
+  `npm test`, run from the repository root with Node 24.
 - `cli/scripts/gen_docs.sh`, the command-reference generator owned by S-008.
 - The package build with `uv build` from `cli/`, which takes its version from
   `SETUPTOOLS_SCM_PRETEND_VERSION`.
@@ -88,10 +91,11 @@ Contributor pushes a branch and opens a PR (or a commit lands on main)   (REQ-00
   ↓
 GitHub dispatches ci.yml to the self-hosted runner
   ↓
-lint and test jobs each: container → shallow checkout → uv sync           (REQ-006)
+lint and test jobs each: container → shallow checkout → uv sync + npm ci  (REQ-006)
   ↓
-lint: ruff format --check + ruff check + commands.md drift check          (REQ-002, REQ-003)
-test: uv run pytest                                                       (REQ-004)
+lint: ruff format --check + ruff check + npm run check
+      + commands.md drift check + plugin check                            (REQ-002, REQ-003, REQ-010)
+test: npm test + uv run pytest                                            (REQ-004)
   ↓
 Each job reports an independent pass/fail status check                    (REQ-005)
   ↓
@@ -201,21 +205,24 @@ with the regenerated one and exits 1 with the error on any difference.
 
 ### REQ-004 — Test suite
 
-The `test` job SHALL run the full CLI test suite with `uv run pytest` in `cli/` and
-SHALL fail when any test fails or errors.
+The `test` job SHALL run the pi extension's tests with `npm test` at the repository root
+and the full CLI test suite with `uv run pytest` in `cli/`, and SHALL fail when any test
+of either fails or errors. A failure of the extension's tests SHALL NOT keep the CLI
+suite from running.
 
 #### AC-004.1 — Failing test fails the check
 
-- **Given:** a commit where one test under `cli/tests/` fails
+- **Given:** a commit where one test under `cli/tests/` or `extension/tests/` fails
 - **When:** the `test` job runs
 - **Then:** `test` fails and its log names the failing test
 
-**Verification:** Inspection: the job's last step is `uv run pytest` in `cli/` with
-no test selection, and pytest exits non-zero on any failure.
+**Verification:** Inspection: the job runs `npm test` and, as its last step,
+`uv run pytest` in `cli/`, with no test selection. Each exits non-zero on any failure,
+and the pytest step also runs when `npm test` failed.
 
 #### AC-004.2 — Passing suite passes the check
 
-- **Given:** a commit where `uv run pytest` passes locally
+- **Given:** a commit where `npm test` and `uv run pytest` both pass locally
 - **When:** the `test` job runs
 - **Then:** `test` passes
 
@@ -237,7 +244,7 @@ result whatever the other's result.
 ### REQ-006 — Shallow checkout
 
 The `lint` and `test` jobs SHALL check out only the triggering commit, without
-history, and the CLI test suite SHALL pass in such a checkout.
+history, and both test suites SHALL pass in such a checkout.
 
 #### AC-006.1 — Tests need no history
 
@@ -284,11 +291,14 @@ fails.
 
 The `release` job SHALL publish a GitHub Release named after the tag, with generated
 release notes, the wheel, the source distribution and `commands.md` attached, and with
-the package version derived from the tag as defined in Interfaces.
+the package version derived from the tag as defined in Interfaces. WHEN `version` in
+`plugin/.claude-plugin/plugin.json` differs from the tag, the job SHALL fail and publish
+nothing.
 
 #### AC-008.1 — Plain version tag
 
-- **Given:** lint and test pass on a commit tagged `1.2.3`
+- **Given:** lint and test pass on a commit tagged `1.2.3` whose plugin version is
+  `1.2.3`
 - **When:** `release` runs
 - **Then:** a GitHub Release named `1.2.3` exists with generated notes, a wheel and
   source distribution of version `1.2.3`, and `commands.md`
@@ -298,13 +308,31 @@ holds the three kinds of file and its wheel filename carries the tag's version.
 
 #### AC-008.2 — Tag with a suffix
 
-- **Given:** lint and test pass on a commit tagged `1.2.3-rc.1`
+- **Given:** lint and test pass on a commit tagged `1.2.3-rc.1` whose plugin version is
+  `1.2.3-rc.1`
 - **When:** `release` runs
 - **Then:** the built packages carry version `1.2.3+rc.1` and the Release is named
   `1.2.3-rc.1`
 
 **Verification:** Inspection: the version step replaces the first `-` in the tag
 name with `+` and passes it to `uv build` through `SETUPTOOLS_SCM_PRETEND_VERSION`.
+
+### REQ-010 — Extension types and plugin files
+
+The `lint` job SHALL type-check the pi extension and its tests with `npm run check`, and
+SHALL check that the plugin's JSON files parse and that its launcher and session-start
+script have valid syntax and are executable. It SHALL fail when any of these checks
+fails.
+
+#### AC-010.1 — A faulty extension or plugin file fails
+
+- **Given:** a commit with a type error under `extension/`, or a plugin JSON file that
+  does not parse
+- **When:** the `lint` job runs
+- **Then:** `lint` fails
+
+**Verification:** Inspection: the `lint` job runs `npm run check` and the plugin check,
+and each exits non-zero on a fault.
 
 ## Quality Requirements
 
@@ -366,13 +394,14 @@ is set here.
   checks, triggers and Releases all depend on it.
 - **The self-hosted runner has Docker and outbound network access.** Confirmed in
   CR-003: every job pulls its container from `ghcr.io` and installs git with
-  `apt-get`. Without either, no job starts.
+  `apt-get`. Without either, no job starts. `lint` and `test` also download Node 24 and
+  the npm packages, and `test` installs `tmux`.
 - **The `ghcr.io/astral-sh/uv:python3.14-trixie-slim` image** provides `uv` and
   Python 3.14. If it is withdrawn or changes Python version, every job fails at
   container start or at `uv sync`.
-- **`actions/checkout@v6` and `softprops/action-gh-release@v2`** check out the
-  repository and publish the Release. A breaking change in either fails the job that
-  uses it.
+- **`actions/checkout@v6`, `actions/setup-node@v6` and
+  `softprops/action-gh-release@v2`** check out the repository, provide Node and publish
+  the Release. A breaking change in any of them fails the job that uses it.
 - **`cli/scripts/gen_docs.sh` (S-008)** regenerates the command reference
   deterministically. If its output varied between runs, REQ-003 would fail on
   unchanged code.
@@ -380,7 +409,7 @@ is set here.
 ## Success Criteria
 
 1. Every pull request and every commit on `main` shows a `lint` and a `test` check,
-   each passed or failed (REQ-001, REQ-002, REQ-004, REQ-005).
+   each passed or failed (REQ-001, REQ-002, REQ-004, REQ-005, REQ-010).
 2. A pull request that changes CLI help text without regenerating
    `cli/docs/commands.md` shows a failed `lint` check with the drift message
    (REQ-003).
@@ -412,3 +441,4 @@ runner's network access is confirmed there too.
 | 2026-10-26 | The actor called "the human" is now named the product owner, as S-000 defines it. Wording only. Driven by PR #59. | One name for the main actor across the framework and its specs. | None |
 | 2026-11-02 | Migrated to the 0.19.0 spec template. Alternatives Considered is now a top-level section: its one entry (the `setup-uv` action) was an implementation approach and moves to `docs/development/tech_stack.md`, and the section states None. Architecture (Design Principles, System Diagram, Responsibility Separation) is removed. Each Design Principle was already a requirement or its rationale, so no requirement changes and the version is unchanged. Driven by T-187. | The 0.19.0 spec template has no Architecture section and requires a top-level Alternatives Considered: a spec describes what the product does, and the architecture documents and ADRs describe how it is built (#64). | T-187 |
 | 2026-11-29 | spec-truth reconciliation — PASS | MVP exit: every named Verification test exists and the full suite passes on dev-agent 88a20c06; interface contracts and inspections hold | none |
+| 2026-12-17 | REQ-004 statement, AC-004.1 and AC-004.2: `test` also runs the pi extension's tests, and a failure there does not keep the CLI suite from running. REQ-006 statement: both test suites pass in a shallow checkout. REQ-010 and AC-010.1 added: `lint` type-checks the extension and checks the plugin's files. REQ-008 statement, AC-008.1 and AC-008.2: a tag that differs from the plugin version publishes nothing. Purpose, Users and Journeys, Interfaces (Consumed), Workflow, Assumptions and Success Criterion 1 follow. Version bumped to 0.3. Driven by spec-truth reconciliation. No scope change | The workflow is right and the spec was stale: T-228 added the extension's checks for S-012 (`f2ab6cdb`), and the plugin checks of 2026-12-01 (`3c3797a6`), which S-011 relies on, were never described here | none |
