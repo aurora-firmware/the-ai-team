@@ -1,8 +1,10 @@
 import { existsSync } from "node:fs";
-import type {
-  ExtensionAPI,
-  ExtensionCommandContext,
-  ExtensionContext,
+import {
+  type ExtensionAPI,
+  type ExtensionCommandContext,
+  type ExtensionContext,
+  type SessionEntry,
+  SessionManager,
 } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
@@ -109,9 +111,13 @@ export function refusal(request: SessionRequest, conversation: Conversation): st
 
 /** The brief of the open conversation, or nothing in the main conversation. */
 export function currentBrief(ctx: ExtensionContext): Brief | undefined {
-  const last = ctx.sessionManager
-    .getBranch()
-    .findLast((entry) => entry.type === "custom_message" && entry.customType === BRIEF_TYPE);
+  return lastBrief(ctx.sessionManager.getBranch());
+}
+
+function lastBrief(entries: SessionEntry[]): Brief | undefined {
+  const last = entries.findLast(
+    (entry) => entry.type === "custom_message" && entry.customType === BRIEF_TYPE,
+  );
   return last?.type === "custom_message" ? readBrief(last) : undefined;
 }
 
@@ -121,10 +127,27 @@ export function readBrief(message: { customType: string; details?: unknown }): B
   return customType === BRIEF_TYPE && Value.Check(BriefSchema, details) ? details : undefined;
 }
 
+/** The newest conversation, by creation, of each role that the open conversation started. */
+async function startedConversations(ctx: ExtensionContext): Promise<Map<Role, string>> {
+  const { sessionManager } = ctx;
+  const parent = sessionManager.getSessionFile();
+  const sessions = await SessionManager.list(ctx.cwd, sessionManager.getSessionDir());
+  const children = sessions
+    .filter((session) => parent !== undefined && session.parentSessionPath === parent)
+    .sort((a, b) => a.created.getTime() - b.created.getTime());
+  const files = new Map<Role, string>();
+  for (const { path } of children) {
+    const brief = lastBrief(SessionManager.open(path).getBranch());
+    if (brief !== undefined) files.set(brief.role, path);
+  }
+  return files;
+}
+
 /** The model and thinking level in use in the open conversation. */
-function currentModel(pi: ExtensionAPI, ctx: ExtensionContext): RoleModel {
-  if (ctx.model === undefined) throw new Error("No model is selected in pi.");
-  return { provider: ctx.model.provider, id: ctx.model.id, thinkingLevel: pi.getThinkingLevel() };
+function currentModel(ctx: ExtensionContext): RoleModel {
+  const { model, thinkingLevel } = ctx;
+  if (model === undefined || thinkingLevel === undefined) throw new Error("No model is selected in pi.");
+  return { provider: model.provider, id: model.id, thinkingLevel };
 }
 
 /** Puts the open conversation on the model: a new one starts on pi's defaults. */
@@ -182,6 +205,15 @@ async function startCompactedBranch(ctx: ExtensionCommandContext, brief: Brief, 
   });
 }
 
+async function resumeRole(ctx: ExtensionCommandContext, role: Role, parent: string, text: string): Promise<void> {
+  const file = (await startedConversations(ctx)).get(role);
+  if (file === undefined) throw new Error(`The ${role}'s conversation is gone, so it cannot be resumed.`);
+  await ctx.switchSession(file, {
+    // pi has put the role's conversation back on the model it ran on.
+    withSession: (session) => sendBrief(session, { role, parent, model: currentModel(session) }, text),
+  });
+}
+
 async function returnReport(ctx: ExtensionCommandContext, brief: Brief, text: string): Promise<void> {
   await ctx.switchSession(brief.parent, {
     withSession: (session) => session.sendUserMessage(`Report of the ${brief.role}:\n\n${text}`),
@@ -195,21 +227,30 @@ export function registerSession(pi: ExtensionAPI): void {
     name: "ai_team_session",
     label: "ai-team session",
     description:
-      "Moves the ai-team's work to another conversation, which ends the current run. " +
+      "Moves the ai-team's work to another conversation or compacts this one, which ends the current run. " +
       "`fresh` starts a role in a new conversation that knows only the brief. " +
-      "`return` ends a role's work and gives its report to the conversation that started it.",
+      "`branch` starts a role that knows this whole conversation and the brief. " +
+      "`branch_compact` does the same with a summary of the earlier part of this conversation. " +
+      "`resume` continues the latest conversation of a role this conversation started, with a new brief. " +
+      "`return` ends a role's work and gives its report to the conversation that started it. " +
+      "`compact` puts a summary in place of the earlier part of this conversation, which then goes on.",
     parameters: Type.Object({
       operation: Type.Enum(OPERATIONS),
-      role: Type.Optional(Type.Enum(ROLES, { description: "The role to start." })),
+      role: Type.Optional(Type.Enum(ROLES, { description: "The role to start or resume." })),
       tier: Type.Optional(Type.Enum(TIERS, { description: "The model tier the role needs." })),
-      text: Type.String({ description: "The brief for the role, or the role's report." }),
+      text: Type.String({
+        description: "The brief for the role, the role's report, or what the summary of `compact` must keep.",
+      }),
     }),
     async execute(_id, request, _signal, _onUpdate, ctx) {
       const brief = currentBrief(ctx);
+      // Read before the decision, so that nothing else runs between it and remembering the request.
+      const startedRoles = request.operation === "resume" ? [...(await startedConversations(ctx)).keys()] : [];
       const reason = refusal(request, {
         role: brief?.role,
         isSaved: ctx.sessionManager.getSessionFile() !== undefined,
         hasRequest: remembered !== undefined,
+        startedRoles,
         missingParent: brief === undefined || existsSync(brief.parent) ? undefined : brief.parent,
       });
       if (reason !== undefined) throw new Error(reason);
@@ -233,13 +274,18 @@ export function registerSession(pi: ExtensionAPI): void {
       const { operation, role, text } = request;
       const parent = ctx.sessionManager.getSessionFile();
       const brief = currentBrief(ctx);
-      if (operation === "return" && brief !== undefined) {
+      if (operation === "compact") {
+        const failure = await compact(ctx, text);
+        if (failure === undefined) pi.sendUserMessage("Go on with the work.");
+        else warnNotCompacted(ctx, failure);
+      } else if (operation === "return" && brief !== undefined) {
         await returnReport(ctx, brief, text);
       } else if (role !== undefined && parent !== undefined) {
-        const started = { role, parent, model: currentModel(pi, ctx) };
+        const started = { role, parent, model: currentModel(ctx) };
         if (operation === "fresh") await startFresh(ctx, started, text);
         if (operation === "branch") await branch(ctx, (session) => sendBrief(session, started, text));
         if (operation === "branch_compact") await startCompactedBranch(ctx, started, text);
+        if (operation === "resume") await resumeRole(ctx, role, parent, text);
       }
     },
   });

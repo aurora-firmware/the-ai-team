@@ -99,7 +99,6 @@ test("a role started with `branch_compact` knows a summary, the latest messages 
 
   await t.test("the role's conversation", () => {
     assertSummarised(asking, started, "Plan the pond.");
-    assertNoError(pi);
   });
 
   await t.test("the summary is made on the main conversation's model", () => {
@@ -147,5 +146,115 @@ test("an interrupted `branch_compact` starts no role and opens the main conversa
   await pi.run("Go on.");
   assert.equal(model.requests.length, 5);
   assert.deepEqual(added(asking, model.requests[4]).at(-1), { role: "user", text: "Go on." });
+  assertNoError(pi);
+});
+
+test("a resumed Reviewer knows its first brief and answer and the new brief (AC-007.1)", async () => {
+  const model = await startModel();
+  const pi = await startPi({ model });
+  model.answer(ask("fresh", "Review the heron.", "reviewer"), { text: "The heron limps." });
+  await runs(pi, 2, "Have the heron reviewed.");
+  const reviewer = await sessionFile(pi);
+  model.answer(returnReport("The heron is not fine."));
+  await runs(pi, 2, "Return your report.");
+  model.answer(ask("fresh", "Heal the heron.", "developer"), returnReport("The heron is healed."));
+  await runs(pi, 3, "Have the heron healed.");
+  model.answer(ask("resume", "Review the heron again.", "reviewer"));
+
+  await runs(pi, 2, "Have it reviewed again.");
+
+  const [brief, answer, request, call, result, ...rest] = conversation(model.requests.at(-1));
+  assert.deepEqual([brief, answer, request], [
+    { role: "user", text: "Review the heron." },
+    { role: "assistant", text: "The heron limps." },
+    { role: "user", text: "Return your report." },
+  ]);
+  assert.deepEqual([call?.role, result?.role], ["assistant", "tool"]);
+  assert.deepEqual(rest, [{ role: "user", text: "Review the heron again." }]);
+  assert.equal(await sessionFile(pi), reviewer);
+  assertNoError(pi);
+});
+
+test("`resume` takes the newest conversation this one started, on the model it ran on (REQ-007)", async () => {
+  const model = await startModel();
+  const pi = await startPi({ model, models: ["main", "second"] });
+  const main = await sessionFile(pi);
+  model.answer(ask("fresh", "Review the heron.", "reviewer"));
+  await runs(pi, 2, "Have the heron reviewed.");
+  const heron = await sessionFile(pi);
+  await pi.send({ type: "switch_session", sessionPath: main });
+  model.answer(ask("fresh", "Review the pond.", "reviewer"));
+  await runs(pi, 2, "Have the pond reviewed.");
+  const pond = await sessionFile(pi);
+  await pi.send({ type: "new_session" });
+  model.answer(ask("fresh", "Review the reeds.", "reviewer"));
+  await runs(pi, 2, "Another conversation: have the reeds reviewed.");
+  // The oldest conversation is now the last one used.
+  await pi.send({ type: "switch_session", sessionPath: heron });
+  await pi.run("Is it well?");
+  await pi.send({ type: "switch_session", sessionPath: main });
+  await pi.send({ type: "set_model", provider: "stand-in", modelId: "second" });
+  model.answer(ask("resume", "Review it again.", "reviewer"));
+
+  await runs(pi, 2, "Have it reviewed again.");
+
+  assert.equal(await sessionFile(pi), pond);
+  assert.deepEqual(model.requests.slice(-2).map((request) => request.model), ["second", "main"]);
+  assertNoError(pi);
+});
+
+test("a compacted conversation goes on with a summary, without the product owner (AC-008.1)", async (t) => {
+  const model = await startModel();
+  const pi = await startLongConversation(model);
+  const main = await sessionFile(pi);
+  model.answer(ask("compact", "Keep the word."), { text: "SUMMARY: a word was given." });
+
+  await runs(pi, 2, "Save some room.");
+
+  const [, , asking, summarising, goingOn, ...more] = model.requests;
+
+  await t.test("the next request of the conversation", async () => {
+    assertSummarised(asking, goingOn, conversation(goingOn).at(-1)?.text ?? "");
+    assert.deepEqual(more, []);
+    assert.equal(await sessionFile(pi), main);
+    assertNoError(pi);
+  });
+
+  await t.test("the summary is made with the given focus (REQ-008)", () => {
+    assert.match(conversation(summarising).at(-1)?.text ?? "", /Keep the word\./);
+  });
+});
+
+test("`compact` in a role's conversation too short to summarise goes on with it as it is (REQ-008)", async () => {
+  const model = await startModel();
+  const pi = await startPi({ model });
+  model.answer(ask("fresh", "Plan the pond.", "planner"), ask("compact", "Keep the pond."));
+
+  await runs(pi, 3, "Have the pond planned.");
+
+  const [, planning, goingOn, ...more] = model.requests;
+  const [call, result, message, ...rest] = added(planning, goingOn);
+  assert.deepEqual([call?.role, result?.role, message?.role], ["assistant", "tool", "user"]);
+  assert.deepEqual([...rest, ...more], []);
+  assertNoError(pi);
+});
+
+test("a `compact` that fails sends nothing and tells the product owner (REQ-008)", async () => {
+  const model = await startModel();
+  const pi = await startLongConversation(model);
+  const main = await sessionFile(pi);
+  // pi takes a summary that calls a tool for a failure, and does not try again.
+  model.answer(ask("compact", "Keep the word."), { tool: "bash", arguments: { command: "true" } });
+
+  await pi.prompt("Save some room.");
+  await pi.waitForEvent(isCompactionWarning);
+  await pi.run("Go on.");
+
+  const [, , asking, , goingOn, ...more] = model.requests;
+  const [call, result, ...rest] = added(asking, goingOn);
+  assert.deepEqual([call?.role, result?.role], ["assistant", "tool"]);
+  assert.deepEqual(rest, [{ role: "user", text: "Go on." }]);
+  assert.deepEqual(more, []);
+  assert.equal(await sessionFile(pi), main);
   assertNoError(pi);
 });
