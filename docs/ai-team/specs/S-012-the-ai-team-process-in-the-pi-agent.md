@@ -2,7 +2,7 @@
 id: S-012
 title: The ai-team process in the pi agent
 version: '0.1'
-status: review  # draft | review | approved | superseded | withdrawn
+status: approved  # draft | review | approved | superseded | withdrawn
 created: '2026-12-17'
 author: planner
 ---
