@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fillArguments, PLUGIN_DIR, readSkills, skillText } from "../plugin.ts";
@@ -196,6 +197,28 @@ test("a role's conversation opened again is still the role's (AC-004.1, AC-004.2
   assert.deepEqual(statusOfRuns(pi), ["main", "planner", "main", "planner"]);
   assert.deepEqual(textsGiven(model.requests.at(-2)).roles, []);
   assert.deepEqual(textsGiven(model.requests.at(-1)).roles, ["planner"]);
+});
+
+test("a report is refused when the file of the starting conversation is gone (REQ-006)", async () => {
+  const model = await startModel();
+  const pi = await startPi({ model });
+  const main = await sessionFile(pi);
+  model.answer(fresh("planner", "Plan the pond."));
+  await runs(pi, 2, "Have the pond planned.");
+  const planner = await sessionFile(pi);
+  await rm(main);
+  model.answer(returnReport("The pond is planned."));
+
+  await pi.run("Return your report.");
+  await pi.run("Go on.");
+
+  const ended = pi.events.findLast((event) => event.type === "tool_execution_end");
+  assert.equal(ended?.isError, true);
+  const refused = conversation(model.requests.at(-2)).at(-1);
+  assert.equal(refused?.role, "tool");
+  assert.ok(refused.text.includes(main), refused.text);
+  assert.deepEqual(conversation(model.requests.at(-1)).at(-1), { role: "user", text: "Go on." });
+  assert.equal(await sessionFile(pi), planner);
 });
 
 test("the internal command does nothing when the agent asked for nothing", async () => {

@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import type {
   ExtensionAPI,
   ExtensionCommandContext,
@@ -65,6 +66,8 @@ export interface Conversation {
   isSaved: boolean;
   /** Whether the current run has already asked for an operation. */
   hasRequest: boolean;
+  /** The file of the conversation that started the role, when it no longer exists. */
+  missingParent?: string | undefined;
 }
 
 /** Why the request may not be carried out, or nothing when it may. */
@@ -76,9 +79,14 @@ export function refusal(request: SessionRequest, conversation: Conversation): st
     return `pi does not save this conversation, so \`${request.operation}\` is not possible in it.`;
   }
   if (request.operation === "return") {
-    return conversation.role === undefined
-      ? "Only a role returns a report, and this is the main conversation."
-      : undefined;
+    if (conversation.role === undefined) {
+      return "Only a role returns a report, and this is the main conversation.";
+    }
+    // pi would open a new, empty conversation at the path and say nothing.
+    return conversation.missingParent === undefined
+      ? undefined
+      : `The conversation that started this role is gone: ${conversation.missingParent} does not exist. ` +
+          "Give the report here and tell the product owner.";
   }
   if (conversation.role !== undefined) {
     return `Only the main conversation starts a role. This one is the ${conversation.role}'s.`;
@@ -146,10 +154,12 @@ export function registerSession(pi: ExtensionAPI): void {
       text: Type.String({ description: "The brief for the role, or the role's report." }),
     }),
     async execute(_id, request, _signal, _onUpdate, ctx) {
+      const brief = currentBrief(ctx);
       const reason = refusal(request, {
-        role: currentBrief(ctx)?.role,
+        role: brief?.role,
         isSaved: ctx.sessionManager.getSessionFile() !== undefined,
         hasRequest: remembered !== undefined,
+        missingParent: brief === undefined || existsSync(brief.parent) ? undefined : brief.parent,
       });
       if (reason !== undefined) throw new Error(reason);
       remembered = request;
