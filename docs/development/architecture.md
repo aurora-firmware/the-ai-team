@@ -454,8 +454,9 @@ ADR-005 stands, and the Components table, the diagram and the "Single source", "
 agent tool" and "One version" points above describe Claude Code only; they change when
 ADR-006 is accepted. Tried on pi 1.10.0 with a stand-in model on 2026-12-17: the six
 operations, the brief that marks the role, the model switch, the system-prompt sections,
-the refusal, the `PATH` order, and both ways to drive pi in a test. Opening and editing
-files were tried on pi 1.6.0 only. Interrupting a compaction was not tried.
+the refusal, the `PATH` order, and both ways to drive pi in a test. The earlier trial
+S-012 cites showed rendered Markdown on pi 1.10.0, and the browser and both ways of
+editing on pi 1.6.0 only. Interrupting a compaction was not tried.
 
 **Where things live (ADR-006).**
 
@@ -561,8 +562,9 @@ files were tried on pi 1.6.0 only. Interrupting a compaction was not tried.
 **Opening and editing.**
 
 - `/open` shows Markdown with pi's own Markdown component in an overlay that scrolls, and
-  gives an HTML file to `xdg-open` (`open` on macOS), detached. `/open` and `/edit` refuse
-  a file that does not exist.
+  gives an HTML file to `xdg-open` (`open` on macOS), detached. One
+  function decides from the path: Markdown, HTML, or a refusal that names the file and the
+  reason. `/edit` refuses a file that does not exist.
 - `/edit` runs the editor through `sh`, with the file as a separate argument, so a name is
   never shell code. With `TMUX` set it opens a tmux window and pi stays usable; otherwise
   pi's screen stops until the editor ends, and is then drawn again.
@@ -611,10 +613,12 @@ check: the tests use pi's own settings, the status entry and stand-ins on the `P
 | AC-001.1, AC-014.1, AC-015.1, AC-022.1 | Demonstration in the sample project; AC-022.1 also runs the existing plugin tests |
 | AC-002.1 | Inspection of `extension/` |
 | AC-003.1, AC-003.2, AC-004.1, AC-004.2, AC-005.1, AC-006.1, AC-007.1, AC-008.1, AC-008.2, AC-010.1, AC-010.2, AC-011.1, AC-016.1, AC-017.1, AC-020.2 | Integration, RPC mode and the stand-in model; AC-004.2 reads the status entry, AC-016.1 answers the dialogs |
-| AC-009.1 | Integration for one refusal; unit tests of the deciding function for the others |
+| AC-009.1 | Integration, RPC mode and the stand-in model |
+| AC-009.2 | Unit, on the function that decides whether an operation is allowed |
 | AC-012.1, AC-012.2 | Integration, RPC mode, a fixture project and the CLI of the checkout |
 | AC-013.1, AC-013.2, AC-019.1 | Integration, RPC mode and stand-in scripts |
 | AC-018.1, AC-020.1 | Integration, pi in a private tmux server |
+| AC-018.2 | Unit, on the function that decides how `/open` treats a path |
 
 **Seams and deferred decisions.**
 
