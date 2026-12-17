@@ -123,7 +123,8 @@ test("a role that asks for a fresh role is refused and goes on (AC-009.1)", asyn
   model.answer(
     fresh("planner", "Plan the pond."),
     fresh("architect", "Check the pond."),
-    { text: "I go on alone." },
+    // A Planner that ends with a question is not asked for a report: it waits for the product owner.
+    { text: "Shall I go on alone?" },
   );
 
   await runs(pi, 2, "Have the pond planned.");
@@ -179,11 +180,12 @@ test("a report is refused when the file of the starting conversation is gone (RE
   const model = await startModel();
   const pi = await startPi({ model });
   const main = await sessionFile(pi);
-  model.answer(fresh("planner", "Plan the pond."));
+  model.answer(fresh("planner", "Plan the pond."), { text: "How deep is the pond?" });
   await runs(pi, 2, "Have the pond planned.");
   const planner = await sessionFile(pi);
   await rm(main);
-  model.answer(returnReport("The pond is planned."));
+  // The refusal is followed by a question, so the Planner is not asked for a report and waits.
+  model.answer(returnReport("The pond is planned."), { text: "Where do I report?" });
 
   await pi.run("Return your report.");
   await pi.run("Go on.");
