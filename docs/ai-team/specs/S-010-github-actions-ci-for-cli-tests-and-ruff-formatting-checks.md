@@ -1,6 +1,6 @@
 ---
 title: GitHub Actions CI for CLI tests and Ruff formatting checks
-version: '0.3'
+version: '0.4'
 status: approved  # draft | review | approved | superseded
 created: '2026-05-14'
 author: planner
@@ -16,8 +16,9 @@ has a test suite, a generated command reference and a Ruff configuration, and th
 extension under `extension/` has a type check and a test suite, but none of them is
 checked unless someone remembers to run them locally, and releases would otherwise be
 built by hand. Every pull request and every push to `main` gets
-independent `lint` and `test` checks, and a version tag that passes both produces a
-GitHub Release carrying the built packages and the command reference.
+independent `lint` and `test` checks, and a version tag that passes both and equals the
+plugin version produces a GitHub Release carrying the built packages and the command
+reference.
 
 ## Users and Journeys
 
@@ -25,7 +26,7 @@ GitHub Release carrying the built packages and the command reference.
 |---|---|---|---|---|
 | Contributor (human or agent) opening a pull request | Learn whether the change keeps the CLI formatted, lint-clean and documented, the pi extension and the plugin files valid, and both test suites passing | P1 | The pull request shows a pass or fail result for `lint` and for `test` | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-010 |
 | Product owner merging into `main` | Merge only changes whose checks pass, without running them locally | P1 | The checks on the pull request and on `main` commits are visible before and after the merge | REQ-001, REQ-005 |
-| Product owner cutting a release | Publish a version without building it by hand | P2 | Pushing a version tag publishes a GitHub Release once the checks pass | REQ-007, REQ-008 |
+| Product owner cutting a release | Publish a version without building it by hand | P2 | Pushing a version tag that equals the plugin version publishes a GitHub Release once the checks pass | REQ-007, REQ-008 |
 | Project owner installing ai-team | Download a released version | P2 | The release holds the wheel, the source distribution and the command reference for that tag | REQ-008 |
 
 ## Exclusions
@@ -107,7 +108,9 @@ On success: both checks green — ★ product owner review and merge proceed as 
 lint and test run as above
   ↓
 If either fails: no release job runs and nothing is published             (REQ-007)
-If both pass: release builds and publishes the GitHub Release             (REQ-008)
+If both pass and the plugin version equals the tag:
+      release builds and publishes the GitHub Release                     (REQ-008)
+If the plugin version differs: the release job fails, nothing is published (REQ-008)
 ```
 
 Failure paths: a push to any other branch or a non-matching tag starts no run
@@ -317,6 +320,17 @@ holds the three kinds of file and its wheel filename carries the tag's version.
 **Verification:** Inspection: the version step replaces the first `-` in the tag
 name with `+` and passes it to `uv build` through `SETUPTOOLS_SCM_PRETEND_VERSION`.
 
+#### AC-008.3 — Tag that differs from the plugin version
+
+- **Given:** lint and test pass on a commit tagged `1.2.4` whose plugin version is
+  `1.2.3`
+- **When:** `release` runs
+- **Then:** the job fails with an error that names both versions, and no GitHub Release
+  is created
+
+**Verification:** Inspection: the step that compares the plugin version with the tag
+comes before the build and publish steps, and exits 1 on a difference.
+
 ### REQ-010 — Extension types and plugin files
 
 The `lint` job SHALL type-check the pi extension and its tests with `npm run check`, and
@@ -326,8 +340,9 @@ fails.
 
 #### AC-010.1 — A faulty extension or plugin file fails
 
-- **Given:** a commit with a type error under `extension/`, or a plugin JSON file that
-  does not parse
+- **Given:** a commit with a type error under `extension/`, a plugin JSON file that does
+  not parse, or a plugin launcher or session-start script that has a syntax error or is
+  not executable
 - **When:** the `lint` job runs
 - **Then:** `lint` fails
 
@@ -413,9 +428,9 @@ is set here.
 2. A pull request that changes CLI help text without regenerating
    `cli/docs/commands.md` shows a failed `lint` check with the drift message
    (REQ-003).
-3. Pushing a version tag on a commit that passes both checks produces a GitHub
-   Release named after the tag with the wheel, the source distribution and
-   `commands.md` attached (REQ-007, REQ-008).
+3. Pushing a version tag that equals the plugin version, on a commit that passes both
+   checks, produces a GitHub Release named after the tag with the wheel, the source
+   distribution and `commands.md` attached (REQ-007, REQ-008).
 4. No commit or tag in the repository was created by the CI workflow (REQ-009).
 
 ## Implementation Order
@@ -443,3 +458,4 @@ runner's network access is confirmed there too.
 | 2026-11-29 | spec-truth reconciliation — PASS | MVP exit: every named Verification test exists and the full suite passes on dev-agent 88a20c06; interface contracts and inspections hold | none |
 | 2026-12-17 | spec-truth reconciliation — FAIL | the extension's checks, the plugin check and the plugin-version check are not described; amend the spec; pull-request checks are blocked by a GitHub setting, escalated | none |
 | 2026-12-17 | REQ-004 statement, AC-004.1 and AC-004.2: `test` also runs the pi extension's tests, and a failure there does not keep the CLI suite from running. REQ-006 statement: both test suites pass in a shallow checkout. REQ-010 and AC-010.1 added: `lint` type-checks the extension and checks the plugin's files. REQ-008 statement, AC-008.1 and AC-008.2: a tag that differs from the plugin version publishes nothing. Purpose, Users and Journeys, Interfaces (Consumed), Workflow, Assumptions and Success Criterion 1 follow. Version bumped to 0.3. Driven by spec-truth reconciliation. No scope change | The workflow is right and the spec was stale: T-228 added the extension's checks for S-012 (`f2ab6cdb`), and the plugin checks of 2026-12-01 (`3c3797a6`), which S-011 relies on, were never described here | none |
+| 2026-12-17 | Purpose, Users and Journeys (cutting a release), Workflow and Success Criterion 3: a version tag publishes a Release only when it also equals the plugin version, as REQ-008 says. AC-008.3 added: a tag that differs from the plugin version. AC-010.1 Given: also a faulty plugin launcher or session-start script. Version bumped to 0.4. Driven by spec-truth reconciliation, re-run on 0.3. No scope change | The workflow is right: it has made both checks since 2026-12-01 (`3c3797a6`), but the summaries and the scenarios did not follow REQ-008 and REQ-010 | none |
