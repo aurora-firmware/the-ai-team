@@ -165,7 +165,7 @@ test("a role that asks for a fresh role is refused and goes on (AC-009.1)", asyn
   assert.equal(await sessionFile(pi), planner);
 });
 
-test("a role runs on the model and thinking level of the main conversation", async () => {
+test("a role runs on the model and thinking level of the main conversation (REQ-017)", async () => {
   const model = await startModel();
   const pi = await startPi({ model, models: ["main", "second"] });
   // Chosen for this conversation only: a new one would start on pi's defaults.
@@ -179,7 +179,7 @@ test("a role runs on the model and thinking level of the main conversation", asy
   assert.equal((await readState(pi)).thinkingLevel, "high");
 });
 
-test("a role's conversation opened again is still the role's", async () => {
+test("a role's conversation opened again is still the role's (AC-004.1, AC-004.2)", async () => {
   const model = await startModel();
   const pi = await startPi({ model });
   model.answer(fresh("planner", "Plan the pond."), { text: "How deep is it?" });
@@ -220,11 +220,11 @@ test("the main conversation may start a role and a role may return", () => {
   assert.equal(refusal(RETURN, REVIEWER), undefined);
 });
 
-test("a role may not start a role", () => {
+test("a role may not start a role (AC-009.2)", () => {
   assert.match(refusal(FRESH, REVIEWER) ?? "", /only the main conversation starts a role/i);
 });
 
-test("the main conversation has nothing to return to", () => {
+test("the main conversation has nothing to return to (AC-009.2)", () => {
   assert.match(refusal(RETURN, MAIN) ?? "", /only a role returns a report/i);
 });
 
@@ -232,7 +232,7 @@ test("a start without a role is refused", () => {
   assert.match(refusal({ operation: "fresh", text: "Review." }, MAIN) ?? "", /name the role/i);
 });
 
-test("a conversation pi does not save is refused", () => {
+test("a conversation pi does not save is refused (AC-009.2)", () => {
   assert.match(refusal(FRESH, { ...MAIN, isSaved: false }) ?? "", /does not save/i);
   assert.match(refusal(RETURN, { ...REVIEWER, isSaved: false }) ?? "", /does not save/i);
 });
