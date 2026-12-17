@@ -12,6 +12,13 @@ the authoring contracts in `guides/`, and the CLI/package implementation in
 
 ## Build and Install
 
+From the repository root, the development packages of the pi extension (`extension/`),
+which needs Node 24 and no build:
+
+```bash
+npm ci
+```
+
 From `cli/`:
 
 ```bash
@@ -30,11 +37,16 @@ in [`cli/docs/usage.md`, For Maintainers](cli/docs/usage.md#for-maintainers).
 
 ## Test
 
-From `cli/`:
+The baseline test command runs both suites, the pi extension's and the CLI's. Run it
+from the repository root, after `npm ci`:
 
 ```bash
-uv run pytest
+npm test && (cd cli && uv run pytest)
 ```
+
+For one suite, run `npm test` from the repository root, or `uv run pytest` from `cli/`.
+The extension's tests need `git`, `tmux`, `uv` and a synced `cli/` environment
+(`uv sync`).
 
 Use the repo-level checks before reporting work complete. If `uv` cannot write to
 its default cache in this environment, point the cache at a writable location
@@ -65,6 +77,12 @@ From `cli/`:
 ```bash
 uv run ruff format --check .
 uv run ruff check .
+```
+
+From the repository root, the type check of the pi extension and its tests:
+
+```bash
+npm run check
 ```
 
 `bash cli/scripts/install-hooks.sh` installs an optional pre-commit hook that runs

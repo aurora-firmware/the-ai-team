@@ -1,0 +1,27 @@
+{
+  "name": "the-ai-team",
+  "private": true,
+  "description": "The ai-team process for the pi agent",
+  "type": "module",
+  "scripts": {
+    "check": "tsc --project tsconfig.json",
+    "test": "node --test --test-timeout=60000 --test-force-exit \"extension/tests/**/*.test.ts\""
+  },
+  "pi": {
+    "extensions": [
+      "./extension/index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "typebox": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@earendil-works/pi-tui": "1.10.0",
+    "@types/node": "24.19.5",
+    "typebox": "1.3.27",
+    "typescript": "7.0.2"
+  }
+}

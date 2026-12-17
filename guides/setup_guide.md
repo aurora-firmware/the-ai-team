@@ -5,14 +5,15 @@ This guide walks you through bootstrapping a new project using the AI team frame
 ## Prerequisites
 
 - A git repository for your new project.
-- Claude Code.
-- For the Claude Code plugin: [uv](https://docs.astral.sh/uv/). For a standalone install: Python 3.14 or later and `pipx` (`python -m pip install --user pipx` if needed).
+- An agent tool: Claude Code, or pi 1.10.0 or newer.
+- For the Claude Code plugin and the pi extension: [uv](https://docs.astral.sh/uv/).
+For a standalone install: Python 3.14 or later and `pipx` (`python -m pip install --user pipx` if needed).
 
 ## Setup Steps
 
 ### Step 1: Install the `ai-team` CLI
 
-Install the CLI one of two ways.
+Install the CLI with the plugin for Claude Code, with the extension for pi, or on its own.
 
 **The Claude Code plugin.** In Claude Code, run:
 
@@ -24,11 +25,29 @@ On Claude Code releases older than 2.1.275, add the marketplace first with `/plu
 
 The plugin puts `ai-team` on the PATH of Claude's Bash tool. The command runs the CLI release that matches the plugin version through `uvx`, which downloads it on first use. It is not on your own terminal's PATH, so ask Claude to run the commands in this guide. If you also install the CLI yourself, your install runs instead of the plugin's. At session start in an ai-team project, the plugin tells Claude when uv is missing or when another `ai-team` runs instead of its own.
 
-The plugin also ships the ai-team's agents and skills. Claude Code offers them as `ai-team:<name>` (`/ai-team:dev-loop`, the `ai-team:developer` agent); nothing is copied into your project.
+The plugin also ships the ai-team's agents and skills.
+Claude Code offers them as `ai-team:<name>` (`/ai-team:dev-loop`, the `ai-team:developer` agent); nothing is copied into your project.
 
-In an ai-team project the plugin also shows a work board: a line above the prompt with the progress, what needs you and the role at work; `/ai-team:board`, a pane with the progress by spec, what needs you and the work in flight, where pressing an item shows its file; toasts when items change state; and `/ai-team:changes`, what this session changed. See [`cli/docs/usage.md`](../cli/docs/usage.md#with-the-claude-code-plugin).
+In an ai-team project the plugin also shows a work board, which only Claude Code has: a line above the prompt with the progress, what needs you and the role at work; `/ai-team:board`, a pane with the progress by spec, what needs you and the work in flight, where pressing an item shows its file; toasts when items change state; and `/ai-team:changes`, what this session changed.
+See [`cli/docs/usage.md`](../cli/docs/usage.md#with-the-claude-code-plugin).
 
-**A standalone install** gives you the `ai-team` command in your own terminal. The agents and skills still come from the plugin. Download the wheel from the project's GitHub Releases page:
+**The pi extension.** In a terminal, run:
+
+```bash
+pi install git:github.com/aurora-firmware/the-ai-team
+```
+
+Add `@<release tag>` to install a release.
+Like the plugin, the extension runs the CLI release of its own version through `uvx`, and puts it on the PATH pi runs with, in front of any `ai-team` you installed yourself (the other order than in Claude Code).
+It is not on your own terminal's PATH either, so ask pi's agent to run the commands in this guide.
+It offers the skills as `/ai-team:<name>` commands (`/ai-team:dev-loop`), and runs each role in a conversation of its own; nothing is copied into your project.
+When a session starts in an ai-team project and uv is missing, pi tells you.
+It has no work board.
+The commands `/ai-models`, `/open` and `/edit`, and updating, are in [`cli/docs/usage.md`](../cli/docs/usage.md#with-the-pi-extension).
+
+**A standalone install** gives you the `ai-team` command in your own terminal.
+The agents and skills still come from the plugin or the extension.
+Download the wheel from the project's GitHub Releases page:
 
 ```bash
 pipx install https://github.com/aurora-firmware/the-ai-team/releases/download/<tag>/ai_team-<version>-py3-none-any.whl
@@ -50,7 +69,7 @@ For a full usage walkthrough see [`cli/docs/usage.md`](../cli/docs/usage.md); fo
 
 ### Step 2: Set Up the Project
 
-In Claude Code, in your target repository, run:
+In Claude Code or pi, in your target repository, run:
 
 ```text
 /ai-team:setup
@@ -67,7 +86,9 @@ It then writes the project skeleton into the project folder (`specs/`, `decision
 
 Tasks, bugs, and change-requests do not live in the project directory. They live in the local tracker, outside version control; the CLI creates the folder on its first write.
 
-Setup never overwrites a file without asking: a file that differs from the plugin's version is shown as a diff and replaced only on your yes. Run `/ai-team:setup` again after a plugin update to refresh the ai-team docs; it keeps every setting already recorded and asks only for missing ones. A CLI command that needs a setting the project lacks fails and names it; the agent then asks you for the value and records it.
+Setup never overwrites a file without asking: a file that differs from the plugin's version is shown as a diff and replaced only on your yes.
+Run `/ai-team:setup` again after a plugin or extension update to refresh the ai-team docs; it keeps every setting already recorded and asks only for missing ones.
+A CLI command that needs a setting the project lacks fails and names it; the agent then asks you for the value and records it.
 
 The `ai-process/` specification documents are not shipped. They live in the AI team definition meta-repository and serve as the authoritative spec for the rules the agents and skills implement. You do not need them in your project.
 
@@ -93,7 +114,8 @@ If you declined the starter `AGENTS.md` in Step 2, create the file yourself. `ai
 
 The framework's general, language-agnostic coding standards are already built into the plugin's agents and skills; this file only adds your project's rules.
 
-**`.claude/settings.json`** — Configure permissions for your project. Every agent runs the `ai-team` CLI through Bash, so allow it, and add your own build and test commands:
+**`.claude/settings.json`** (Claude Code only) — Configure permissions for your project.
+Every agent runs the `ai-team` CLI through Bash, so allow it, and add your own build and test commands:
 ```json
 {
   "permissions": {
@@ -107,7 +129,9 @@ The framework's general, language-agnostic coding standards are already built in
 
 Run these checks to confirm everything is in place:
 
-1. **Layout**: Ask Claude to run `ai-team check-layout`. It reports no finding once the settings, the project folders and the root `AGENTS.md` sections are in place. Artifact templates are bundled in the CLI and are not copied into the project.
+1. **Layout**: Ask the agent to run `ai-team check-layout`.
+   It reports no finding once the settings, the project folders and the root `AGENTS.md` sections are in place.
+   Artifact templates are bundled in the CLI and are not copied into the project.
 
 2. **Slash commands work**: Run `/ai-team:status-report` — it should produce an empty report with zero counts.
 

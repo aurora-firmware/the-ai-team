@@ -10,3 +10,6 @@ dir = ".ai-team/tracker"
 [git]
 integration_branch = "dev-agent"
 release_branch = "main"
+
+[test]
+baseline = "npm test && (cd cli && uv run pytest)"
