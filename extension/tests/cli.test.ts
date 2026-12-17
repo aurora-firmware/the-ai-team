@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { limitOutput } from "../cli.ts";
 import {
-  emptyPath,
+  emptyFolder,
   fixtureProject,
   pathWith,
   pluginVersion,
@@ -43,6 +43,28 @@ test("a task made through the tool is in the project's tracker and shows as the 
   assert.deepEqual(JSON.parse(lastToolResult(model)), JSON.parse(direct));
   const listed: unknown = JSON.parse(await runCheckoutCli(project, ["list", "tasks", "--json"]));
   assert.ok(JSON.stringify(listed).includes(made.id));
+});
+
+test("the tool works in the folder of the session, also after a session of another project is resumed (AC-012.1)", async () => {
+  const model = await startModel();
+  const path = pathWith(await standInUvx("checkout"));
+  const other = await fixtureProject();
+  const first = await startPi({ model, project: other, path });
+  await first.run("start a session here");
+  const state = await first.send({ type: "get_state" });
+  assert.ok(isRecord(state) && typeof state.sessionFile === "string");
+  await first.stop();
+  const started = await fixtureProject();
+  const pi = await startPi({ model, project: started, path, personalDir: first.personalDir });
+  await pi.send({ type: "switch_session", sessionPath: state.sessionFile });
+  model.answer({ tool: "ai_team", arguments: { args: ["task", "new", "Feed the cat", "--json"] } }, { text: "made" });
+
+  await pi.run("make a task");
+
+  const made: unknown = JSON.parse(lastToolResult(model));
+  assert.ok(isRecord(made) && typeof made.id === "string");
+  assert.ok(JSON.stringify(JSON.parse(await runCheckoutCli(other, ["list", "tasks", "--json"]))).includes(made.id));
+  assert.ok(!JSON.stringify(JSON.parse(await runCheckoutCli(started, ["list", "tasks", "--json"]))).includes(made.id));
 });
 
 test("a project without [tracker] dir fails the tool call with the CLI's message (AC-012.2)", async () => {
@@ -100,7 +122,7 @@ test("a session in a project with no uv on the PATH tells the product owner uv i
   const pi = await startPi({
     model: await startModel(),
     project: await fixtureProject(),
-    path: await emptyPath(),
+    path: await emptyFolder(),
   });
 
   const shown = warnings(pi.events);
@@ -122,8 +144,8 @@ test("a session with uv on the PATH shows no warning (AC-013.2)", async () => {
 test("a session outside an ai-team project shows no warning without uv (AC-013.2)", async () => {
   const pi = await startPi({
     model: await startModel(),
-    project: await emptyPath(),
-    path: await emptyPath(),
+    project: await emptyFolder(),
+    path: await emptyFolder(),
   });
 
   assert.deepEqual(warnings(pi.events), []);

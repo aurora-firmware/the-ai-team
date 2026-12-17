@@ -1,5 +1,5 @@
 import { execFile, execFileSync } from "node:child_process";
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { after } from "node:test";
@@ -28,7 +28,6 @@ const ALL_SETTINGS: FixtureSettings = {
 
 /** The version of the plugin, read from its manifest. */
 export async function pluginVersion(): Promise<string> {
-  const { readFile } = await import("node:fs/promises");
   const manifest: unknown = JSON.parse(
     await readFile(join(REPOSITORY, "plugin/.claude-plugin/plugin.json"), "utf8"),
   );
@@ -64,8 +63,8 @@ export function pathWith(...folders: string[]): string {
   return [...folders, process.env.PATH ?? ""].join(delimiter);
 }
 
-/** An empty folder to use alone as a `PATH`, where no program is found. */
-export function emptyPath(): Promise<string> {
+/** An empty folder: alone as a `PATH` no program is found in it, and as a project it has no settings. */
+export function emptyFolder(): Promise<string> {
   return createFolder("empty-path");
 }
 
@@ -85,8 +84,6 @@ export async function fixtureProject(settings: FixtureSettings = ALL_SETTINGS): 
   await writeFile(join(project, ".ai-team.toml"), `${lines.join("\n")}\n`);
   return project;
 }
-
-export { ALL_SETTINGS };
 
 /** Runs the CLI of this checkout in `project` and returns its standard output. */
 export async function runCheckoutCli(project: string, args: string[]): Promise<string> {
