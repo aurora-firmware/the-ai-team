@@ -189,20 +189,30 @@ function warnNotCompacted(ctx: ExtensionContext, reason: string): void {
 }
 
 /** Opens a copy of the conversation up to its last entry. */
-async function branch(ctx: ExtensionCommandContext, withSession: WithSession): Promise<void> {
+async function openBranch(ctx: ExtensionCommandContext): Promise<OpenedSession> {
   const last = ctx.sessionManager.getLeafId();
   if (last === null) throw new Error("This conversation is empty, so there is nothing to branch from.");
-  await ctx.fork(last, { position: "at", withSession });
+  // The work in the copy starts after `fork` has ended, because pi empties its editor then.
+  const { promise, resolve } = Promise.withResolvers<OpenedSession>();
+  const { cancelled } = await ctx.fork(last, { position: "at", withSession: async (session) => resolve(session) });
+  if (cancelled) throw new Error("pi did not open a copy of this conversation.");
+  return promise;
 }
 
 async function startCompactedBranch(ctx: ExtensionCommandContext, brief: Brief, text: string): Promise<void> {
-  await branch(ctx, async (session) => {
-    const failure = await compact(session);
-    if (failure === undefined) return sendBrief(session, brief, text);
+  const session = await openBranch(ctx);
+  const failure = await compact(session);
+  if (failure !== undefined) {
     await session.switchSession(brief.parent, {
       withSession: async (main) => warnNotCompacted(main, failure),
     });
-  });
+    return;
+  }
+  // pi starts a run with what the product owner wrote during the compaction. It has no role, so it
+  // is stopped: what was written stays in the conversation, and the role reads it with its brief.
+  session.abort();
+  await session.waitForIdle();
+  await sendBrief(session, brief, text);
 }
 
 async function resumeRole(ctx: ExtensionCommandContext, role: Role, parent: string, text: string): Promise<void> {
@@ -276,14 +286,15 @@ export function registerSession(pi: ExtensionAPI): void {
       const brief = currentBrief(ctx);
       if (operation === "compact") {
         const failure = await compact(ctx, text);
-        if (failure === undefined) pi.sendUserMessage("Go on with the work.");
+        // What the product owner wrote during the compaction may already have started a run.
+        if (failure === undefined) pi.sendUserMessage("Go on with the work.", { deliverAs: "followUp" });
         else warnNotCompacted(ctx, failure);
       } else if (operation === "return" && brief !== undefined) {
         await returnReport(ctx, brief, text);
       } else if (role !== undefined && parent !== undefined) {
         const started = { role, parent, model: currentModel(ctx) };
         if (operation === "fresh") await startFresh(ctx, started, text);
-        if (operation === "branch") await branch(ctx, (session) => sendBrief(session, started, text));
+        if (operation === "branch") await sendBrief(await openBranch(ctx), started, text);
         if (operation === "branch_compact") await startCompactedBranch(ctx, started, text);
         if (operation === "resume") await resumeRole(ctx, role, parent, text);
       }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readRole } from "../plugin.ts";
 import {
   type Answer,
   conversation,
@@ -8,6 +9,7 @@ import {
   startModel,
 } from "./support/model.ts";
 import { type PiEvent, type PiSession, runs, sessionFile, startPi } from "./support/pi.ts";
+import { type PiScreen, startPiScreen } from "./support/terminal.ts";
 
 /** Keeps the latest exchanges: the message of `LONG_MESSAGE` is the first one kept. */
 const SETTINGS = { compaction: { keepRecentTokens: 500 } };
@@ -257,4 +259,66 @@ test("a `compact` that fails sends nothing and tells the product owner (REQ-008)
   assert.deepEqual(more, []);
   assert.equal(await sessionFile(pi), main);
   assertNoError(pi);
+});
+
+/**
+ * On pi's own screen, which takes input while it compacts: a main conversation asks for the
+ * operation, and the product owner sends notes before the summary is there.
+ */
+async function sendDuringCompaction(
+  model: StandInModel,
+  operation: Answer,
+  notes: string[],
+): Promise<PiScreen> {
+  const screen = await startPiScreen({ model, settings: SETTINGS });
+  model.answer({ text: "The word is walrus." }, { text: "So it is." }, operation, { text: "SUMMARY" }, { text: "How deep is it?" });
+  await screen.enter("Remember the word walrus.");
+  await screen.waitForText("The word is walrus.");
+  await screen.enter(LONG_MESSAGE);
+  await screen.waitForText("So it is.");
+  model.hold()();
+  const finishSummary = model.hold();
+  await screen.enter("Have the pond planned.");
+  await model.waitForRequest(() => true, 3);
+  for (const note of notes) await screen.enter(note);
+  await screen.waitForText("Queued message for after compaction");
+  finishSummary();
+  return screen;
+}
+
+/** The messages sent to the agent since it asked for the operation. */
+function sentSince(request: ModelRequest): string[] {
+  const messages = conversation(request);
+  const result = messages.findLastIndex((message) => message.role === "tool");
+  return messages.slice(result + 1).filter((message) => message.role === "user").map((message) => message.text);
+}
+
+test("the work goes on after `compact` when the product owner wrote meanwhile (REQ-008)", async () => {
+  const model = await startModel();
+  await sendDuringCompaction(model, ask("compact", "Keep the word."), ["Mind the reeds."]);
+
+  const goingOn = await model.waitForRequest((request) => sentSince(request).length === 2, 4);
+
+  assert.ok(sentSince(goingOn).includes("Mind the reeds."));
+});
+
+test("`branch_compact` starts the role when the product owner wrote meanwhile (REQ-004, REQ-005)", async (t) => {
+  const model = await startModel();
+  const notes = ["Mind the reeds.", "Mind the frogs."];
+  const screen = await sendDuringCompaction(model, ask("branch_compact", "Plan the pond.", "planner"), notes);
+
+  const started = await model.waitForRequest((request) => sentSince(request).includes("Plan the pond."), 4);
+  await screen.waitForText("How deep is it?");
+
+  await t.test("every request in the new conversation has the role's instructions", () => {
+    assert.ok(model.requests.slice(4).includes(started));
+    for (const request of model.requests.slice(4)) {
+      const system = request.messages.filter((message) => message.role === "system");
+      assert.ok(system.some((message) => message.text.includes(readRole("planner").instructions)));
+    }
+  });
+
+  await t.test("nothing the product owner wrote is lost", () => {
+    for (const note of notes) assert.ok(screen.read().includes(note), note);
+  });
 });

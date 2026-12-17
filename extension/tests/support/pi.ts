@@ -228,7 +228,7 @@ const cleanups: (() => Promise<void>)[] = [];
  * Node runs a test's `after` hooks in the order they were added. This runs the latest
  * cleanup first, so pi has stopped before its folders are removed.
  */
-function atTestEnd(cleanup: () => Promise<void>): void {
+export function atTestEnd(cleanup: () => Promise<void>): void {
   cleanups.push(cleanup);
   after(async () => {
     await cleanups.pop()?.();
