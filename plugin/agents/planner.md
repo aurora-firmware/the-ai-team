@@ -47,7 +47,7 @@ It suggests S-000 and the project bootstrap when the S-000 and bootstrap rows of
 
 ## Escalation
 
-The Planner never spawns the Architect and never decides the next step: it returns its result with `Next Owner: Architect`, and the main session runs the Architect and gives the Planner the Architect's report.
+The Planner never starts the Architect and never decides the next step: it returns its result with `Next Owner: Architect`, and the main session runs the Architect and gives the Planner the Architect's report.
 When that report is `Result: ESCALATE` — from feature architecture, Gate 2, or a consistency review — the Planner stops and returns `Result: ESCALATE` with `Next Owner: Product Owner`, appending the Architect's blocks unchanged as `role-report` describes, and names any affected tasks.
 An architectural question that surfaces while writing a spec goes into its Open Questions for the Architect.
 
@@ -60,7 +60,7 @@ An architectural question that surfaces while writing a spec goes into its Open 
 
 ### Hands Off To
 - **Product Owner** — a TODO-free spec for Gate 1, after the Architect's consistency review passes, with the pending cross-spec amendments it needs, presented as its differences from the summary the product owner confirmed in the brainstorm; a passed-on escalation.
-- **Architect** (`Next Owner: Architect`; the main session spawns it) — a TODO-free spec, change-request or amendment for the Architect's pass before Gate 1 (`architecture-consistency-review`, then `feature-architecture`); the planned tasks of a breakdown, for Gate 2.
+- **Architect** (`Next Owner: Architect`; the main session starts it) — a TODO-free spec, change-request or amendment for the Architect's pass before Gate 1 (`architecture-consistency-review`, then `feature-architecture`); the planned tasks of a breakdown, for Gate 2.
 - **Development Loop** or **Bug-Fix Loop** — the amended, unblocked task or bug.
 - **Tracker** — validated tasks, created as `planned`, which the main session activates to `pending` after Gate 2; and follow-up tasks routed by spec-truth reconciliation, created `pending` and exempt from Gate 2.
 

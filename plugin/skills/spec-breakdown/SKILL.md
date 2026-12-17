@@ -90,7 +90,7 @@ Never invent product behavior during decomposition; unresolved behavior goes bac
 
 ### Step 5: Place Tasks
 
-The tasks are `planned` in the tracker, outside version control: there is nothing to commit, and `/dev-loop` ignores them until the plan is activated after Gate 2.
+The tasks are `planned` in the tracker, outside version control: there is nothing to commit, and `/ai-team:dev-loop` ignores them until the plan is activated after Gate 2.
 
 ### Step 6: Return the Plan
 

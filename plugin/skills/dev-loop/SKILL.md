@@ -12,6 +12,6 @@ The development loop is the work loop limited to tasks.
 Argument: `$ARGUMENTS`
 
 Invoke the `work-loop` skill with `tasks`, followed by the argument unchanged (`green`, a task ID or a task branch), and follow it to its run summary.
-Bugs the run files stay `open`: the summary names `/bug-loop` for them, or `/work-loop` to work tasks and bugs in one run.
+Bugs the run files stay `open`: the summary names `/ai-team:bug-loop` for them, or `/ai-team:work-loop` to work tasks and bugs in one run.
 
 Everything else — selection, claiming, the review cycle, the stops and the summary — is `work-loop`'s and is not restated here.

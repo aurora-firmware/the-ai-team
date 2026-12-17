@@ -1,12 +1,12 @@
 ---
 name: setup
-description: Set up or update an ai-team project in the current git repository. Use when the product owner types /ai-team:setup, to record the four required settings in `.ai-team.toml`, write what is missing of the project skeleton and offer the root `AGENTS.md`, or after a plugin update to refresh the ai-team docs.
+description: Set up or update an ai-team project in the current git repository. Use when the product owner types /ai-team:setup, to record the four required settings in `.ai-team.toml`, write what is missing of the project skeleton and offer the root `AGENTS.md`, or after an update of ai-team to refresh the ai-team docs.
 allowed-tools: Read, Glob, Grep, Edit, Write, Bash
 ---
 
 # ai-team setup
 
-The skill's assets are under `${CLAUDE_SKILL_DIR}/assets/`: the project skeleton in `project/` and the root guidance template in `root/AGENTS.md`.
+The skill's assets are in the `assets/` folder beside this file, in this skill's own folder. Below, `<assets>` stands for the absolute path of that folder: the project skeleton in `project/` and the root guidance template in `root/AGENTS.md`.
 The steps run in this order, so nothing is written before every answer is in.
 
 ## Input Requirements
@@ -56,7 +56,7 @@ Once the file parses, the findings name the keys that need an answer, as above.
 
 ### Step 4: Write the project skeleton
 
-Skip this step when `[project] dir` is missing. Otherwise, for every file under `${CLAUDE_SKILL_DIR}/assets/project/` (hidden files included), the target is the same path under the `[project] dir` folder:
+Skip this step when `[project] dir` is missing. Otherwise, for every file under `<assets>/project/` (hidden files included), the target is the same path under the `[project] dir` folder:
 
 1. Render the asset into a scratch file outside the repository: create it with `mktemp`, Read the asset, and Write its text to the scratch file with each double-brace `project_dir` placeholder replaced by the `[project] dir` value, as literal text. Use no shell tool that reads the value as a pattern or a replacement, such as `sed`.
 2. A target that is missing: create its folders with `mkdir -p --` and copy the scratch file to it with `cp --`, without a question.
@@ -75,10 +75,10 @@ Never create the tracker folder: the CLI creates it on its first write.
 
 ### Step 6: Offer or compare the root `AGENTS.md`
 
-The template is `${CLAUDE_SKILL_DIR}/assets/root/AGENTS.md`; it holds no placeholder, so it is used as it is.
+The template is `<assets>/root/AGENTS.md`; it holds no placeholder, so it is used as it is.
 
 - **The repository root has no `AGENTS.md`:** offer to create it from the template, and create it only on a yes. On a no, say that the autonomous loops need the project's build, test, run and lint commands documented in the root `AGENTS.md`.
-- **It exists:** compare it with `diff -u AGENTS.md ${CLAUDE_SKILL_DIR}/assets/root/AGENTS.md`. No difference: leave it, without a question. A difference: show the diff and replace the file with the template only on a yes; on any other answer leave it byte for byte as it was.
+- **It exists:** compare it with `diff -u AGENTS.md <assets>/root/AGENTS.md`. No difference: leave it, without a question. A difference: show the diff and replace the file with the template only on a yes; on any other answer leave it byte for byte as it was.
 
 ### Step 7: Report
 

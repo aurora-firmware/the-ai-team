@@ -680,8 +680,9 @@ uv run pytest tests/test_task_new.py -v
 
 ### Where the agents and skills live
 
-They are not part of the CLI package. The plugin is their only source and route
-(ADR-005), and nothing exports, copies or generates them:
+They are not part of the CLI package. They live once, under `plugin/`:
+Claude Code gets them through the plugin and pi through the extension (ADR-006), and
+nothing exports, copies or generates them:
 
 - `plugin/agents/<role>.md` — one source file per agent.
 - `plugin/skills/<name>/SKILL.md` — one source file per skill, plus its optional
