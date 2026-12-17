@@ -204,8 +204,9 @@ async function compact(ctx: ExtensionContext, focus?: string): Promise<string | 
   });
 }
 
-function warnNotCompacted(ctx: ExtensionContext, reason: string): void {
-  ctx.ui.notify(`The compaction did not finish, so the ai-team started nothing: ${reason}`, "warning");
+function warnNotCompacted(ctx: ExtensionContext, reason: string, hasNotes = false): void {
+  const back = hasNotes ? " What you wrote meanwhile is back in the editor." : "";
+  ctx.ui.notify(`The compaction did not finish, so the ai-team started nothing: ${reason}${back}`, "warning");
 }
 
 /** Opens a copy of the conversation up to its last entry. */
@@ -219,19 +220,39 @@ async function openBranch(ctx: ExtensionCommandContext): Promise<OpenedSession> 
   return promise;
 }
 
-async function startCompactedBranch(ctx: ExtensionCommandContext, brief: Brief, text: string): Promise<void> {
+/**
+ * Puts what the product owner wrote during a compaction back in the editor, after what is there.
+ * pi has already put some notes there itself when the run was stopped: they are not added twice.
+ */
+function giveBack(main: OpenedSession, notes: readonly string[]): void {
+  const kept = main.ui.getEditorText();
+  const missing = notes.filter((note) => !kept.includes(note));
+  if (missing.length === 0) return;
+  main.ui.setEditorText([...(kept === "" ? [] : [kept]), ...missing].join("\n\n"));
+}
+
+async function startCompactedBranch(
+  ctx: ExtensionCommandContext,
+  brief: Brief,
+  text: string,
+): Promise<void> {
   const session = await openBranch(ctx);
+  notes.length = 0;
   const failure = await compact(session);
-  if (failure !== undefined) {
-    await session.switchSession(brief.parent, {
-      withSession: async (main) => warnNotCompacted(main, failure),
-    });
-    return;
-  }
   // pi starts a run with what the product owner wrote during the compaction. It has no role, so it
   // is stopped: what was written stays in the conversation, and the role reads it with its brief.
   session.abort();
   await session.waitForIdle();
+  if (failure !== undefined) {
+    const written = [...notes];
+    await session.switchSession(brief.parent, {
+      withSession: async (main) => {
+        warnNotCompacted(main, failure, written.length > 0);
+        giveBack(main, written);
+      },
+    });
+    return;
+  }
   await sendBrief(session, brief, text);
 }
 
@@ -250,13 +271,21 @@ async function returnReport(ctx: ExtensionCommandContext, brief: Brief, text: st
   });
 }
 
+/**
+ * What the product owner wrote since a compaction of a branch began. It is kept outside
+ * `registerSession`, because pi starts the extension again in each conversation it opens.
+ */
+const notes: string[] = [];
+
 export function registerSession(pi: ExtensionAPI): void {
   let remembered: SessionRequest | undefined;
   let reportsAsked = 0;
-
   // The count starts again when the product owner writes, or with a new brief.
   pi.on("input", (event) => {
-    if (event.source !== "extension") reportsAsked = 0;
+    if (event.source !== "extension") {
+      reportsAsked = 0;
+      notes.push(event.text);
+    }
     return { action: "continue" };
   });
   pi.on("message_start", ({ message }) => {

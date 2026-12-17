@@ -335,17 +335,18 @@ test("`branch_compact` starts the role when the product owner wrote meanwhile (R
 
 test("a `branch_compact` that fails gives back what the product owner wrote meanwhile (REQ-008)", async () => {
   const model = await startModel();
-  const note = "Mind the reeds.";
+  const notes = ["Mind the reeds.", "Mind the frogs."];
   // pi takes a summary that calls a tool for a failure, and does not try again.
   const screen = await sendDuringCompaction(
     model,
     ask("branch_compact", "Plan the pond.", "planner"),
-    [note],
+    notes,
     { tool: "bash", arguments: { command: "true" } },
   );
 
   await screen.waitForText("did not finish");
 
-  await screen.waitUntil(() => screen.visible().includes(note));
+  await screen.waitUntil(() => notes.every((note) => screen.visible().includes(note)));
+  for (const note of notes) assert.equal(screen.visible().split(note).length, 2, note);
   assert.equal(model.requests.length, 4);
 });
