@@ -1,7 +1,10 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { registerCli } from "./cli.ts";
 import { readSkills, skillMessage, skillsSection } from "./plugin.ts";
 
 export default function (pi: ExtensionAPI): void {
+  registerCli(pi);
+
   pi.on("session_start", (_event, ctx) => {
     ctx.ui.setStatus("ai-team", "main");
   });

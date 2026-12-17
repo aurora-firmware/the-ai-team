@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 const REPOSITORY = join(import.meta.dirname, "../../..");
 const CHECKOUT_CLI = join(REPOSITORY, "cli");
 
-/** Which `ai-team` a stand-in `uvx` runs: the checkout's own CLI, or none (it prints the release asked for). */
+/** Which `ai-team` a stand-in `uvx` runs: the checkout's own CLI, or none (it prints the release asked for and the arguments, one per line). */
 export type UvxMode = "checkout" | "release";
 
 /** The four settings of `.ai-team.toml`; a key left out is left out of the file. */
@@ -47,7 +47,7 @@ export async function standInUvx(mode: UvxMode): Promise<string> {
   const body =
     mode === "checkout"
       ? `shift 4\nexec uv run --no-sync --quiet --project '${CHECKOUT_CLI}' ai-team "$@"`
-      : `echo "released from $3"`;
+      : `echo "released from $3"\nshift 4\nprintf '%s\\n' "$@"`;
   await writeScript(join(folder, "uvx"), body);
   return folder;
 }

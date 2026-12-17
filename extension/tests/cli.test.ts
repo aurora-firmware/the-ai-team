@@ -93,7 +93,7 @@ test("the arguments reach the command as they are, with no shell between (AC-013
 
   await pi.run("odd arguments");
 
-  assert.match(lastToolResult(model), /^released from /);
+  assert.deepEqual(lastToolResult(model).split("\n").slice(1, 3), ["$(echo injected)", "a b"]);
 });
 
 test("a session in a project with no uv on the PATH tells the product owner uv is needed (AC-013.2)", async () => {
@@ -114,6 +114,16 @@ test("a session with uv on the PATH shows no warning (AC-013.2)", async () => {
     model: await startModel(),
     project: await fixtureProject(),
     path: pathWith(await standInUvx("release")),
+  });
+
+  assert.deepEqual(warnings(pi.events), []);
+});
+
+test("a session outside an ai-team project shows no warning without uv (AC-013.2)", async () => {
+  const pi = await startPi({
+    model: await startModel(),
+    project: await emptyPath(),
+    path: await emptyPath(),
   });
 
   assert.deepEqual(warnings(pi.events), []);
