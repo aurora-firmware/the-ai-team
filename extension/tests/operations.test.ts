@@ -154,11 +154,20 @@ test("an interrupted `branch_compact` starts no role and opens the main conversa
 test("a resumed Reviewer knows its first brief and answer and the new brief (AC-007.1)", async () => {
   const model = await startModel();
   const pi = await startPi({ model });
-  model.answer(ask("fresh", "Review the heron.", "reviewer"), { text: "The heron limps." });
+  model.answer(
+    ask("fresh", "Review the heron.", "reviewer"),
+    { text: "The heron limps." },
+    returnReport("The heron is not fine."),
+  );
+  model.hold()();
+  model.hold()();
+  const giveReport = model.hold();
   await runs(pi, 2, "Have the heron reviewed.");
   const reviewer = await sessionFile(pi);
-  model.answer(returnReport("The heron is not fine."));
-  await runs(pi, 2, "Return your report.");
+  // The Reviewer gave no report, so the extension asks for it, and the Reviewer returns it.
+  const from = pi.events.length;
+  giveReport();
+  await pi.waitForRunEnd(pi.events.indexOf(await pi.waitForRunEnd(from), from) + 1);
   model.answer(ask("fresh", "Heal the heron.", "developer"), returnReport("The heron is healed."));
   await runs(pi, 3, "Have the heron healed.");
   model.answer(ask("resume", "Review the heron again.", "reviewer"));
@@ -166,11 +175,11 @@ test("a resumed Reviewer knows its first brief and answer and the new brief (AC-
   await runs(pi, 2, "Have it reviewed again.");
 
   const [brief, answer, request, call, result, ...rest] = conversation(model.requests.at(-1));
-  assert.deepEqual([brief, answer, request], [
+  assert.deepEqual([brief, answer], [
     { role: "user", text: "Review the heron." },
     { role: "assistant", text: "The heron limps." },
-    { role: "user", text: "Return your report." },
   ]);
+  assert.equal(request?.role, "user");
   assert.deepEqual([call?.role, result?.role], ["assistant", "tool"]);
   assert.deepEqual(rest, [{ role: "user", text: "Review the heron again." }]);
   assert.equal(await sessionFile(pi), reviewer);
