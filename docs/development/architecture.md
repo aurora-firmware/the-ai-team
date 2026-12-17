@@ -458,7 +458,7 @@ How S-012 is built. Tried on pi 1.10.0 with a stand-in model on 2026-12-17: the 
 operations, the brief that marks the role, the model switch, the system-prompt sections,
 the refusal, the `PATH` order, and both ways to drive pi in a test. The earlier trial
 S-012 cites showed rendered Markdown on pi 1.10.0, and the browser and both ways of
-editing on pi 1.6.0 only. Interrupting a compaction was not tried.
+editing on pi 1.6.0 only.
 
 **Where things live (ADR-006).**
 
