@@ -8,6 +8,7 @@ user-invocable: false
 # Role Report
 
 Every role ends its session with one report in the shape below.
+The last act of the session is to return that report the way `using-ai-team` (Roles and Conversations) says for your agent tool.
 The caller (the main session, an active loop, or the product owner) reads `Result` and `Next Owner` to decide what happens next, so both use only the values listed here.
 
 ## Input Requirements
