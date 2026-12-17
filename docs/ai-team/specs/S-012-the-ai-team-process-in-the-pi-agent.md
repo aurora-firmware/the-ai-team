@@ -1,7 +1,7 @@
 ---
 id: S-012
 title: The ai-team process in the pi agent
-version: '0.1'
+version: '0.2'
 status: approved  # draft | review | approved | superseded | withdrawn
 created: '2026-12-17'
 author: planner
@@ -121,9 +121,11 @@ change-requests. Its results and errors are those of the CLI (S-006, S-011).
 - A role asks for an operation it may not use, or names no earlier conversation: the
   operation is refused and the conversation stays where it is (REQ-009).
 - A role's run ends with no report: it is asked once for it, then the product owner is
-  told (REQ-010).
+  told. A Planner's run that ends with a question waits for the answer instead (REQ-010).
 - The product owner interrupts an agent: no operation it had asked for runs (REQ-011).
 - A conversation is too short to summarise: the work goes on unsummarised (REQ-008).
+- A compaction fails or is interrupted: nothing starts, the product owner is told, and the
+  conversation that asked stays open (REQ-008).
 - pi is closed during an item: the loop resumes the item from the tracker (REQ-015).
 - A setting is missing from `.ai-team.toml`: the CLI names it, and the agent asks the
   product owner, as in S-011 (REQ-012).
@@ -264,7 +266,10 @@ new brief.
 WHEN the agent asks for `compact`, the extension SHALL replace the earlier part of the
 conversation with a summary made with the given focus, and the work SHALL then go on
 without the product owner. WHEN a conversation is too short to summarise, for `compact`
-or `branch_compact`, the work SHALL go on with the conversation as it is.
+or `branch_compact`, the work SHALL go on with the conversation as it is. WHEN a
+compaction fails or is interrupted, the extension SHALL start nothing, SHALL tell the
+product owner, and SHALL leave open the conversation that asked for it. What the product
+owner wrote during a failed `branch_compact` SHALL be back in pi's editor.
 
 #### AC-008.1 — Summarised, and the work goes on
 
@@ -283,13 +288,24 @@ or `branch_compact`, the work SHALL go on with the conversation as it is.
 
 **Verification:** Test (integration), with the recording stand-in model.
 
+#### AC-008.3 — A compaction that fails
+
+- **Given:** a main conversation whose agent asked for `branch_compact`, and a product
+  owner who writes while pi compacts
+- **When:** the compaction fails
+- **Then:** no role starts, the main conversation is open again, the product owner is
+  told, and what they wrote is in pi's editor
+
+**Verification:** Test (integration), in pi's terminal interface.
+
 ### REQ-009 — Refused operations
 
 In a role's conversation the extension SHALL refuse `fresh`, `branch`, `branch_compact`
 and `resume`; in the main conversation it SHALL refuse `return`, and `resume` of a role
 with no earlier conversation. In a conversation that pi does not save, it SHALL refuse
-every operation except `compact`. A refusal SHALL tell the agent why and leave it in the
-same conversation.
+every operation except `compact`. It SHALL also refuse a second operation in the same
+run, and `return` when the file of the conversation that started the role no longer
+exists. A refusal SHALL tell the agent why and leave it in the same conversation.
 
 #### AC-009.1 — A role starts no role
 
@@ -311,10 +327,12 @@ same conversation.
 
 ### REQ-010 — A run that ends with no report
 
-WHEN a Developer's, Reviewer's or Architect's run ends without `return`, the extension
-SHALL ask that role once for its report. WHEN the next run also ends without one, the
-extension SHALL stop and tell the product owner which role returned none. A Planner's run
-MAY end with a question for the product owner, so the extension SHALL wait there.
+WHEN a role's run ends without `return`, the extension SHALL ask that role once for its
+report. WHEN the next run also ends without one, the extension SHALL stop and tell the
+product owner which role returned none. A Planner's run MAY instead end with a question
+for the product owner: WHEN it ends without `return` and its last answer holds a question
+mark, the extension SHALL take that answer as a question, ask for nothing, and wait for
+the product owner.
 
 #### AC-010.1 — Asked once, then stopped
 
@@ -331,6 +349,16 @@ MAY end with a question for the product owner, so the extension SHALL wait there
 - **When:** the product owner answers it
 - **Then:** the Planner's conversation had waited with no run in progress, and the next
   message it receives is the answer
+
+**Verification:** Test (integration), with the stand-in model.
+
+#### AC-010.3 — A Planner's report written as an answer
+
+- **Given:** a Planner whose run ends with its report as text, with no question mark and
+  no `return`
+- **When:** the run ends
+- **Then:** the Planner is asked once for its report, and the report it then returns
+  reaches the main conversation
 
 **Verification:** Test (integration), with the stand-in model.
 
@@ -564,14 +592,16 @@ existing plugin tests.
   `plugin/`. Basis: the Claude Code plugin reference, read 2026-12-17.
 - **pi can do what this spec asks.** Basis: a trial on pi 1.10.0 on 2026-12-17, with a
   stand-in model, showed the six operations, a command named `/ai-team:setup`, rendered
-  Markdown, and, on pi 1.6.0, the browser and both ways of editing. No full run with a
-  real model has been made; REQ-014 makes it.
+  Markdown, and, on pi 1.6.0, the browser and both ways of editing. A full run with a
+  real model, from a feature request to the status report, was made on pi 1.10.0 on
+  2026-12-17 (REQ-014, T-237).
 - **The extension is used in pi's terminal interface.** The product owner answers there.
 - **uv and network access**, for the CLI release, as for the plugin.
 - **The extension and the plugin are released together**, under one version. If that stops,
   REQ-013 no longer follows from the install.
-- **`AGENTS.md` gives the extension's code a change path.** Change Paths does not name
-  `extension/` yet; its row is added by direct pull request before development.
+- **`AGENTS.md` gives the extension's code a change path.** Its Change Paths row names
+  `extension/` and the root `package.json`. It landed by direct pull request (#107) on
+  2026-12-17, after development had started, by the product owner's decision.
 
 ## Success Criteria
 
@@ -601,3 +631,4 @@ None.
 
 | Date | What changed | Why | Affected tasks |
 |------|-------------|-----|----------------|
+| 2026-12-17 | REQ-010 statement: every role, the Planner included, is asked once for a missing report (was: the Developer, the Reviewer and the Architect); a Planner's run whose last answer holds a question mark waits for the product owner. AC-010.3 added. REQ-008 statement: what follows a compaction that fails or is interrupted. AC-008.3 added. REQ-009 statement: a second operation in the same run, and `return` when the file of the starting conversation is gone, are refused too. Failure and boundary paths follow (REQ-008, REQ-010). Assumptions: the full run with a real model was made (T-237), and the `AGENTS.md` row for `extension/` landed after development had started. Version bumped to 0.2. Driven by spec-truth reconciliation. No scope change | The built work is right and the spec was stale: a Planner's report written as text stalled the main conversation (B-058), a failed compaction was not specified (T-232, B-057), and two Assumptions described the time before development (T-228, T-237) | none |
