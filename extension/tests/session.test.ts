@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fillArguments, PLUGIN_DIR, readSkills, skillText } from "../plugin.ts";
+import { type Conversation, refusal, type SessionRequest } from "../session.ts";
 import { type Answer, isRecord, type ModelRequest, startModel } from "./support/model.ts";
 import { type PiSession, startPi } from "./support/pi.ts";
 
@@ -139,4 +140,59 @@ test("a Reviewer is started from the main conversation and returns", async (t) =
   await t.test("pi reports no error", () => {
     assert.deepEqual(pi.events.filter((event) => event.type === "extension_error"), []);
   });
+});
+
+test("a role that asks for a fresh role is refused and goes on (AC-009.1)", async () => {
+  const model = await startModel();
+  const pi = await startPi({ model });
+  model.answer(
+    fresh("planner", "Plan the pond."),
+    fresh("architect", "Check the pond."),
+    { text: "I go on alone." },
+  );
+
+  await runs(pi, 2, "Have the pond planned.");
+  const planner = await sessionFile(pi);
+  await pi.run("Go on.");
+
+  const ended = pi.events.filter((event) => event.type === "tool_execution_end");
+  assert.deepEqual(ended.map((event) => event.isError), [false, true]);
+  const [, , refused, later, ...more] = model.requests;
+  assert.match(conversation(refused).at(-1)?.text ?? "", /only the main conversation starts a role/i);
+  assert.deepEqual(conversation(later)[0], { role: "user", text: "Plan the pond." });
+  assert.deepEqual(conversation(later).at(-1), { role: "user", text: "Go on." });
+  assert.deepEqual(more, []);
+  assert.equal(await sessionFile(pi), planner);
+});
+
+const FRESH: SessionRequest = { operation: "fresh", role: "reviewer", text: "Review." };
+const RETURN: SessionRequest = { operation: "return", text: "Done." };
+const MAIN: Conversation = { role: undefined, isSaved: true, hasRequest: false };
+const REVIEWER: Conversation = { ...MAIN, role: "reviewer" };
+
+test("the main conversation may start a role and a role may return", () => {
+  assert.equal(refusal(FRESH, MAIN), undefined);
+  assert.equal(refusal(RETURN, REVIEWER), undefined);
+});
+
+test("a role may not start a role", () => {
+  assert.match(refusal(FRESH, REVIEWER) ?? "", /only the main conversation starts a role/i);
+});
+
+test("the main conversation has nothing to return to", () => {
+  assert.match(refusal(RETURN, MAIN) ?? "", /only a role returns a report/i);
+});
+
+test("a start without a role is refused", () => {
+  assert.match(refusal({ operation: "fresh", text: "Review." }, MAIN) ?? "", /name the role/i);
+});
+
+test("a conversation pi does not save is refused", () => {
+  assert.match(refusal(FRESH, { ...MAIN, isSaved: false }) ?? "", /does not save/i);
+  assert.match(refusal(RETURN, { ...REVIEWER, isSaved: false }) ?? "", /does not save/i);
+});
+
+test("a second request in the same run is refused", () => {
+  assert.match(refusal(FRESH, { ...MAIN, hasRequest: true }) ?? "", /already/i);
+  assert.match(refusal(RETURN, { ...REVIEWER, hasRequest: true }) ?? "", /already/i);
 });

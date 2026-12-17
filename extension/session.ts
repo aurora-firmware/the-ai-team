@@ -57,6 +57,35 @@ export interface SessionRequest {
   text: string;
 }
 
+/** The conversation in which the agent asks. */
+export interface Conversation {
+  /** The role whose conversation it is; none in the main conversation. */
+  role: Role | undefined;
+  /** False when pi keeps the conversation in memory only. */
+  isSaved: boolean;
+  /** Whether the current run has already asked for an operation. */
+  hasRequest: boolean;
+}
+
+/** Why the request may not be carried out, or nothing when it may. */
+export function refusal(request: SessionRequest, conversation: Conversation): string | undefined {
+  if (conversation.hasRequest) {
+    return "This run has already asked for an operation. End the run, so that it is carried out.";
+  }
+  if (!conversation.isSaved) {
+    return `pi does not save this conversation, so \`${request.operation}\` is not possible in it.`;
+  }
+  if (request.operation === "return") {
+    return conversation.role === undefined
+      ? "Only a role returns a report, and this is the main conversation."
+      : undefined;
+  }
+  if (conversation.role !== undefined) {
+    return `Only the main conversation starts a role. This one is the ${conversation.role}'s.`;
+  }
+  return request.role === undefined ? `Name the role that \`${request.operation}\` starts.` : undefined;
+}
+
 /** The brief of the open conversation, or nothing in the main conversation. */
 export function currentBrief(ctx: ExtensionContext): Brief | undefined {
   const last = ctx.sessionManager
@@ -107,7 +136,13 @@ export function registerSession(pi: ExtensionAPI): void {
       tier: Type.Optional(Type.Enum(TIERS, { description: "The model tier the role needs." })),
       text: Type.String({ description: "The brief for the role, or the role's report." }),
     }),
-    async execute(_id, request) {
+    async execute(_id, request, _signal, _onUpdate, ctx) {
+      const reason = refusal(request, {
+        role: currentBrief(ctx)?.role,
+        isSaved: ctx.sessionManager.getSessionFile() !== undefined,
+        hasRequest: remembered !== undefined,
+      });
+      if (reason !== undefined) throw new Error(reason);
       remembered = request;
       const text = `Accepted: \`${request.operation}\` is carried out when this run ends.`;
       return { content: [{ type: "text", text }], details: undefined, terminate: true };
