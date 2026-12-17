@@ -159,8 +159,8 @@ ai-team --version
 ## Setting up a project
 
 The agents and skills come from the plugin or the extension, and the CLI sets
-nothing up. In a Claude Code or pi session opened in the project's git
-repository, the product owner runs the setup skill:
+nothing up.
+In a Claude Code or pi session opened in the project's git repository, the product owner runs the setup skill:
 
 ```text
 /ai-team:setup
