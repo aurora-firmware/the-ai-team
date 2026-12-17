@@ -33,7 +33,7 @@ A skill that works for Opus may need more detail for Haiku. If a skill will be i
 Skills fall into three categories. The shape of the `SKILL.md` differs slightly per category.
 
 - **Procedures** — analytical, multi-step work. Have a numbered `Procedure`, `Escalation` section, `Quality Criteria`, and `Common Pitfalls` when the Pitfalls rule leaves rows. Examples: `tdd`, `code-review`, `integrate`, `debug`, `merge-conflicts`, `spec-breakdown-review`, `escalation-review`, `brainstorm`, `spec-breakdown`.
-- **Orchestrators** — autonomous loops that spawn subagents and drive workflows. Have a numbered `Procedure` with explicit `**Spawn the <Role> subagent**` blocks, `Commit Conventions`, `Hard Stops`, and `What This Skill Does NOT Do`; the shared review cycle, with its cycle counter and its reset, comes from `review-cycle`, which the loops call. The `using-ai-team` rule forbids starting one unasked. Examples: `work-loop` (with its thin entry points `dev-loop` and `bug-loop`), and `orchestrate`, which chains the loop with planning and reconciliation and takes each next step from the `using-ai-team` routing table.
+- **Orchestrators** — autonomous loops that start roles and drive workflows. Have a numbered `Procedure` with explicit `**Start a fresh <Role>**` blocks, `Commit Conventions`, `Hard Stops`, and `What This Skill Does NOT Do`; the shared review cycle, with its cycle counter and its reset, comes from `review-cycle`, which the loops call. The `using-ai-team` rule forbids starting one unasked. Examples: `work-loop` (with its thin entry points `dev-loop` and `bug-loop`), and `orchestrate`, which chains the loop with planning and reconciliation and takes each next step from the `using-ai-team` routing table.
 - **Actions** — simple document-creation or single-purpose operations. Short numbered list, usually no escalation section. Examples: `new-spec`, `new-task`, `new-bug`, `new-adr`, `status-report`. Rule skills that agents and other skills preload (`git-conventions`, `coding-standards`, `role-report`, `evidence-before-claims`) use the same short shape.
 
 ## The Separation Rule
@@ -65,7 +65,9 @@ Only create `assets/`, `references/`, or `scripts/` when the skill needs them. D
 
 ### Plugin Rules for Skills in This Repository
 
-A skill is one `SKILL.md` (frontmatter plus body) under `plugin/skills/<name>/`, with optional `assets/`, `references/` and `scripts/` folders. That folder is the skill's only copy: the Claude Code plugin ships it as it is, and Claude Code loads it as `ai-team:<name>`. It holds nothing else: a test fails on any other file or folder.
+A skill is one `SKILL.md` (frontmatter plus body) under `plugin/skills/<name>/`, with optional `assets/`, `references/` and `scripts/` folders. That folder is the skill's only copy: the Claude Code plugin ships it as it is, the pi extension reads it from there, and both offer it as `ai-team:<name>`. It holds nothing else: a test fails on any other file or folder.
+
+The text of a skill or agent must work in both agent tools, so it names neither them nor their own tools, models or variables. How each tool starts, continues and ends a role, and what its model tiers are, is written once, in the **Roles and Conversations** section of `using-ai-team`; every other text uses that section's words (*start a fresh `<role>`*, *continue the same `<role>`*, *compact this conversation*). Frontmatter keeps Claude Code's form, and the extension translates what it needs. A skill that works in one tool only (`board`, `changes`) is the exception. A command the product owner types is written `/ai-team:<name>`.
 
 A skill or agent names the project's artifact folder, integration branch and release branch by the variables `AI_TEAM_PROJECT_DIR`, `AI_TEAM_INTEGRATION_BRANCH` and `AI_TEAM_RELEASE_BRANCH`, never by a literal value or a `{{...}}` placeholder: nothing renders the plugin's text, so the same text serves every project. The **Project Variables** section of `using-ai-team` defines them and how a role finds their values; no other skill or agent repeats that.
 
@@ -169,13 +171,13 @@ Skills used inside an agent's report should align with the `Result: PASS | FAIL 
 
 ## Orchestrator Additions
 
-Orchestrators drive autonomous loops. They spawn subagents using a uniform prompt shape.
+Orchestrators drive autonomous loops. They start roles using a uniform prompt shape.
 
-### Subagent spawn prompt
+### Role start prompt
 
-Use the exact wording `**Spawn the <Role> subagent** (tier: <cheap | standard | top>) with this prompt:` followed by a quoted prompt block. Name the model tier at every spawn; the orchestrator's Dispatch Discipline section defines the tiers. The prompt must:
+Use the exact wording `**Start a fresh <Role>** (tier: <cheap | standard | top>) with this prompt:` followed by a quoted prompt block. Name the model tier at every start; the orchestrator's Dispatch Discipline section defines the tiers. The prompt must:
 
-- Name the skill the subagent should use (e.g., *"implement it using the `tdd` skill"*).
+- Name the skill the role should use (e.g., *"implement it using the `tdd` skill"*).
 - Name the target branch or canonical file path.
 - Specify the expected verdict vocabulary (`PASS / FAIL / ESCALATE`, or the full Output Format block).
 - End with: *"Populate every field of the Output Format block, including `Obstacles Encountered`."*
@@ -183,7 +185,7 @@ Use the exact wording `**Spawn the <Role> subagent** (tier: <cheap | standard | 
 Example from `review-cycle/SKILL.md`, which `work-loop` calls:
 
 ```markdown
-**Spawn the Developer subagent** (tier: standard) with this prompt:
+**Start a fresh Developer** (tier: standard) with this prompt:
 
 > "Implement the <task | bug> in the <task | bug> file `<path>` with the tdd skill. For a bug, the latest Diagnosis Log entry is the fix contract.
 > You are on branch `<branch>`; commit there.
@@ -199,7 +201,7 @@ The Developer → Reviewer → Architect → integrate cycle, its review-cycle c
 
 ### Frontmatter
 
-Orchestrators declare `Agent` in `allowed-tools` (to spawn subagents). The `using-ai-team` rule that a loop starts only when the product owner asks is the guard against starting one unasked. End the description with a sentence limiting use to an explicit product owner request.
+Orchestrators declare `Agent` in `allowed-tools` (Claude Code starts roles with it). The `using-ai-team` rule that a loop starts only when the product owner asks is the guard against starting one unasked. End the description with a sentence limiting use to an explicit product owner request.
 
 ```yaml
 allowed-tools: Read, Glob, Grep, Bash, Agent, Skill(integrate), Skill(git-conventions)
@@ -284,7 +286,7 @@ Keep `SKILL.md` focused on the core workflow. Move detail out when it is conditi
 - Put domain references, schemas, examples, or long policies in `references/`.
 - Put deterministic or fragile operations in `scripts/`.
 
-Reference every optional file directly from `SKILL.md` using `${CLAUDE_SKILL_DIR}/...`. **Keep references one level deep.** When a referenced file links to *another* file, Claude often previews with `head` instead of reading fully — leading to incomplete information. Every supplementary file should be reachable from `SKILL.md` directly.
+Reference every optional file directly from `SKILL.md` by its path in the skill's own folder (`references/…`), never through a variable of one agent tool. **Keep references one level deep.** When a referenced file links to *another* file, Claude often previews with `head` instead of reading fully — leading to incomplete information. Every supplementary file should be reachable from `SKILL.md` directly.
 
 For reference files longer than ~100 lines, include a **table of contents** at the top so partial reads still expose the full scope.
 
@@ -473,7 +475,7 @@ When Claude B forgets a rule, the rule probably isn't prominent enough — stren
 - Prose-only escalation without the 4-field structured block.
 - Pitfall, rationalization or red-flag rows that restate a step (see the Pitfalls rule).
 - Restating a rule another skill owns (`git-conventions`, `role-report`, `coding-standards`, `review-cycle`) instead of naming that skill.
-- Inconsistent spawn wording (`Spawn the X role`, `invoke the X agent`). Use `**Spawn the <Role> subagent** (tier: ...)` uniformly.
+- Inconsistent wording for starting a role (`Spawn the X role`, `invoke the X agent`). Use `**Start a fresh <Role>** (tier: ...)` uniformly.
 - Declaring `Skill(x)` in `allowed-tools` when the skill only references `x` descriptively and never invokes it.
 - Referencing `ai-process/` paths. Skills must be self-contained within the plugin's `agents/` and `skills/`.
 - First/second person in `description` (`I can…`, `You can…`). Always third person.
@@ -512,7 +514,7 @@ Before treating a skill as ready:
 - [ ] Verdict vocabulary aligned with `Result: PASS | FAIL | BLOCKED | ESCALATE`.
 - [ ] 4-field escalation block present if the skill can return `ESCALATE`.
 - [ ] Every Common Pitfalls, Rationalizations or Red Flags row passes the Pitfalls rule.
-- [ ] Orchestrators use `**Spawn the <Role> subagent** (tier: ...)` wording uniformly.
+- [ ] Orchestrators use `**Start a fresh <Role>** (tier: ...)` wording uniformly, and no text names an agent tool.
 
 **Scripts (if any)**
 - [ ] Forward-slash paths only.

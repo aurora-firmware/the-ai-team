@@ -387,11 +387,12 @@ def init_stamp():
     b = []
     b.append(panel(30, 110, 390, 380, "This repository", "the framework", "d1"))
     comps = [("Team definition", "ai-process/ rules · plugin/ agents + skills"),
-             ("Plugin", "agents, skills, setup, board, ai-team on PATH"),
+             ("Plugin", "Claude Code: agents, skills, setup, board"),
+             ("Extension", "pi: skills, roles, models, files, ai-team"),
              ("CLI", "ai-team · create, validate, move, report"),
              ("End-user docs", "cli/docs/ · guides/")]
     for i, (l1, l2) in enumerate(comps):
-        b.append(card(50, 180 + i * 74, 350, 60, "neutral", l1, l2, f"d{2 + i}"))
+        b.append(card(50, 190 + i * 58, 350, 48, "neutral", l1, l2, f"d{2 + i}"))
     b.append(arrow("M421,300 H458", "g", "d6"))
     b.append(f'<g class="n d6"><rect x="460" y="274" width="200" height="52" rx="26" fill="{CARD}" stroke="url(#brand)" stroke-width="2.5"/>'
              + txt(560, 306, "/ai-team:setup", "h mono", fill=WHITE) + "</g>")
@@ -408,9 +409,9 @@ def init_stamp():
         fits(what, "s", 1052 - 754 - 10 - len(path) * 8.2, path)  # monospace path is about 8.2px a character
         b.append(f'<g class="n d{8 + i // 2}"><rect x="740" y="{y - 16}" width="4" height="22" rx="2" fill="{col}"/>'
                  + txt(754, y, path, "t mono", anchor="start", fill=WHITE) + txt(1052, y, what, "s", anchor="end") + "</g>")
-    b.append(txt(560, 518, "The plugin keeps the agents and skills: the project holds none. ai-process/ stays here as the spec they implement.", "s", wrap="d12"))
-    return svg(1120, 545, "Install the plugin, run one command",
-               "The plugin brings the agents and skills; /ai-team:setup writes the project skeleton and settings.", "\n".join(b))
+    b.append(txt(560, 518, "The agents and skills stay in the plugin, which the extension reads: the project holds none. ai-process/ stays here as the spec they implement.", "s", wrap="d12"))
+    return svg(1120, 545, "Install the plugin or the extension, run one command",
+               "Claude Code or pi brings the agents and skills; /ai-team:setup writes the project skeleton and settings.", "\n".join(b))
 
 
 # -------------------------------------------------------------- 05 spec vs impl

@@ -52,8 +52,8 @@ A role that must read something before any other work may add one optional `## S
 
 ## Agent Source Files
 
-Each agent is one Markdown file under `plugin/agents/<role>.md`, the only copy of it, which Claude Code loads as `ai-team:<role>`:
-- YAML frontmatter carries `name`, `description`, `tools`, `model`, and `skills`; `tools` and `skills` are first-class frontmatter fields.
+Each agent is one Markdown file under `plugin/agents/<role>.md`, the only copy of it, which Claude Code loads as `ai-team:<role>` and the pi extension reads from there. The body names no agent tool; `guides/skill_template.md` (Plugin Rules) says how:
+- YAML frontmatter carries `name`, `description`, `tools`, `model`, and `skills`; `tools` and `skills` are first-class frontmatter fields. The frontmatter keeps Claude Code's form; the extension uses `skills`, and reads `model` as a tier (`haiku` cheap, `sonnet` standard, `opus` top).
 - The agent body contains the nine canonical sections in Markdown.
 
 ## Agent File Template

@@ -33,7 +33,8 @@ remains on stdout, so redirect or parse stdout without including the warning.
 
 ## Installation
 
-**Requirements:** Python 3.14 or later, or [uv](https://docs.astral.sh/uv/) for the Claude Code plugin.
+**Requirements:** Python 3.14 or later, or [uv](https://docs.astral.sh/uv/) for the Claude Code plugin and the pi extension.
+The pi extension also needs pi 1.10.0 or newer.
 
 ### With the Claude Code plugin
 
@@ -45,7 +46,10 @@ In Claude Code, run:
 
 The plugin (`plugin/` in this repository, listed by `.claude-plugin/marketplace.json`) puts `plugin/bin/ai-team` on the PATH of Claude's Bash tool, after your own PATH entries. It runs the release wheel whose version is the plugin's `version` through `uvx`, so `ai-team` is available to Claude, not in your own terminal. An `ai-team` you installed yourself runs instead. A SessionStart hook tells Claude, in a project with `.ai-team.toml`, when uv is missing, when another `ai-team` runs instead of the plugin's, and when `.claude/agents/` or `.claude/skills/` holds an exported copy of an agent or skill the plugin ships (left by ai-team 1.x), which can be deleted.
 
-The plugin is also the only source of the agents and skills. Claude Code offers them as `ai-team:<name>` (`ai-team:dev-loop`, `ai-team:developer`), and each agent preloads its skills by that name (`skills: ai-team:using-ai-team ai-team:tdd ...`). They live in `plugin/agents/` and `plugin/skills/`; the CLI package carries none of them, and no command exports or copies them. A plugin release ships the agents, skills and CLI of one version.
+The plugin is also the only source of the agents and skills, for Claude Code and for the pi extension, which reads the same files.
+Claude Code offers them as `ai-team:<name>` (`ai-team:dev-loop`, `ai-team:developer`), and each agent preloads its skills by that name (`skills: ai-team:using-ai-team ai-team:tdd ...`).
+They live in `plugin/agents/` and `plugin/skills/`; the CLI package carries none of them, and no command exports or copies them.
+A plugin release ships the agents, skills and CLI of one version.
 
 In a project with `.ai-team.toml`, the plugin also shows a work board, read from `ai-team status --json` and the `ai-team list ... --json` commands with the same `ai-team` Claude runs:
 
@@ -55,6 +59,73 @@ In a project with `.ai-team.toml`, the plugin also shows a work board, read from
 - **`/ai-team:changes`**, which lists every item this session changed.
 
 A spec counts as done when all its tasks are completed; one whose tasks were never tracked shows "no tracked tasks". The board refreshes every minute, right after Claude runs an `ai-team` command that changes state (`task`, `bug`, `change-request`, `spec` or `adr`), and when a role subagent reports. `/ai-team:board` and `/ai-team:changes` are the plugin's two skills (`plugin/skills/`); the board answers them itself, so they reach the model only where the board is not loaded, and then summarise `ai-team status` instead. Its code is a hooks module, `plugin/hooks/board.tsx`, with its tests in `plugin/hooks/board.test.tsx` (`claude plugin test plugin`). The terminal draws no Claude Code theme, so the board's colours are its own.
+
+### With the pi extension
+
+The ai-team also runs in the [pi agent](https://pi.dev), from the same roles and skills as in Claude Code.
+Install the extension once, for your user:
+
+```bash
+pi install git:github.com/aurora-firmware/the-ai-team
+```
+
+To install a release instead of the repository's default branch, add its tag, with no `v` prefix: `pi install git:github.com/aurora-firmware/the-ai-team@<release tag>`.
+The install adds no file to your projects.
+pi pins a tag: `pi update --extensions` keeps an install at its tag, so to move to another release, run `pi remove git:github.com/aurora-firmware/the-ai-team@<old tag>` and install the new tag.
+Without a tag, `pi update --extensions` brings the install to the head of the default branch.
+`pi list` shows what is installed; pi's own documentation has the other package commands.
+
+Like the plugin, the extension runs the `ai-team` CLI release of its own version through `uvx`, so [uv](https://docs.astral.sh/uv/) must be on the PATH.
+When a session starts in a project with `.ai-team.toml` and uv is missing, pi tells you.
+The extension puts its CLI in front of the PATH pi runs with, for the agent's shell commands and for its own `ai_team` tool, so it runs before an `ai-team` you installed yourself: the other order than in Claude Code.
+The agent also has a tool, `ai_team`, that runs the same CLI with the arguments it gives, and a tool, `ai_team_session`, that moves the work from one role's conversation to another's.
+Neither is a command you type.
+
+In a git repository, set the project up with `/ai-team:setup`, as [Setting up a project](#setting-up-a-project) describes.
+
+**Commands.**
+
+| Command | What it does |
+|---|---|
+| `/ai-team:<skill> [arguments]` | Runs a skill, under its name in Claude Code (`/ai-team:work-loop`, `/ai-team:new-bug The list is empty`). Every skill a user can start is offered, except `board` and `changes`, which Claude Code's interface needs |
+| `/ai-models` | Shows the model and thinking level of each tier, and lets you set or clear one, from the models available to you in pi |
+| `/open <file>` | Shows a Markdown file rendered, and scrollable, in pi (Esc or `q` closes it); opens an HTML file in the default browser. Any other file is refused |
+| `/edit <file>` | Opens any text file in your editor |
+
+A path is read from the project folder.
+The roles and skills are read again before each run, so a role or skill you change with `/edit` is used from the next run, with no reload.
+
+**Roles and the conversation.**
+The roles and skills tell the agent when to start a role.
+Each role works in a conversation of its own, and the extension moves between them: the role's instructions are in its conversation only, and its report goes back to the conversation that started it.
+The footer of pi shows the role at work, or `main` in the main conversation.
+Only the main conversation starts a role, and only one role works at a time, on one work item.
+A role whose run ends with no report is asked for it once, and then pi tells you which role returned none.
+A Planner whose last answer holds a question mark has ended with a question for you, and pi waits for your answer.
+If you interrupt a run, nothing the agent had asked for runs until you write.
+
+**Model tiers.**
+A role runs on a tier: `cheap`, `standard` or `top`.
+The agent names the tier when it starts the role, and otherwise the role's definition does (its `model` field: `haiku` is `cheap`, `sonnet` is `standard`, `opus` is `top`).
+`/ai-models` stores your choice in `ai-team.json` in pi's own folder, so it applies to every project and survives a restart, and no project file changes.
+A tier you have not set, and a tier whose model pi no longer offers, run on the model of the main conversation; for the second, pi also tells you.
+When the role returns, the main conversation has its own model again.
+
+**Editor.**
+`/edit` runs the editor named by the `VISUAL` variable, else `EDITOR`, else `nano`; when none can run, it asks you to set `EDITOR`.
+The editor must return only when you close the file.
+In tmux it opens in a window of its own and pi stays usable.
+Outside tmux it has pi's terminal until you close it.
+
+**Resuming after pi was closed.**
+The tracker records each work item's stage.
+Start pi in the project and run the loop again (`/ai-team:work-loop`): it continues the item that was in progress from its stage, and does not start it again.
+What a role had said when pi stopped in the middle of an answer is not recovered.
+
+**What pi does not have.**
+There is no work board, no notice of a change of state and no `/ai-team:board` or `/ai-team:changes`; ask the agent for `ai-team status`, or run `/ai-team:status-report`.
+Work does not run in parallel, and Windows is not supported.
+The extension works in pi's terminal interface.
 
 ### From GitHub Releases
 
@@ -87,9 +158,9 @@ ai-team --version
 
 ## Setting up a project
 
-The agents and skills come from the plugin, and the CLI sets nothing up. In a
-Claude Code session opened in the project's git repository, the product owner
-runs the plugin's setup skill:
+The agents and skills come from the plugin or the extension, and the CLI sets
+nothing up.
+In a Claude Code or pi session opened in the project's git repository, the product owner runs the setup skill:
 
 ```text
 /ai-team:setup
@@ -112,7 +183,7 @@ answers the product owner gives. It then:
 A key with no valid answer is not recorded, and nothing that needs it is
 written. Setup stops before writing anything outside a git repository.
 
-Run it again after a plugin update: it keeps every key already set, asks only
+Run it again after a plugin or extension update: it keeps every key already set, asks only
 for missing ones, and offers to refresh the shipped files that differ.
 `ai-team check-layout` shows what is missing at any time.
 
@@ -667,6 +738,8 @@ so it cannot crash the whole CLI.
 
 ### How to run the tests
 
+There are two suites, the CLI's first:
+
 ```bash
 cd cli
 uv run pytest
@@ -678,10 +751,22 @@ Run a specific test file:
 uv run pytest tests/test_task_new.py -v
 ```
 
+And the pi extension's, from the repository root, after `npm ci` once:
+
+```bash
+npm run check
+npm test
+```
+
+`npm run check` type-checks the extension and its tests.
+`npm test` runs the tests with Node's own runner; they need `git`, `tmux` and `uv`, and a synced `cli/` environment (`uv sync` in `cli/`).
+The plugin's own tests are a third suite (`claude plugin test plugin`). [`tech_stack.md`](../../docs/development/tech_stack.md#the-pi-extension-s-012-adr-006) has the tools.
+
 ### Where the agents and skills live
 
-They are not part of the CLI package. The plugin is their only source and route
-(ADR-005), and nothing exports, copies or generates them:
+They are not part of the CLI package. They live once, under `plugin/`:
+Claude Code gets them through the plugin and pi through the extension (ADR-006), and
+nothing exports, copies or generates them:
 
 - `plugin/agents/<role>.md` — one source file per agent.
 - `plugin/skills/<name>/SKILL.md` — one source file per skill, plus its optional
@@ -719,6 +804,10 @@ git push origin 1.2.3
 
 CI then builds the wheel and sdist, regenerates `commands.md`, and publishes a
 GitHub Release with those files attached.
+
+The tag is also the release of the pi extension, which has no build and no version of its own: `pi install git:github.com/aurora-firmware/the-ai-team@<tag>` installs the repository at the tag.
+Its CLI is the wheel of the plugin's `version`, and that wheel exists only once CI has published the release, so an extension installed at a tag cannot run `ai-team` until then.
+An install without a tag follows the default branch, whose `version` may name a release that is not published yet.
 
 **Release hygiene.** Public releases must not include secrets, tokens, passwords,
 environment variable values, usernames, emails, machine paths, hostnames, or any

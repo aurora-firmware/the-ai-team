@@ -23,12 +23,19 @@ jobs:
       - name: Sync dependencies
         working-directory: cli
         run: uv sync
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install npm packages
+        run: npm ci
       - name: Check ruff format
         working-directory: cli
         run: uv run ruff format --check .
       - name: Run ruff lint
         working-directory: cli
         run: uv run ruff check .
+      - name: Check the pi extension's types
+        run: npm run check
       - name: Check generated docs are up to date
         run: |
           before="$(mktemp)"
@@ -52,13 +59,23 @@ jobs:
     runs-on: [self-hosted, docker]
     container: ghcr.io/astral-sh/uv:python3.14-trixie-slim
     steps:
-      - name: Install git
-        run: apt-get update && apt-get install -y --no-install-recommends git
+      - name: Install git and tmux
+        run: apt-get update && apt-get install -y --no-install-recommends git tmux
       - uses: actions/checkout@v6
       - name: Sync dependencies
         working-directory: cli
         run: uv sync
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install npm packages
+        run: npm ci
+      - name: Run the pi extension's tests
+        id: extension-tests
+        run: npm test
       - name: Run pytest
+        # Also after a failure of the extension's tests, so that one run reports both.
+        if: success() || steps.extension-tests.outcome == 'failure'
         working-directory: cli
         run: uv run pytest
 

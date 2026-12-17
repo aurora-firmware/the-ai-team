@@ -67,7 +67,7 @@ these answers record the setup that already exists.
   builds the wheel and sdist with `uv build` (a `-label` suffix becomes a PEP 440
   local version) and publishes a GitHub Release with the wheel, the sdist and
   `cli/docs/commands.md`, with generated release notes.
-- **Plugin tests and checks (S-011; ADR-005).** S-010's two checks are the whole
+- **Plugin tests and checks (S-011; ADR-006).** S-010's two checks are the whole
   pipeline. The `lint` job's plugin step parses the plugin's JSON files
   (`.claude-plugin/marketplace.json`, `plugin.json`, `hooks.json`), runs `bash -n` on
   `plugin/bin/ai-team` and `plugin/hooks/session-start.sh`, and tests that both are
@@ -81,6 +81,34 @@ these answers record the setup that already exists.
   and the plugin version, which the product owner sets at the release, must equal the
   tag. `cli/scripts/gen_docs.sh` regenerates `cli/docs/commands.md` from the CLI's
   commands and help text.
+
+## The pi extension (S-012; ADR-006)
+
+The design is in [`architecture.md`](architecture.md#the-pi-extension-s-012).
+
+- **Language and runtime.** TypeScript, which pi loads without a build. Development and
+  CI use Node 24, added to `mise.toml`; pi 1.10.0 itself needs 22.19 or newer. The code
+  keeps to the syntax Node can run by removing the types.
+- **Packages.** npm, with `package-lock.json` committed and `/node_modules/` ignored. The
+  packages pi supplies (`@earendil-works/pi-coding-agent`, `@earendil-works/pi-tui`,
+  `typebox`) are `peerDependencies` with `*`. For development they are also
+  `devDependencies` at the exact versions of pi 1.10.0, beside `typescript` and
+  `@types/node`. pi installs a package without its development dependencies. A newer pi is
+  taken by raising these versions in a change of its own.
+- **Type check.** `npm run check`: `tsc` in strict mode with no output, over the code and
+  the tests. There is no second formatter or linter.
+- **Tests.** `npm test`: Node's own test runner, which needs no test package. They need
+  `git`, `tmux`, `uv` and a synced `cli/` environment.
+- **Commands** (from the repository root), which must pass besides those of `cli/`:
+  `npm ci` once, then `npm run check` and `npm test`.
+- **CI.** The container and the two checks stay as they are (S-010). Both jobs add Node
+  with `actions/setup-node` and run `npm ci`. `lint` then runs `npm run check`. `test` also
+  installs `tmux`, and runs `npm test` after `uv sync` and before `uv run pytest`, which
+  stays the last step and also runs when `npm test` failed, so one run reports both. The
+  `release` job is unchanged: pi installs from the tag, so nothing is added to a release.
+- **Rejected.** A third CI job: S-010 names two checks and makes a release wait for those
+  two. A container with both Node and uv: one more image to build and keep. Debian's
+  `nodejs` package: too old for pi. Vitest: a dependency for what Node already does.
 
 ## Command reference generation
 

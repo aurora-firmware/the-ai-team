@@ -20,3 +20,6 @@ __pycache__/
 # Editor type-checking config for the plugin hooks module, written by Claude Code
 # with the generated (ignored) plugin/.claude-plugin/types/
 /plugin/tsconfig.json
+
+# npm packages
+/node_modules/
