@@ -446,3 +446,189 @@ an agent as the main thread and does not preload `skills:`.
   `core/config.py` is where it would take its names and validators.
 - Deferred: `claude plugin validate` in CI. The CI container has no Claude Code, and
   no criterion needs it; the maintainer runs it before a release.
+
+### The pi extension (S-012, not approved yet)
+
+How S-012 is built. It binds when S-012 is approved and ADR-006 accepted. Until then
+ADR-005 stands, and the Components table, the diagram and the "Single source", "One
+agent tool" and "One version" points above describe Claude Code only; they change when
+ADR-006 is accepted. Tried on pi 1.10.0 with a stand-in model on 2026-12-17: the six
+operations, the brief that marks the role, the model switch, the system-prompt sections,
+the refusal, the `PATH` order, and both ways to drive pi in a test. Opening and editing
+files were tried on pi 1.6.0 only. Interrupting a compaction was not tried.
+
+**Where things live (ADR-006).**
+
+| Part | Path |
+|---|---|
+| Package manifest pi reads, with the development scripts and tools | `package.json` and `package-lock.json` at the repository root |
+| The extension's code and its tests | `extension/`, `extension/tests/` |
+| Roles and skills, read at run time | `plugin/agents/`, `plugin/skills/` |
+| Launcher of the CLI release, and the one version | `plugin/bin/ai-team`, `plugin/.claude-plugin/plugin.json` |
+
+- `pi install git:…` clones the whole repository, so the extension finds `plugin/`
+  beside its own folder. The manifest names only the extension's entry file. It declares
+  no skills, is `private`, and has no `version`: the plugin manifest's version is the
+  only one.
+- `extension/` has one module per concern: the skills and roles read from `plugin/`, the
+  conversation operations, the CLI, the model tiers, and opening and editing files. It
+  has no runtime dependency beyond the packages pi supplies.
+
+**Skills and roles.**
+
+- One function lists the folders of `plugin/skills/` without `board` and `changes`. The
+  commands and the list given to the agent both come from it, so they cannot disagree.
+- Each skill without `user-invocable: false` is registered as the command
+  `ai-team:<name>`. The command reads `SKILL.md` when it runs, drops the frontmatter,
+  puts the arguments in place of `$ARGUMENTS` (after the text when the skill has no such
+  place), names the skill's folder, and sends the result as the user's message.
+- The agent gets a system-prompt section, `ai-team-skills`, with the name
+  (`ai-team:<name>`), description and file of every skill in the list, and the rule that
+  a skill name in the ai-team's text, with or without `ai-team:`, means the one listed
+  there. The skills are not handed to pi's own skill discovery: there the first skill of
+  a name wins, so a user's `code-review` could replace the plugin's, and each skill would
+  be offered a second time as `/skill:<name>`.
+- A role's conversation gets one more section, `ai-team-role`: the body of
+  `plugin/agents/<role>.md` and the text of each skill its `skills:` field names. Both
+  sections are built from the files before each run, so an edited file is used by the
+  next run with no reload.
+
+**The conversation operations.**
+
+- The agent calls one tool, `ai_team_session`, with `operation`, `role`, `tier` and
+  `text` (the brief, the report, or what to keep). The shared skill text names this tool
+  and its operations, so these names are fixed.
+- pi changes sessions only from a command. The tool checks the request, remembers it and
+  ends the run. When the run has settled, the extension dispatches its internal command
+  `/ai-team-session`, which takes the remembered request and carries it out. Typed by
+  hand, with nothing remembered, the command does nothing.
+- A request the rules refuse makes the tool fail with the reason, and nothing is
+  remembered. The decision is one pure function of the operation, whether the
+  conversation is a role's, whether pi saves the conversation, and the roles it has
+  already started. A second request in the same run is refused too.
+- **The brief marks the role.** The brief is sent as a custom message, `ai-team-brief`,
+  that starts the run. Its details hold the role, the file of the conversation that
+  started it, and the model to run on. A conversation is a role's when its branch holds
+  such a message, and the last one counts. No other state is kept, so closing pi or
+  compacting a conversation loses nothing.
+
+  | Operation | How |
+  |---|---|
+  | `fresh` | New session with this one as its parent, then the brief |
+  | `branch` | Copy of the session up to its last entry, then the brief |
+  | `branch_compact` | The same copy, compacted on the main conversation's model, then the brief |
+  | `resume` | The newest session, by creation, whose parent is this one and whose brief names the role, then the new brief |
+  | `return` | Switch to the session the brief names, then the report, headed by the role's name, as a user message |
+  | `compact` | pi's compaction with the given focus, then a message that tells the agent to go on |
+
+- Compaction is pi's own, which keeps the most recent messages (pi's
+  `compaction.keepRecentTokens`) and summarises the rest. When pi answers that there is
+  nothing to compact, the work goes on as it is. When compaction is interrupted or fails
+  for another reason, nothing starts, the product owner is told, and the main
+  conversation is the open one again.
+- An interrupted run settles as aborted: the remembered request is dropped.
+- A Developer's, Reviewer's or Architect's run that settles with no request is asked once
+  for its report. The second time, pi shows a warning that names the role and nothing is
+  sent. The count starts again when the product owner writes, or with a new brief.
+- The status entry `ai-team` in pi's footer names the role, or `main`.
+
+**The CLI.**
+
+- The extension puts `plugin/bin` first on the `PATH` of pi's own process, once. The
+  shell tool inherits it, so `ai-team` is the launcher's even when the user has another
+  one. Claude Code puts the same folder last; S-012 REQ-013 asks for the other order.
+- The tool `ai_team` takes the command's arguments as a list, and an optional text for
+  standard input, and runs the launcher with no shell between. It returns standard
+  output. On a non-zero exit it fails with everything the command printed. Output longer
+  than pi's limit for a tool is cut, with a line saying so. It lists no commands of its
+  own, so a new CLI command needs no change here.
+- At session start, with an `.ai-team.toml` in the folder or above it and no `uvx` on the
+  `PATH`, pi shows a warning that uv is needed.
+
+**Models.**
+
+- `/ai-models` uses pi's selection dialogs and writes `ai-team.json` in pi's personal
+  folder (`getAgentDir()`): for each tier set, its provider, model and thinking level.
+- The model is decided when a role starts: the tier's model when pi lists it as
+  available, otherwise the main conversation's model and thinking level. The brief
+  carries the decision, and the role's conversation applies it before its first request.
+  It is passed even when no tier is set, because a new session would start on pi's
+  default model. pi records the model in each session, so returning and resuming bring
+  back the right one.
+- With no tier given, the `model` field of the role's definition decides: `haiku` is
+  `cheap`, `sonnet` is `standard` and `opus` is `top`.
+
+**Opening and editing.**
+
+- `/open` shows Markdown with pi's own Markdown component in an overlay that scrolls, and
+  gives an HTML file to `xdg-open` (`open` on macOS), detached. `/open` and `/edit` refuse
+  a file that does not exist.
+- `/edit` runs the editor through `sh`, with the file as a separate argument, so a name is
+  never shell code. With `TMUX` set it opens a tmux window and pi stays usable; otherwise
+  pi's screen stops until the editor ends, and is then drawn again.
+
+**How the shared text names the tools.** `using-ai-team` holds the one table of
+how each tool starts, continues and ends a role. Every other role and skill text says
+"start a fresh `<role>`", "start the `<role>` from this conversation", "continue the same
+`<role>`", "return the report" and "compact this conversation", and points there.
+
+| Step | Claude Code | pi |
+|---|---|---|
+| Start a fresh role | The `Agent` tool with `ai-team:<role>` and the tier's model | `fresh` |
+| Start a role from this conversation | The same; the brief carries what was decided here | `branch`, or `branch_compact` after a long conversation |
+| Continue the same role | A message to the agent that ran before | `resume` |
+| Return the report | The final message | `return` |
+| Compact this conversation | Nothing to do | `compact` |
+
+The tiers map to `haiku`, `sonnet` and `opus` in the Claude Code column only.
+
+**Tests.** They run real pi 1.10.0 from the development dependencies, never a mocked
+extension interface, because what can break is the fit with pi.
+
+- Most integration tests start `pi --mode rpc` with this repository as the package, a
+  temporary personal folder (`PI_CODING_AGENT_DIR`), and a stand-in model: a local HTTP
+  server in the test, on a free port, that records each request and answers from a
+  script. A small line client drives pi, because the one pi ships cannot answer a dialog.
+- pi's RPC mode draws no screen. The tests of `/open` with Markdown and of `/edit` run pi
+  in a private tmux server and read its pane. "Outside tmux" is the same with `TMUX`
+  removed from pi's environment.
+- `uvx`, `xdg-open`, the editor and another `ai-team` are stand-in scripts on the test's
+  `PATH`. The stand-in `uvx` runs the CLI of the checkout, or prints the release it was
+  asked for.
+- A test waits for an event, a recorded request or a text on the pane, never for a time.
+- The type check (`npm run check`) covers the code and the tests.
+
+**Demonstrations.** Before a release there is no wheel of its version, so `uvx` is a
+script in a scratch folder, first on the `PATH` of the demonstration's pi only, that runs
+the CLI built from the branch. An extension under test is installed from a local checkout,
+or from GitHub at a pushed commit.
+
+**Checks.** Scope and what each needs exposed. Nothing is added to the product for a
+check: the tests use pi's own settings, the status entry and stand-ins on the `PATH`.
+
+| Criterion | Method and scope |
+|---|---|
+| AC-001.1, AC-014.1, AC-015.1, AC-022.1 | Demonstration in the sample project; AC-022.1 also runs the existing plugin tests |
+| AC-002.1 | Inspection of `extension/` |
+| AC-003.1, AC-003.2, AC-004.1, AC-004.2, AC-005.1, AC-006.1, AC-007.1, AC-008.1, AC-008.2, AC-010.1, AC-010.2, AC-011.1, AC-016.1, AC-017.1, AC-020.2 | Integration, RPC mode and the stand-in model; AC-004.2 reads the status entry, AC-016.1 answers the dialogs |
+| AC-009.1 | Integration for one refusal; unit tests of the deciding function for the others |
+| AC-012.1, AC-012.2 | Integration, RPC mode, a fixture project and the CLI of the checkout |
+| AC-013.1, AC-013.2, AC-019.1 | Integration, RPC mode and stand-in scripts |
+| AC-018.1, AC-020.1 | Integration, pi in a private tmux server |
+
+**Seams and deferred decisions.**
+
+- No volatility seam. Reading `plugin/` and calling pi each sit in the modules that need
+  them; an adapter over pi's interface would have one user.
+- Deferred: the work board and notices in pi (S-012 REQ-021). Nothing here depends on it.
+
+**Rejected alternatives.**
+
+- pi's own skill discovery and `/skill:` commands: a name collision can pick another
+  skill, and arguments are added after the text instead of in their place.
+- A reload after `/edit`: not needed, since the files are read for each run.
+- One tool for each CLI command: a second description of the CLI that would go stale.
+- Replacing pi's shell tool to set the `PATH`: changing the process environment is one
+  line and leaves the tool alone.
+- A role recorded in a file or in memory: the brief already says it and stays with the
+  conversation.
