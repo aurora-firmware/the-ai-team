@@ -9,6 +9,8 @@ import { Value } from "typebox/value";
 import { type Role, ROLES } from "./plugin.ts";
 
 const BRIEF_TYPE = "ai-team-brief";
+/** How pi 1.10.0 says that a conversation is too short to compact, or was compacted just before. */
+const NOTHING_TO_COMPACT = /^(Nothing to compact|Already compacted)/;
 const COMMAND = "ai-team-session";
 const OPERATIONS = ["fresh", "branch", "branch_compact", "resume", "return", "compact"] as const;
 const TIERS = ["cheap", "standard", "top"] as const;
@@ -147,12 +149,36 @@ async function startFresh(ctx: ExtensionCommandContext, brief: Brief, text: stri
   });
 }
 
-async function startBranch(ctx: ExtensionCommandContext, brief: Brief, text: string): Promise<void> {
+/** Compacts the open conversation, and resolves with the reason when pi did not finish. */
+async function compact(ctx: ExtensionContext, focus?: string): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    ctx.compact({
+      customInstructions: focus,
+      onComplete: () => resolve(undefined),
+      // With nothing to compact, the work goes on with the conversation as it is.
+      onError: ({ message }) => resolve(NOTHING_TO_COMPACT.test(message) ? undefined : message),
+    });
+  });
+}
+
+function warnNotCompacted(ctx: ExtensionContext, reason: string): void {
+  ctx.ui.notify(`The compaction did not finish, so the ai-team started nothing: ${reason}`, "warning");
+}
+
+/** Opens a copy of the conversation up to its last entry. */
+async function branch(ctx: ExtensionCommandContext, withSession: WithSession): Promise<void> {
   const last = ctx.sessionManager.getLeafId();
   if (last === null) throw new Error("This conversation is empty, so there is nothing to branch from.");
-  await ctx.fork(last, {
-    position: "at",
-    withSession: (session) => sendBrief(session, brief, text),
+  await ctx.fork(last, { position: "at", withSession });
+}
+
+async function startCompactedBranch(ctx: ExtensionCommandContext, brief: Brief, text: string): Promise<void> {
+  await branch(ctx, async (session) => {
+    const failure = await compact(session);
+    if (failure === undefined) return sendBrief(session, brief, text);
+    await session.switchSession(brief.parent, {
+      withSession: async (main) => warnNotCompacted(main, failure),
+    });
   });
 }
 
@@ -212,7 +238,8 @@ export function registerSession(pi: ExtensionAPI): void {
       } else if (role !== undefined && parent !== undefined) {
         const started = { role, parent, model: currentModel(pi, ctx) };
         if (operation === "fresh") await startFresh(ctx, started, text);
-        if (operation === "branch") await startBranch(ctx, started, text);
+        if (operation === "branch") await branch(ctx, (session) => sendBrief(session, started, text));
+        if (operation === "branch_compact") await startCompactedBranch(ctx, started, text);
       }
     },
   });
