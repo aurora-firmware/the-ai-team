@@ -4,8 +4,8 @@ This guide explains what to adapt when adopting the AI team framework for your p
 
 ## What the Plugin Provides As-Is
 
-The ai-team Claude Code plugin is the only source of the agents and skills.
-Claude Code loads them from the installed plugin, namespaced as `ai-team:<name>` (for example `ai-team:dev-loop` and `ai-team:developer`); nothing is copied into your project.
+The ai-team plugin is the only source of the agents and skills, for both supported agent tools, Claude Code and pi.
+Claude Code loads them from the installed plugin, namespaced as `ai-team:<name>` (for example `ai-team:dev-loop` and `ai-team:developer`); the pi extension reads the same files from its own install and offers the skills as `/ai-team:<name>` commands. Nothing is copied into your project.
 They are generic and work for any project without modification:
 
 | Category | Where it comes from |
@@ -14,7 +14,7 @@ They are generic and work for any project without modification:
 | **Skill definitions** | The plugin's `skills/` — procedures are language-agnostic |
 | **Action skills** | Action skills in the plugin's `skills/` |
 
-Updating the plugin (`/plugin update`) is how your project gets a newer version of them.
+Updating the plugin (`/plugin update`) or the extension (`pi update --extensions`) is how your project gets a newer version of them.
 
 The `ai-process/` specification documents (process docs, guidelines, architecture docs) are **not** shipped. They live in the AI team definition meta-repository and serve as the authoritative spec for the rules that agents and skills implement. Your project does not need them; the agent and skill files already embed the rules they need to execute.
 
@@ -121,6 +121,7 @@ To change the gate model, the escalation thresholds or the set of roles, change 
 ### Adding New Agent Roles
 
 A project's own agents and skills live in its `.claude/agents/` and `.claude/skills/`, next to the plugin's, under names the plugin does not use.
+The pi extension reads only the plugin's roles and skills, so these are for Claude Code.
 
 Use `guides/agent_template.md` as a reference. Common additions:
 - **DevOps agent** — manages CI/CD, deployment, infrastructure.
