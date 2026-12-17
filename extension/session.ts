@@ -10,7 +10,7 @@ import { type Role, ROLES } from "./plugin.ts";
 
 const BRIEF_TYPE = "ai-team-brief";
 const COMMAND = "ai-team-session";
-const OPERATIONS = ["fresh", "return"] as const;
+const OPERATIONS = ["fresh", "branch", "branch_compact", "resume", "return", "compact"] as const;
 const TIERS = ["cheap", "standard", "top"] as const;
 
 type ThinkingLevel = ReturnType<ExtensionAPI["getThinkingLevel"]>;
@@ -54,7 +54,7 @@ export interface SessionRequest {
   operation: (typeof OPERATIONS)[number];
   role?: Role;
   tier?: (typeof TIERS)[number];
-  /** The brief or the report. */
+  /** The brief, the report, or what a compaction must keep. */
   text: string;
 }
 
@@ -66,6 +66,8 @@ export interface Conversation {
   isSaved: boolean;
   /** Whether the current run has already asked for an operation. */
   hasRequest: boolean;
+  /** The roles this conversation has started; needed only for `resume`. */
+  startedRoles?: readonly Role[];
   /** The file of the conversation that started the role, when it no longer exists. */
   missingParent?: string | undefined;
 }
@@ -75,6 +77,7 @@ export function refusal(request: SessionRequest, conversation: Conversation): st
   if (conversation.hasRequest) {
     return "This run has already asked for an operation. End the run, so that it is carried out.";
   }
+  if (request.operation === "compact") return undefined;
   if (!conversation.isSaved) {
     return `pi does not save this conversation, so \`${request.operation}\` is not possible in it.`;
   }
@@ -91,7 +94,11 @@ export function refusal(request: SessionRequest, conversation: Conversation): st
   if (conversation.role !== undefined) {
     return `Only the main conversation starts a role. This one is the ${conversation.role}'s.`;
   }
-  return request.role === undefined ? `Name the role that \`${request.operation}\` starts.` : undefined;
+  if (request.role === undefined) return `Name the role for \`${request.operation}\`.`;
+  if (request.operation === "resume" && !conversation.startedRoles?.includes(request.role)) {
+    return `This conversation has started no ${request.role}, so there is none to resume. Start one instead.`;
+  }
+  return undefined;
 }
 
 /** The brief of the open conversation, or nothing in the main conversation. */
