@@ -55,6 +55,23 @@ test("a Planner whose run ends with a question waits for the product owner's ans
   assertNoError(pi);
 });
 
+test("a Planner whose run ends with a report as text is asked once, and the report reaches the main conversation (AC-010.1)", async () => {
+  const model = await startModel();
+  const pi = await startPi({ model });
+  model.answer(ask("fresh", "Plan the pond.", "planner"), { text: "The pond is planned." }, ask("return", "The pond is planned."));
+
+  await runs(pi, 4, "Have the pond planned.");
+  await pi.send({ type: "get_state" });
+
+  const [, , asked, , ...more] = model.requests;
+  assert.deepEqual(more, []);
+  assert.match(conversation(asked).at(-1)?.text ?? "", /report/i);
+  const last = conversation(model.requests.at(-1)).at(-1);
+  assert.deepEqual(last, { role: "user", text: "Report of the planner:\n\nThe pond is planned." });
+  assert.deepEqual(pi.events.filter(isWarning), []);
+  assertNoError(pi);
+});
+
 test("an interrupted run that asks for a fresh Developer keeps the conversation open (AC-011.1)", async () => {
   const model = await startModel();
   const pi = await startPi({ model });
@@ -120,11 +137,14 @@ test("an interrupted Developer run is not asked for a report (AC-011.1)", async 
 });
 
 test("a run that settles as aborted drops the request, and a missing report is asked for once (AC-010.1, AC-011.1)", () => {
-  const state = { aborted: false, hasRequest: false, role: "reviewer", reportsAsked: 0 } as const;
+  const state = { aborted: false, hasRequest: false, role: "reviewer", reportsAsked: 0, endedWithQuestion: false } as const;
   assert.equal(settledAction({ ...state, aborted: true, hasRequest: true }), "none");
   assert.equal(settledAction({ ...state, hasRequest: true }), "carry out");
   assert.equal(settledAction(state), "ask for report");
   assert.equal(settledAction({ ...state, reportsAsked: 1 }), "warn");
-  assert.equal(settledAction({ ...state, role: "planner" }), "none");
+  assert.equal(settledAction({ ...state, role: "planner" }), "ask for report");
+  assert.equal(settledAction({ ...state, role: "planner", endedWithQuestion: true }), "none");
+  assert.equal(settledAction({ ...state, role: "planner", reportsAsked: 1 }), "warn");
+  assert.equal(settledAction({ ...state, endedWithQuestion: true }), "ask for report");
   assert.equal(settledAction({ ...state, role: undefined }), "none");
 });

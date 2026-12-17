@@ -93,8 +93,8 @@ export function refusal(request: SessionRequest, conversation: Conversation): st
 /** What a settled run leads to. */
 export type SettledAction = "carry out" | "ask for report" | "warn" | "none";
 
-/** The roles whose run must end with a report; a Planner may end with a question. */
-const REPORTING_ROLES: readonly Role[] = ["developer", "reviewer", "architect"];
+/** The roles whose run must end with a report. */
+const REPORTING_ROLES: readonly Role[] = ["planner", "developer", "reviewer", "architect"];
 
 /** What follows a run that has settled, from how it ended and what it asked for. */
 export function settledAction(run: {
@@ -103,11 +103,24 @@ export function settledAction(run: {
   role: Role | undefined;
   /** How often this role has been asked for its report since the product owner last wrote. */
   reportsAsked: number;
+  /** Whether the last answer of the run holds a question mark. */
+  endedWithQuestion: boolean;
 }): SettledAction {
   if (run.aborted) return "none";
   if (run.hasRequest) return "carry out";
   if (run.role === undefined || !REPORTING_ROLES.includes(run.role)) return "none";
+  // A Planner may end with a question for the product owner, and then pi waits for the answer.
+  if (run.role === "planner" && run.endedWithQuestion) return "none";
   return run.reportsAsked === 0 ? "ask for report" : "warn";
+}
+
+/** Whether the last answer of the open conversation holds a question mark. */
+function endsWithQuestion(ctx: ExtensionContext): boolean {
+  const last = ctx.sessionManager
+    .getBranch()
+    .findLast((entry) => entry.type === "message" && entry.message.role === "assistant");
+  if (last?.type !== "message" || last.message.role !== "assistant") return false;
+  return last.message.content.some((part) => part.type === "text" && part.text.includes("?"));
 }
 
 /** The brief of the open conversation, or nothing in the main conversation. */
@@ -335,7 +348,13 @@ export function registerSession(pi: ExtensionAPI): void {
   // pi changes sessions only from a command.
   pi.on("agent_settled", ({ aborted }, ctx) => {
     const role = currentBrief(ctx)?.role;
-    const action = settledAction({ aborted, hasRequest: remembered !== undefined, role, reportsAsked });
+    const action = settledAction({
+      aborted,
+      hasRequest: remembered !== undefined,
+      role,
+      reportsAsked,
+      endedWithQuestion: endsWithQuestion(ctx),
+    });
     if (aborted) remembered = undefined;
     if (action === "carry out") {
       pi.sendUserMessage(`/${COMMAND}`, { expandPromptTemplates: true });
