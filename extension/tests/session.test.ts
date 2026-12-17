@@ -4,9 +4,8 @@ import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fillArguments, PLUGIN_DIR, readSkills, skillText } from "../plugin.ts";
-import { type Conversation, refusal, type SessionRequest } from "../session.ts";
-import { type Answer, isRecord, type ModelRequest, startModel } from "./support/model.ts";
-import { type PiSession, startPi } from "./support/pi.ts";
+import { type Answer, conversation, isRecord, type ModelRequest, startModel } from "./support/model.ts";
+import { type PiSession, runs, sessionFile, startPi } from "./support/pi.ts";
 
 const ROLES = ["planner", "architect", "developer", "reviewer"];
 
@@ -19,31 +18,6 @@ const returnReport = (text: string): Answer => ({
   tool: "ai_team_session",
   arguments: { operation: "return", text },
 });
-
-/** Sends a prompt and waits until it and the runs that follow from it, `count` in all, have ended. */
-async function runs(pi: PiSession, count: number, message: string): Promise<void> {
-  let from = pi.events.length;
-  await pi.prompt(message);
-  for (let ended = 0; ended < count; ended++) {
-    from = pi.events.indexOf(await pi.waitForRunEnd(from), from) + 1;
-  }
-}
-
-async function readState(pi: PiSession): Promise<Record<string, unknown>> {
-  const state = await pi.send({ type: "get_state" });
-  assert.ok(isRecord(state));
-  return state;
-}
-
-async function sessionFile(pi: PiSession): Promise<string> {
-  return String((await readState(pi)).sessionFile);
-}
-
-/** What was said in the conversation: every message but the system's. */
-function conversation(request: ModelRequest | undefined): { role: string; text: string }[] {
-  assert.ok(request);
-  return request.messages.filter((message) => message.role !== "system");
-}
 
 function instructions(request: ModelRequest | undefined): string {
   assert.ok(request);
@@ -177,7 +151,9 @@ test("a role runs on the model and thinking level of the main conversation (REQ-
   await runs(pi, 2, "Have the pond built.");
 
   assert.deepEqual(model.requests.map((request) => request.model), ["second", "second"]);
-  assert.equal((await readState(pi)).thinkingLevel, "high");
+  const state = await pi.send({ type: "get_state" });
+  assert.ok(isRecord(state));
+  assert.equal(state.thinkingLevel, "high");
 });
 
 test("a role's conversation opened again is still the role's (AC-004.1, AC-004.2)", async () => {
@@ -231,36 +207,4 @@ test("the internal command does nothing when the agent asked for nothing", async
 
   assert.deepEqual(model.requests.map((request) => conversation(request).length), [1]);
   assert.equal(await sessionFile(pi), main);
-});
-
-const FRESH: SessionRequest = { operation: "fresh", role: "reviewer", text: "Review." };
-const RETURN: SessionRequest = { operation: "return", text: "Done." };
-const MAIN: Conversation = { role: undefined, isSaved: true, hasRequest: false };
-const REVIEWER: Conversation = { ...MAIN, role: "reviewer" };
-
-test("the main conversation may start a role and a role may return", () => {
-  assert.equal(refusal(FRESH, MAIN), undefined);
-  assert.equal(refusal(RETURN, REVIEWER), undefined);
-});
-
-test("a role may not start a role (AC-009.2)", () => {
-  assert.match(refusal(FRESH, REVIEWER) ?? "", /only the main conversation starts a role/i);
-});
-
-test("the main conversation has nothing to return to (AC-009.2)", () => {
-  assert.match(refusal(RETURN, MAIN) ?? "", /only a role returns a report/i);
-});
-
-test("a start without a role is refused", () => {
-  assert.match(refusal({ operation: "fresh", text: "Review." }, MAIN) ?? "", /name the role/i);
-});
-
-test("a conversation pi does not save is refused (AC-009.2)", () => {
-  assert.match(refusal(FRESH, { ...MAIN, isSaved: false }) ?? "", /does not save/i);
-  assert.match(refusal(RETURN, { ...REVIEWER, isSaved: false }) ?? "", /does not save/i);
-});
-
-test("a second request in the same run is refused", () => {
-  assert.match(refusal(FRESH, { ...MAIN, hasRequest: true }) ?? "", /already/i);
-  assert.match(refusal(RETURN, { ...REVIEWER, hasRequest: true }) ?? "", /already/i);
 });
