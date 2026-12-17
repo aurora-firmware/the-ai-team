@@ -158,7 +158,8 @@ The Claude Code plugin, which needs [uv](https://docs.astral.sh/uv/), run in Cla
 The plugin puts `ai-team` on Claude's PATH and runs the matching CLI release through `uvx`.
 In an ai-team project it also shows the progress, what needs you and the role at work above the prompt and in a pane (`/ai-team:board`), with toasts on changes and `/ai-team:changes`.
 It is also how the agents and skills reach the project: the project holds no copy of them.
-Ask the agent to run the `ai-team` commands below: in either tool the command is the agent's, not on your own PATH. See [`guides/setup_guide.md`](guides/setup_guide.md#step-1-install-the-ai-team-cli) for details.
+Ask the agent to run the `ai-team` commands below: in either tool the command is the agent's, not on your own PATH.
+See [`guides/setup_guide.md`](guides/setup_guide.md#step-1-install-the-ai-team-cli) for details.
 
 The pi extension, which needs [uv](https://docs.astral.sh/uv/) and pi 1.10.0 or newer, run in a terminal:
 
