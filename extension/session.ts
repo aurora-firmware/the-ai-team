@@ -106,6 +106,15 @@ function currentModel(pi: ExtensionAPI, ctx: ExtensionContext): RoleModel {
   return { provider: ctx.model.provider, id: ctx.model.id, thinkingLevel: pi.getThinkingLevel() };
 }
 
+/** Puts the open conversation on the model: a new one starts on pi's defaults. */
+export async function applyModel(pi: ExtensionAPI, ctx: ExtensionContext, wanted: RoleModel): Promise<void> {
+  const model = ctx.modelRegistry.find(wanted.provider, wanted.id);
+  if (model === undefined || !(await pi.setModel(model))) {
+    throw new Error(`The role's model ${wanted.provider}/${wanted.id} is not available in pi.`);
+  }
+  pi.setThinkingLevel(wanted.thinkingLevel);
+}
+
 async function startFresh(ctx: ExtensionCommandContext, brief: Brief, text: string): Promise<void> {
   const message = { customType: BRIEF_TYPE, content: text, display: true, details: brief };
   await ctx.newSession({

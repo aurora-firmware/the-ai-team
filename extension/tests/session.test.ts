@@ -165,6 +165,51 @@ test("a role that asks for a fresh role is refused and goes on (AC-009.1)", asyn
   assert.equal(await sessionFile(pi), planner);
 });
 
+test("a role runs on the model and thinking level of the main conversation", async () => {
+  const model = await startModel();
+  const pi = await startPi({ model, models: ["main", "second"] });
+  // Chosen for this conversation only: a new one would start on pi's defaults.
+  await pi.send({ type: "set_model", provider: "stand-in", modelId: "second" });
+  await pi.send({ type: "set_thinking_level", level: "high" });
+  model.answer(fresh("developer", "Build the pond."));
+
+  await runs(pi, 2, "Have the pond built.");
+
+  assert.deepEqual(model.requests.map((request) => request.model), ["second", "second"]);
+  assert.equal((await readState(pi)).thinkingLevel, "high");
+});
+
+test("a role's conversation opened again is still the role's", async () => {
+  const model = await startModel();
+  const pi = await startPi({ model });
+  model.answer(fresh("planner", "Plan the pond."), { text: "How deep is it?" });
+  await runs(pi, 2, "Have the pond planned.");
+  const planner = await sessionFile(pi);
+  await pi.send({ type: "new_session" });
+  await pi.run("Hello.");
+
+  await pi.send({ type: "switch_session", sessionPath: planner });
+  const shown = pi.events.findLast((event) => event.method === "setStatus");
+  await pi.run("One metre.");
+
+  assert.equal(shown?.statusText, "planner");
+  assert.deepEqual(statusOfRuns(pi), ["main", "planner", "main", "planner"]);
+  assert.deepEqual(textsGiven(model.requests.at(-2)).roles, []);
+  assert.deepEqual(textsGiven(model.requests.at(-1)).roles, ["planner"]);
+});
+
+test("the internal command does nothing when the agent asked for nothing", async () => {
+  const model = await startModel();
+  const pi = await startPi({ model });
+  const main = await sessionFile(pi);
+
+  await pi.prompt("/ai-team-session");
+  await pi.run("Hello.");
+
+  assert.deepEqual(model.requests.map((request) => conversation(request).length), [1]);
+  assert.equal(await sessionFile(pi), main);
+});
+
 const FRESH: SessionRequest = { operation: "fresh", role: "reviewer", text: "Review." };
 const RETURN: SessionRequest = { operation: "return", text: "Done." };
 const MAIN: Conversation = { role: undefined, isSaved: true, hasRequest: false };
