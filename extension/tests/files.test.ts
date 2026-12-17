@@ -251,25 +251,30 @@ test("a role edited with /edit is what the Reviewer gets (AC-020.2)", async () =
   assert.ok(system.join("\n").includes(marker));
 });
 
-test("pi and the editor that holds its terminal are gone when a test ends", async (t) => {
-  let running: { pi: number; editor: number; folders: string[] } | undefined;
-  await t.test("a test that ends while the editor runs", async () => {
-    const model = await startModel();
-    const editor = await standIn("editor", `printf '%s\\n' "$$"`);
-    const screen = await startPiScreen({ model, env: { EDITOR: editor.file } }, { isOutsideTmux: true });
-    await writeFile(join(screen.project, "notes.txt"), "The pond.\n");
-    const pi = Number(screen.tmux("display-message", "-p", "-t", screen.pane, "#{pane_pid}"));
+for (const { place, isOutsideTmux } of [
+  { place: "that holds its terminal", isOutsideTmux: true },
+  { place: "in a window of its own", isOutsideTmux: false },
+]) {
+  test(`pi and the editor ${place} are gone when a test ends`, async (t) => {
+    let running: { pi: number; editor: number; folders: string[] } | undefined;
+    await t.test("a test that ends while the editor runs", async () => {
+      const model = await startModel();
+      const editor = await standIn("editor", `printf '%s\\n' "$$"`);
+      const screen = await startPiScreen({ model, env: { EDITOR: editor.file } }, { isOutsideTmux });
+      await writeFile(join(screen.project, "notes.txt"), "The pond.\n");
+      const pi = Number(screen.tmux("display-message", "-p", "-t", screen.pane, "#{pane_pid}"));
 
-    await screen.enter("/edit notes.txt");
-    const editorPid = Number((await editor.started()).trim());
-    running = { pi, editor: editorPid, folders: [screen.project] };
-    assert.ok([pi, editorPid].every(isRunning));
+      await screen.enter("/edit notes.txt");
+      const editorPid = Number((await editor.started()).trim());
+      running = { pi, editor: editorPid, folders: [screen.project] };
+      assert.ok([pi, editorPid].every(isRunning));
+    });
+
+    assert.ok(running);
+    assert.deepEqual([running.pi, running.editor].filter(isRunning), []);
+    assert.deepEqual(running.folders.filter((folder) => existsSync(folder)), []);
   });
-
-  assert.ok(running);
-  assert.deepEqual([running.pi, running.editor].filter(isRunning), []);
-  assert.deepEqual(running.folders.filter((folder) => existsSync(folder)), []);
-});
+}
 
 function isRunning(pid: number): boolean {
   try {
