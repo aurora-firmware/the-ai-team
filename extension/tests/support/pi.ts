@@ -27,6 +27,8 @@ export interface PiOptions {
   packageDir?: string;
   /** The whole `PATH` of pi's process; the test's own when not given. */
   path?: string;
+  /** More environment variables for pi's process, such as `EDITOR`. */
+  env?: Record<string, string>;
 }
 
 /** How to start pi: run `command` with `args` and exactly `env`, in the folder `project`. */
@@ -106,6 +108,7 @@ export async function setUpPi(options: PiOptions): Promise<PiSetup> {
       PATH: options.path ?? process.env.PATH ?? "",
       PI_CODING_AGENT_DIR: personalDir,
       PI_OFFLINE: "1",
+      ...options.env,
     },
     personalDir,
     project,
