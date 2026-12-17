@@ -1,5 +1,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { registerCli } from "./cli.ts";
+import { registerFiles } from "./files.ts";
 import { registerModels } from "./models.ts";
 import { readRole, readSkills, skillMessage, skillsSection } from "./plugin.ts";
 import { applyModel, currentBrief, readBrief, registerSession } from "./session.ts";
@@ -10,6 +11,7 @@ export default function (pi: ExtensionAPI): void {
   registerCli(pi);
   registerSession(pi);
   registerModels(pi);
+  registerFiles(pi);
 
   pi.on("session_start", (_event, ctx) => {
     ctx.ui.setStatus(STATUS, currentBrief(ctx)?.role ?? "main");
