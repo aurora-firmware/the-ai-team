@@ -62,7 +62,7 @@ release sign-off, with the conversation and the agent's role changing at each st
 **Exposed — installation (REQ-001).** **Contract:**
 `pi install git:github.com/aurora-firmware/the-ai-team` installs the extension for the
 user; adding `@<release tag>` installs that release. The extension's own files are under
-`extension/` in the repository.
+`extension/` in the repository, with the `package.json` pi needs at the repository root.
 
 **Exposed — commands in pi (REQ-003, REQ-016, REQ-018–REQ-020).** **Contract:**
 
@@ -80,10 +80,10 @@ a single tool. **Contract:**
 |---|---|---|
 | `fresh` | role, tier, brief | Only the brief |
 | `branch` | role, tier, brief | The whole conversation so far, and the brief |
-| `branch_compact` | role, tier, brief | A summary of the conversation so far, and the brief |
+| `branch_compact` | role, tier, brief | A summary of the earlier part of the conversation, its most recent messages, and the brief |
 | `resume` | role, brief | What that role's latest conversation knew, and the brief |
 | `return` | report | What the conversation that started the role knew, and the report |
-| `compact` | what to keep | A summary of the same conversation |
+| `compact` | what to keep | A summary of the earlier part of the same conversation, and its most recent messages |
 
 The roles are `planner`, `architect`, `developer` and `reviewer`; the tiers are `cheap`,
 `standard` and `top`.
@@ -145,7 +145,8 @@ copied into the project.
 - **Then:** the `/ai-team:` commands are offered, an agent can run `ai-team --version`,
   and `git status --porcelain` prints nothing
 
-**Verification:** Demonstration in the sample project, from the GitHub repository.
+**Verification:** Demonstration in the sample project, installed from the GitHub
+repository at a pushed commit, with the CLI built from that commit.
 
 ### REQ-002 — One copy of every role and skill
 
@@ -182,8 +183,8 @@ records what it receives.
 
 - **Given:** pi with the extension
 - **When:** its commands and the skills named to the agent are listed
-- **Then:** every user-invocable skill of `plugin/skills/` is there except `board` and
-  `changes`
+- **Then:** every user-invocable skill of `plugin/skills/` except `board` and `changes`
+  is a command, and every skill except those two is named to the agent
 
 **Verification:** Test (integration): the lists compared with the folders of
 `plugin/skills/`.
@@ -223,7 +224,8 @@ exactly what Interfaces says for that operation.
 - **When:** a role is started with each of the three operations
 - **Then:** with `fresh` the model receives the brief and nothing of the main
   conversation; with `branch`, every earlier message and the brief; with
-  `branch_compact`, a summary in place of the earlier messages, and the brief
+  `branch_compact`, a summary in place of the earlier part, the most recent messages,
+  and the brief
 
 **Verification:** Test (integration), with the recording stand-in model.
 
@@ -268,8 +270,8 @@ or `branch_compact`, the work SHALL go on with the conversation as it is.
 
 - **Given:** a main conversation long enough to summarise
 - **When:** the agent asks for `compact`
-- **Then:** the next model request holds a summary in place of the earlier messages, and
-  is made without input from the product owner
+- **Then:** the next request that continues the conversation holds a summary in place of
+  its earlier part, and is made without input from the product owner
 
 **Verification:** Test (integration), with the recording stand-in model.
 
@@ -285,8 +287,9 @@ or `branch_compact`, the work SHALL go on with the conversation as it is.
 
 In a role's conversation the extension SHALL refuse `fresh`, `branch`, `branch_compact`
 and `resume`; in the main conversation it SHALL refuse `return`, and `resume` of a role
-with no earlier conversation. A refusal SHALL tell the agent why and leave it in the same
-conversation.
+with no earlier conversation. In a conversation that pi does not save, it SHALL refuse
+every operation except `compact`. A refusal SHALL tell the agent why and leave it in the
+same conversation.
 
 #### AC-009.1 — A role starts no role
 
@@ -295,7 +298,16 @@ conversation.
 - **Then:** the operation fails, saying that only the main conversation starts a role, and
   the Planner's conversation goes on
 
-**Verification:** Test (integration); the other refusals are unit tests.
+**Verification:** Test (integration), with the stand-in model.
+
+#### AC-009.2 — The other refusals
+
+- **Given:** a role's conversation, a main conversation that started no role, and a
+  conversation pi does not save
+- **When:** each operation REQ-009 refuses there is asked for
+- **Then:** each is refused with its reason, and `compact` is accepted in all three
+
+**Verification:** Test (unit).
 
 ### REQ-010 — A run that ends with no report
 
@@ -308,8 +320,8 @@ MAY end with a question for the product owner, so the extension SHALL wait there
 
 - **Given:** a Developer whose runs end without a report
 - **When:** its first and second runs end
-- **Then:** it is asked for its report once, and after the second the product owner is
-  told that the Developer returned no report and no further request is made
+- **Then:** when the product owner is told that the Developer returned no report, the
+  model has received exactly one request for the report
 
 **Verification:** Test (integration), with the stand-in model.
 
@@ -317,8 +329,8 @@ MAY end with a question for the product owner, so the extension SHALL wait there
 
 - **Given:** a Planner whose run ends with a question
 - **When:** the product owner answers it
-- **Then:** nothing was sent to the Planner before the answer, and it continues in the
-  same conversation
+- **Then:** the Planner's conversation had waited with no run in progress, and the next
+  message it receives is the answer
 
 **Verification:** Test (integration), with the stand-in model.
 
@@ -331,7 +343,8 @@ operation the run had asked for and SHALL start nothing until the product owner 
 
 - **Given:** a run that has asked for a fresh Developer and has not ended
 - **When:** the product owner interrupts it
-- **Then:** the conversation stays where it is, with no new request to the model
+- **Then:** the run has ended, the same conversation is open, and the next request to the
+  model is the one the product owner's next message starts
 
 **Verification:** Test (integration), with the stand-in model.
 
@@ -445,7 +458,8 @@ Returning SHALL give the main conversation its own model back.
 ### REQ-018 — Reading Markdown
 
 `/open` with a Markdown file SHALL show it rendered and scrollable in pi and, when closed,
-leave the conversation as it was.
+leave the conversation as it was. A missing file, or one that is neither Markdown nor
+HTML, SHALL be refused with a message.
 
 #### AC-018.1 — A long document
 
@@ -454,8 +468,15 @@ leave the conversation as it was.
 - **Then:** the heading and table are shown rendered, the last line is reached, and
   nothing was added to the conversation
 
-**Verification:** Test (integration). A missing file or one of another kind is refused
-with a message, as a unit test.
+**Verification:** Test (integration).
+
+#### AC-018.2 — Files that cannot be shown
+
+- **Given:** a path with no file, and a file that is neither Markdown nor HTML
+- **When:** the user opens each
+- **Then:** each is refused with a message that names the file and the reason
+
+**Verification:** Test (unit).
 
 ### REQ-019 — Viewing HTML
 
@@ -574,8 +595,7 @@ existing plugin tests.
 
 ## Open Questions
 
-- How are the extension's tests and checks run, locally and in CI? Owner: the Architect;
-  decided in Feature Architecture. It changes no behaviour above.
+None.
 
 ## Amendment Log
 

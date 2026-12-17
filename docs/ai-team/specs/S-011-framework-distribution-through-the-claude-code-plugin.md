@@ -91,8 +91,8 @@ optional `assets/`, `references/` and `scripts/` folders, including the plugin's
 project skeleton or root guidance template; it keeps the artifact templates its `new`
 commands use.
 
-**Exposed — `/ai-team:setup` (REQ-006–REQ-012).** Run by the product owner in a Claude
-Code session opened in the project. It asks for each missing value of the four keys
+**Exposed — `/ai-team:setup` (REQ-006–REQ-012).** Run by the product owner in a
+session of a supported agent tool opened in the project. It asks for each missing value of the four keys
 below, records the answers in `.ai-team.toml`, writes what is missing of the project
 skeleton and the tracker ignore rule, offers the root `AGENTS.md` when it is missing,
 asks before replacing any existing file it ships, and ends by listing each key it
@@ -666,7 +666,7 @@ stdout, also with `--json`, and SHALL leave every file unchanged.
 - **Claude Code does not substitute `{{...}}` in plugin text.** A bare skill name can
   resolve to another skill of that name, such as Claude Code's built-in `code-review`,
   so the plugin's agents preload their skills as `ai-team:<name>` and `using-ai-team`
-  points to `ai-team:<name>` (ADR-005). `Skill(<name>)` grants in skill frontmatter keep
+  points to `ai-team:<name>` (ADR-006). `Skill(<name>)` grants in skill frontmatter keep
   bare names, relying on the probe plugin run on Claude Code 2.1.332 (2026-12-01), which
   resolved them to the plugin's namespaced skills; if a later Claude Code release
   changes that, REQ-003's demonstration shows it.
@@ -762,4 +762,4 @@ None.
 | 2026-12-04 | Compatibility, the 1.x journey and Implementation Order phase 4: the migration notes go in the 2.0.0 release notes, not in a setup-guide migration section; no shipped or framework documentation describes removed features or the migration | Product owner decision | none |
 | 2026-12-04 | Interfaces, missing-key failure: a `.ai-team.toml` that cannot be read or parsed fails a command that needs a key with a message saying the file is invalid and why, not that a key is missing. Version bumped to 0.4. No scope change | PR #100 review (C2): an unparsable marker was reported as a missing key, and the agent was told to record a key already present | none |
 | 2026-12-14 | AC-013.3 When: `ai-team task start <id>` runs, without `--branch`: the flag is removed and `start` always claims on a branch. Version bumped to 0.5 | CR-013 "Plan branches and task tier in the CLI", a cross-spec amendment approved with it | none |
-| 2026-12-17 | Pending: Exclusions, "Other agent tools": this spec covers Claude Code only, and the pi agent reads the same files of `plugin/` through the extension of S-012 (was: Claude Code is the only route by which the agents and skills reach a project). No requirement changes. Version bumped to 0.6 | S-012 makes pi a second agent tool; the product owner decided on 2026-12-17 to replace ADR-005 | none |
+| 2026-12-17 | Pending: Exclusions, "Other agent tools": this spec covers Claude Code only, and the pi agent reads the same files of `plugin/` through the extension of S-012 (was: Claude Code is the only route by which the agents and skills reach a project). Interfaces, `/ai-team:setup`: run in a session of a supported agent tool (was: a Claude Code session). Assumptions: the qualified skill names cite ADR-006, which replaces ADR-005. No requirement changes. Version bumped to 0.6 | S-012 makes pi a second agent tool; the product owner decided on 2026-12-17 to replace ADR-005 | none |
