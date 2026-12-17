@@ -614,12 +614,12 @@ check: the tests use pi's own settings, the status entry and stand-ins on the `P
 |---|---|
 | AC-001.1, AC-014.1, AC-015.1, AC-022.1 | Demonstration in the sample project; AC-022.1 also runs the existing plugin tests |
 | AC-002.1 | Inspection of `extension/` |
-| AC-003.1, AC-003.2, AC-004.1, AC-004.2, AC-005.1, AC-006.1, AC-007.1, AC-008.1, AC-008.2, AC-010.1, AC-010.2, AC-011.1, AC-016.1, AC-017.1, AC-020.2 | Integration, RPC mode and the stand-in model; AC-004.2 reads the status entry, AC-016.1 answers the dialogs |
+| AC-003.1, AC-003.2, AC-004.1, AC-004.2, AC-005.1, AC-006.1, AC-007.1, AC-008.1, AC-008.2, AC-010.1, AC-010.2, AC-011.1, AC-016.1, AC-017.1 | Integration, RPC mode and the stand-in model; AC-004.2 reads the status entry, AC-016.1 answers the dialogs |
 | AC-009.1 | Integration, RPC mode and the stand-in model |
 | AC-009.2 | Unit, on the function that decides whether an operation is allowed |
 | AC-012.1, AC-012.2 | Integration, RPC mode, a fixture project and the CLI of the checkout |
 | AC-013.1, AC-013.2, AC-019.1 | Integration, RPC mode and stand-in scripts |
-| AC-018.1, AC-020.1 | Integration, pi in a private tmux server |
+| AC-018.1, AC-020.1, AC-020.2 | Integration, pi in a private tmux server; AC-020.2 also with the stand-in model, because `/edit` has no screen to give the editor in RPC mode |
 | AC-018.2 | Unit, on the function that decides how `/open` treats a path |
 
 **Seams and deferred decisions.**
