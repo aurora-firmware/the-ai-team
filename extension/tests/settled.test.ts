@@ -76,6 +76,29 @@ test("an interrupted run that asks for a fresh Developer keeps the conversation 
   assertNoError(pi);
 });
 
+test("an interrupt after the request was remembered drops it (AC-011.1)", async () => {
+  const model = await startModel();
+  const pi = await startPi({ model });
+  // The second call keeps the run open, so the request is remembered while the run has not ended.
+  const waiting = { tool: "bash", arguments: { command: "tail -f /dev/null" } };
+  model.answer(
+    { tools: [{ tool: "ai_team_session", arguments: { operation: "fresh", text: "Heal the heron.", role: "developer" } }, waiting] },
+    ask("fresh", "Heal the reeds.", "developer"),
+  );
+
+  const from = pi.events.length;
+  await pi.prompt("Have the heron healed.");
+  await pi.waitForEvent((event) => event.type === "tool_execution_end" && event.toolName === "ai_team_session", from);
+  await pi.interrupt();
+  assert.equal((await pi.waitForRunEnd(from)).aborted, true);
+  await pi.prompt("Mind the reeds instead.");
+
+  // A request left over would make the tool refuse this one, and start the heron's Developer.
+  const started = await model.waitForRequest((request) => /^Heal the /.test(conversation(request).at(-1)?.text ?? ""));
+  assert.equal(conversation(started).at(-1)?.text, "Heal the reeds.");
+  assertNoError(pi);
+});
+
 test("an interrupted Developer run is not asked for a report (AC-011.1)", async () => {
   const model = await startModel();
   const pi = await startPi({ model });

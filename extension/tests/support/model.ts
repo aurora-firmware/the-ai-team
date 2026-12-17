@@ -3,10 +3,11 @@ import { createServer, type ServerResponse } from "node:http";
 import { json } from "node:stream/consumers";
 import { after } from "node:test";
 
-/** One answer of the stand-in model: text that ends the run, or a tool call. */
+/** One answer of the stand-in model: text that ends the run, a tool call, or several calls at once. */
 export type Answer =
   | { text: string }
-  | { tool: string; arguments: Record<string, unknown> };
+  | { tool: string; arguments: Record<string, unknown> }
+  | { tools: { tool: string; arguments: Record<string, unknown> }[] };
 
 export interface ModelRequest {
   /** The name of the model pi asked for. */
@@ -146,9 +147,14 @@ function writeAnswer(response: ServerResponse, model: string, answer: Answer): v
     write({ role: "assistant", content: answer.text }, null);
     write({}, "stop");
   } else {
-    const call = { name: answer.tool, arguments: JSON.stringify(answer.arguments) };
-    const toolCall = { index: 0, id, type: "function", function: call };
-    write({ role: "assistant", tool_calls: [toolCall] }, null);
+    const calls = "tools" in answer ? answer.tools : [answer];
+    const toolCalls = calls.map((call, index) => ({
+      index,
+      id: `${id}-${index}`,
+      type: "function",
+      function: { name: call.tool, arguments: JSON.stringify(call.arguments) },
+    }));
+    write({ role: "assistant", tool_calls: toolCalls }, null);
     write({}, "tool_calls");
   }
   response.end("data: [DONE]\n\n");
