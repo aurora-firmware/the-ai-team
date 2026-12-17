@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { accessSync, constants, existsSync, statSync } from "node:fs";
 import { delimiter, dirname, join, resolve } from "node:path";
 import {
   DEFAULT_MAX_BYTES,
@@ -22,11 +22,18 @@ export function pathWithFirst(path: string, folder: string): string {
   return [folder, ...others].join(delimiter);
 }
 
-/** Whether a folder of `path` holds an executable named `name`. */
+/** Whether a folder of `path` holds an executable file named `name`. */
 export function isOnPath(name: string, path: string): boolean {
-  return path
-    .split(delimiter)
-    .some((folder) => folder !== "" && existsSync(join(folder, name)));
+  return path.split(delimiter).some((folder) => folder !== "" && isExecutableFile(join(folder, name)));
+}
+
+function isExecutableFile(file: string): boolean {
+  try {
+    accessSync(file, constants.X_OK);
+    return statSync(file).isFile();
+  } catch {
+    return false;
+  }
 }
 
 /** Whether `folder` or a folder above it holds an `.ai-team.toml`. */
@@ -50,14 +57,27 @@ export function limitOutput(text: string): string {
 
 interface Finished {
   code: number | null;
+  signal: NodeJS.Signals | null;
   stdout: string;
   stderr: string;
 }
 
+/** Why the command failed, with everything it printed. */
+export function failureMessage(result: Finished): string {
+  const printed = [result.stdout, result.stderr].filter((text) => text !== "").join("\n");
+  const how = result.signal === null ? `exited with code ${result.code}` : `was ended by ${result.signal}`;
+  return `ai-team ${how}:\n${limitOutput(printed)}`;
+}
+
 /** Runs the launcher with the arguments as they are, with no shell between. */
-function runLauncher(args: string[], input: string | undefined, signal?: AbortSignal): Promise<Finished> {
+function runLauncher(
+  args: string[],
+  input: string | undefined,
+  cwd: string,
+  abort: AbortSignal | undefined,
+): Promise<Finished> {
   return new Promise((done, fail) => {
-    const child = spawn(LAUNCHER, args, { signal, stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(LAUNCHER, args, { cwd, signal: abort, stdio: ["pipe", "pipe", "pipe"] });
     let stdout = "";
     let stderr = "";
     child.stdout.setEncoding("utf8").on("data", (text: string) => (stdout += text));
@@ -65,7 +85,7 @@ function runLauncher(args: string[], input: string | undefined, signal?: AbortSi
     child.stdin.on("error", () => {});
     child.stdin.end(input);
     child.on("error", fail);
-    child.on("close", (code) => done({ code, stdout, stderr }));
+    child.on("close", (code, signal) => done({ code, signal, stdout, stderr }));
   });
 }
 
@@ -88,12 +108,10 @@ export function registerCli(pi: ExtensionAPI): void {
       args: Type.Array(Type.String(), { description: "The arguments of the ai-team command, one per item." }),
       input: Type.Optional(Type.String({ description: "Text for the command's standard input." })),
     }),
-    async execute(_id, params, signal) {
-      const result = await runLauncher(params.args, params.input, signal);
-      if (result.code !== 0) {
-        const printed = [result.stdout, result.stderr].filter((text) => text !== "").join("\n");
-        throw new Error(`ai-team exited with ${result.code}:\n${limitOutput(printed)}`);
-      }
+    async execute(_id, params, signal, _onUpdate, ctx) {
+      // The session has its own folder: pi never changes the one of its process.
+      const result = await runLauncher(params.args, params.input, ctx.cwd, signal);
+      if (result.code !== 0) throw new Error(failureMessage(result));
       return { content: [{ type: "text", text: limitOutput(result.stdout) }], details: undefined };
     },
   });
