@@ -1,0 +1,583 @@
+---
+id: S-012
+title: The ai-team process in the pi agent
+version: '0.1'
+status: review  # draft | review | approved | superseded | withdrawn
+created: '2026-12-17'
+author: planner
+---
+
+# The ai-team process in the pi agent
+
+## Purpose
+
+This spec covers the S-000 **Extension** component, added by the S-000 0.7 amendment.
+Today the ai-team process runs only in Claude Code, because the plugin is the only route
+by which the roles and skills reach a project (S-011), so a product owner who works in
+the pi agent cannot use it. The product owner decided on 2026-12-17 to support pi as a
+second agent tool, after a trial showed that a pi extension can do everything asked of
+it. When this work is done, one install gives pi the same roles and skills as Claude
+Code, read from the same files, and the whole process runs in pi from a request to the
+release sign-off, with the conversation and the agent's role changing at each step.
+
+## Users and Journeys
+
+| Actor | Goal | Priority | Outcome | Requirements |
+|---|---|---|---|---|
+| Product owner working in pi | Run the ai-team process from a request to the release sign-off | P1 | The agents plan, build, review and integrate in pi, one work item at a time, and stop where the product owner decides | REQ-001, REQ-003–REQ-012, REQ-014, REQ-015 |
+| AI agent in pi | Start, continue and end a role's step, and change work items, without guessing | P1 | One tool moves the conversation; another runs the framework's commands | REQ-004–REQ-010, REQ-012, REQ-013 |
+| Product owner choosing models | Use their own models for cheap, standard and demanding work | P1 | Each tier runs on the model chosen in pi | REQ-016, REQ-017 |
+| Product owner reading and correcting files | Read a spec rendered, see an HTML page, and edit any text file without leaving pi | P2 | Each file opens from a pi command | REQ-018–REQ-020 |
+| Maintainer changing a role or skill | Change it once for both agent tools | P1 | Both tools read the same file | REQ-002, REQ-022 |
+
+## Exclusions
+
+- **Work in parallel.** One role works at a time, on one work item. Excluded from every
+  version by the product owner.
+- **Windows.** Excluded from every version by the product owner.
+- **A work board, state-change notices and other usage reporting in pi.** Not in this
+  version (REQ-021, deferred). The plugin's `board` and `changes` skills depend on Claude
+  Code's interface and are not offered in pi.
+- **A database for the work items.** The tracker keeps its files and its commands
+  (S-006). The product owner decided against SQLite for now; it would be a change to the
+  CLI, for both agent tools.
+- **Changing the CLI, the tracker or the process.** The workflow, the gates and the
+  roles are those of the Team definition.
+- **Recovering a model answer cut off in the middle.** After pi stops, work resumes from
+  the tracker (REQ-015), not from the middle of an answer.
+
+## Alternatives Considered
+
+- **A separate application with its own terminal interface, built on pi-durable.** It
+  would also recover an answer cut off in the middle. Rejected: the product owner chose
+  an extension if it could do everything asked, and the trial showed that it can.
+- **The extension's own copy of the skills that run the process.** Rejected by the
+  product owner: each text exists once.
+- **The extension decides each next step in a fixed order.** Rejected by the product
+  owner: the process is described in the agents and skills, and the agents act on it
+  through tools.
+
+## Interfaces
+
+**Exposed — installation (REQ-001).** **Contract:**
+`pi install git:github.com/aurora-firmware/the-ai-team` installs the extension for the
+user; adding `@<release tag>` installs that release. The extension's own files are under
+`extension/` in the repository.
+
+**Exposed — commands in pi (REQ-003, REQ-016, REQ-018–REQ-020).** **Contract:**
+
+| Command | What it does |
+|---|---|
+| `/ai-team:<skill> [arguments]` | Runs a skill, under the name it has in Claude Code |
+| `/ai-models` | Chooses the model and thinking level of each tier |
+| `/open <file>` | Shows a Markdown file rendered in pi, or opens an HTML file in the default browser |
+| `/edit <file>` | Opens any text file in the user's editor |
+
+**Exposed — conversation operations (REQ-005–REQ-010).** The agent asks for one through
+a single tool. **Contract:**
+
+| Operation | Input | The conversation that continues knows |
+|---|---|---|
+| `fresh` | role, tier, brief | Only the brief |
+| `branch` | role, tier, brief | The whole conversation so far, and the brief |
+| `branch_compact` | role, tier, brief | A summary of the conversation so far, and the brief |
+| `resume` | role, brief | What that role's latest conversation knew, and the brief |
+| `return` | report | What the conversation that started the role knew, and the report |
+| `compact` | what to keep | A summary of the same conversation |
+
+The roles are `planner`, `architect`, `developer` and `reviewer`; the tiers are `cheap`,
+`standard` and `top`.
+
+**Exposed — work-item and document tool (REQ-012).** Gives the agent the `ai-team`
+commands that create, list, show, validate and change specs, ADRs, tasks, bugs and
+change-requests. Its results and errors are those of the CLI (S-006, S-011).
+
+**Consumed.**
+- The roles in `plugin/agents/` and the skills in `plugin/skills/` (S-011 REQ-001).
+- The `ai-team` CLI release of the extension's own version, and the four settings of
+  `.ai-team.toml` (S-011 Interfaces).
+- pi 1.10.0 or newer.
+
+## Workflow
+
+### From a request to the release sign-off
+
+1. The product owner installs the extension once (REQ-001) and runs `/ai-team:setup` in a
+   project that has no settings yet (REQ-003).
+2. The product owner describes a feature. The agent branches into the Planner, which
+   knows the discussion so far, asks its questions and writes the spec (REQ-005).
+3. The Planner returns its report. A fresh Architect checks the spec (REQ-005, REQ-006).
+4. ★ The product owner approves the spec (Gate 1).
+5. The agent branches with a summary into the Planner, which creates the tasks; a fresh
+   Architect checks them (REQ-005).
+6. ★ The product owner starts the loop, for example with `/ai-team:work-loop`. For each
+   item a fresh Developer works and returns, then a fresh Reviewer reviews and returns. A
+   failed review resumes the same Developer, then the same Reviewer (REQ-007). Between
+   items the main conversation is compacted (REQ-008).
+7. ★ The product owner reads the status report and signs the release off (Gate 5).
+
+### Failure and boundary paths
+
+- A role asks for an operation it may not use, or names no earlier conversation: the
+  operation is refused and the conversation stays where it is (REQ-009).
+- A role's run ends with no report: it is asked once for it, then the product owner is
+  told (REQ-010).
+- The product owner interrupts an agent: no operation it had asked for runs (REQ-011).
+- A conversation is too short to summarise: the work goes on unsummarised (REQ-008).
+- pi is closed during an item: the loop resumes the item from the tracker (REQ-015).
+- A setting is missing from `.ai-team.toml`: the CLI names it, and the agent asks the
+  product owner, as in S-011 (REQ-012).
+- uv is missing: the extension says so when a project's session starts (REQ-013).
+
+## Behavioral Requirements
+
+### REQ-001 — One install
+
+Installing the extension in pi SHALL make the four roles, the skills, the commands and
+tools of Interfaces, and the `ai-team` CLI available in every project, with no file
+copied into the project.
+
+#### AC-001.1 — Installed and used in a project
+
+- **Given:** pi with no ai-team files, and a git repository with no ai-team files
+- **When:** the extension is installed with the command of Interfaces and pi is started
+  in the repository
+- **Then:** the `/ai-team:` commands are offered, an agent can run `ai-team --version`,
+  and `git status --porcelain` prints nothing
+
+**Verification:** Demonstration in the sample project, from the GitHub repository.
+
+### REQ-002 — One copy of every role and skill
+
+The extension SHALL read each role and skill from `plugin/`, and `extension/` SHALL hold
+no copy of, or replacement for, the text of a role or skill.
+
+#### AC-002.1 — No second text
+
+- **Given:** the repository
+- **When:** `extension/` is read
+- **Then:** it holds no role or skill definition and no restated process rule, and a
+  change to a file in `plugin/agents/` or `plugin/skills/` needs no change there
+
+**Verification:** Inspection of `extension/`.
+
+### REQ-003 — Skills under the same names
+
+The extension SHALL offer every skill of `plugin/skills/` that a user may invoke as
+`/ai-team:<name>`, passing on the arguments, except `board` and `changes`. A skill name
+that a role or skill text uses, with or without `ai-team:`, SHALL lead the agent to that
+skill of the plugin.
+
+#### AC-003.1 — A skill with arguments
+
+- **Given:** pi with the extension
+- **When:** the user enters `/ai-team:new-bug The list is empty`
+- **Then:** the agent receives the text of the `new-bug` skill with `The list is empty`
+  in the place the skill gives its argument
+
+**Verification:** Test (integration): pi with the extension and a stand-in model that
+records what it receives.
+
+#### AC-003.2 — Skills that are not offered
+
+- **Given:** pi with the extension
+- **When:** its commands and the skills named to the agent are listed
+- **Then:** every user-invocable skill of `plugin/skills/` is there except `board` and
+  `changes`
+
+**Verification:** Test (integration): the lists compared with the folders of
+`plugin/skills/`.
+
+### REQ-004 — A role only in its own conversation
+
+In a role's conversation the agent SHALL have that role's instructions and the skills the
+role's definition preloads, and no other role's instructions. In the main conversation it
+SHALL have no role's instructions.
+
+#### AC-004.1 — Instructions follow the conversation
+
+- **Given:** a main conversation that starts a Reviewer, which then returns
+- **When:** the instructions the model receives in each are compared
+- **Then:** the Reviewer's conversation has the Reviewer's instructions and preloaded
+  skills only, and the main conversation has no role's instructions before or after
+
+**Verification:** Test (integration), with the recording stand-in model.
+
+#### AC-004.2 — The product owner sees who is working
+
+- **Given:** a role's conversation
+- **When:** the pi screen is read
+- **Then:** it names the role at work
+
+**Verification:** Test (integration) on the status shown.
+
+### REQ-005 — Starting a role
+
+WHEN the agent in the main conversation asks for `fresh`, `branch` or `branch_compact`,
+the extension SHALL continue in a new conversation with the named role, which knows
+exactly what Interfaces says for that operation.
+
+#### AC-005.1 — What each start knows
+
+- **Given:** a main conversation long enough to summarise
+- **When:** a role is started with each of the three operations
+- **Then:** with `fresh` the model receives the brief and nothing of the main
+  conversation; with `branch`, every earlier message and the brief; with
+  `branch_compact`, a summary in place of the earlier messages, and the brief
+
+**Verification:** Test (integration), with the recording stand-in model.
+
+### REQ-006 — Returning a report
+
+WHEN a role asks for `return`, the extension SHALL go back to the conversation that
+started it and give it the report, leaving out the rest of the role's conversation.
+
+#### AC-006.1 — The report comes back
+
+- **Given:** a role started from a main conversation
+- **When:** the role returns a report
+- **Then:** the main conversation continues with its earlier messages and the report, and
+  holds none of the role's other messages
+
+**Verification:** Test (integration), with the recording stand-in model.
+
+### REQ-007 — Continuing a role
+
+WHEN the agent in the main conversation asks for `resume`, the extension SHALL continue
+the latest conversation of the named role that this main conversation started, with the
+new brief.
+
+#### AC-007.1 — The same Reviewer reviews again
+
+- **Given:** a main conversation that started a Reviewer and then a Developer, both
+  returned
+- **When:** it resumes the Reviewer
+- **Then:** the Reviewer's first brief and answer are still in its conversation, the new
+  brief follows them, and nothing of the Developer's conversation is there
+
+**Verification:** Test (integration), with the recording stand-in model.
+
+### REQ-008 — Compacting
+
+WHEN the agent asks for `compact`, the extension SHALL replace the earlier part of the
+conversation with a summary made with the given focus, and the work SHALL then go on
+without the product owner. WHEN a conversation is too short to summarise, for `compact`
+or `branch_compact`, the work SHALL go on with the conversation as it is.
+
+#### AC-008.1 — Summarised, and the work goes on
+
+- **Given:** a main conversation long enough to summarise
+- **When:** the agent asks for `compact`
+- **Then:** the next model request holds a summary in place of the earlier messages, and
+  is made without input from the product owner
+
+**Verification:** Test (integration), with the recording stand-in model.
+
+#### AC-008.2 — Too short to summarise
+
+- **Given:** a conversation of one short exchange
+- **When:** the agent asks for `branch_compact`
+- **Then:** the role starts with that exchange and the brief, and no error stops the work
+
+**Verification:** Test (integration), with the recording stand-in model.
+
+### REQ-009 — Refused operations
+
+In a role's conversation the extension SHALL refuse `fresh`, `branch`, `branch_compact`
+and `resume`; in the main conversation it SHALL refuse `return`, and `resume` of a role
+with no earlier conversation. A refusal SHALL tell the agent why and leave it in the same
+conversation.
+
+#### AC-009.1 — A role starts no role
+
+- **Given:** a Planner's conversation
+- **When:** the agent asks for a fresh Architect
+- **Then:** the operation fails, saying that only the main conversation starts a role, and
+  the Planner's conversation goes on
+
+**Verification:** Test (integration); the other refusals are unit tests.
+
+### REQ-010 — A run that ends with no report
+
+WHEN a Developer's, Reviewer's or Architect's run ends without `return`, the extension
+SHALL ask that role once for its report. WHEN the next run also ends without one, the
+extension SHALL stop and tell the product owner which role returned none. A Planner's run
+MAY end with a question for the product owner, so the extension SHALL wait there.
+
+#### AC-010.1 — Asked once, then stopped
+
+- **Given:** a Developer whose runs end without a report
+- **When:** its first and second runs end
+- **Then:** it is asked for its report once, and after the second the product owner is
+  told that the Developer returned no report and no further request is made
+
+**Verification:** Test (integration), with the stand-in model.
+
+#### AC-010.2 — The Planner may ask
+
+- **Given:** a Planner whose run ends with a question
+- **When:** the product owner answers it
+- **Then:** nothing was sent to the Planner before the answer, and it continues in the
+  same conversation
+
+**Verification:** Test (integration), with the stand-in model.
+
+### REQ-011 — The product owner interrupts
+
+WHEN the product owner interrupts a run, the extension SHALL drop any conversation
+operation the run had asked for and SHALL start nothing until the product owner writes.
+
+#### AC-011.1 — Nothing moves after an interruption
+
+- **Given:** a run that has asked for a fresh Developer and has not ended
+- **When:** the product owner interrupts it
+- **Then:** the conversation stays where it is, with no new request to the model
+
+**Verification:** Test (integration), with the stand-in model.
+
+### REQ-012 — Work items and documents through the CLI
+
+The extension's work-item and document tool SHALL give the result of the matching
+`ai-team` command, and SHALL fail with the CLI's own message when the command fails.
+
+#### AC-012.1 — A task is created and started
+
+- **Given:** a project with the four settings
+- **When:** the agent creates a task and shows it through the tool
+- **Then:** the tracker holds the task, and the tool gives the object `ai-team show
+  --json` gives
+
+**Verification:** Test (integration): a fixture project and the CLI.
+
+#### AC-012.2 — A missing setting is named
+
+- **Given:** a project without `[tracker] dir`
+- **When:** the agent lists the tasks through the tool
+- **Then:** the tool fails with the CLI's message naming `[tracker] dir`
+
+**Verification:** Test (integration): a fixture project and the CLI.
+
+### REQ-013 — The CLI of the same version
+
+The `ai-team` command an agent runs in pi, through the tool or in the shell, SHALL be the
+CLI release of the extension's own version. WHEN a session starts in a project with
+`.ai-team.toml` and uv is missing, the extension SHALL tell the product owner that uv is
+needed.
+
+#### AC-013.1 — Same version, also with another one installed
+
+- **Given:** a different `ai-team` on the user's PATH
+- **When:** the agent runs `ai-team --version` in the shell and through the tool
+- **Then:** both give the extension's version
+
+**Verification:** Test (integration), with stand-in CLIs.
+
+#### AC-013.2 — uv missing
+
+- **Given:** a project with `.ai-team.toml` and no uv on the PATH
+- **When:** a pi session starts in it
+- **Then:** pi shows that uv is needed
+
+**Verification:** Test (integration).
+
+### REQ-014 — The whole process in pi
+
+The process SHALL run in pi from a feature request to the Gate 5 release sign-off,
+through the plugin's roles and skills, stopping only where the Team definition gives the
+decision to the product owner.
+
+#### AC-014.1 — A feature from request to sign-off
+
+- **Given:** the sample project, the extension and a real model
+- **When:** the product owner asks for a small feature, approves its spec and runs the
+  loop
+- **Then:** the spec, its tasks, a Work Log and a Review Verdict per task, and the merge
+  exist, and the status report is ready for the sign-off
+
+**Verification:** Demonstration in the sample project with a real model.
+
+### REQ-015 — Resuming after pi stops
+
+WHEN pi stopped during a work item, starting the loop again in a new session SHALL
+continue that item from the stage the tracker records.
+
+#### AC-015.1 — Closed during a review
+
+- **Given:** the sample project with an item in progress at stage `review`, pi closed
+- **When:** the product owner starts pi and runs `/ai-team:work-loop`
+- **Then:** the item is reviewed, without being implemented again
+
+**Verification:** Demonstration in the sample project.
+
+### REQ-016 — Choosing the models
+
+`/ai-models` SHALL show the model and thinking level of each tier and let the user choose
+them from the models available to them in pi, or clear a tier. The choice SHALL apply to
+every project of that user and survive a restart of pi.
+
+#### AC-016.1 — Chosen once, used everywhere
+
+- **Given:** a user with two available models
+- **When:** they choose one for `cheap` in one project and restart pi in another
+- **Then:** `/ai-models` shows that choice there, and neither project has a changed file
+
+**Verification:** Test (integration).
+
+### REQ-017 — Roles run on their tier
+
+A role's conversation SHALL run on the model and thinking level of the tier it was
+started with, or, when none was given, of the tier that matches its definition. WHEN that
+tier is not set, it SHALL run on the model in use in the main conversation. WHEN the
+chosen model is no longer available, it SHALL do the same and tell the product owner.
+Returning SHALL give the main conversation its own model back.
+
+#### AC-017.1 — Set, unset and unavailable
+
+- **Given:** `cheap` set to a second model, `standard` not set, and `top` set to a model
+  that is no longer available
+- **When:** a role is started on each, and each returns
+- **Then:** the first runs on the second model, the others on the main conversation's
+  model, the product owner is told about `top`, and the main conversation runs on its own
+  model after each return
+
+**Verification:** Test (integration), with the recording stand-in model.
+
+### REQ-018 — Reading Markdown
+
+`/open` with a Markdown file SHALL show it rendered and scrollable in pi and, when closed,
+leave the conversation as it was.
+
+#### AC-018.1 — A long document
+
+- **Given:** a Markdown file longer than the screen, with a heading and a table
+- **When:** the user opens it, moves to the end and closes it
+- **Then:** the heading and table are shown rendered, the last line is reached, and
+  nothing was added to the conversation
+
+**Verification:** Test (integration). A missing file or one of another kind is refused
+with a message, as a unit test.
+
+### REQ-019 — Viewing HTML
+
+`/open` with an HTML file SHALL open it in the system's default browser, without stopping
+pi.
+
+#### AC-019.1 — Handed to the browser
+
+- **Given:** an HTML file and a stand-in browser opener
+- **When:** the user opens the file
+- **Then:** the opener receives the file's path and pi accepts input
+
+**Verification:** Test (integration).
+
+### REQ-020 — Editing a file
+
+`/edit` SHALL open any text file in the user's editor: in a separate window when pi runs
+in tmux, otherwise in pi's own terminal until the editor closes. WHEN the edited file is
+a role or a skill the extension uses, the next run SHALL use the changed text.
+
+#### AC-020.1 — In tmux and without it
+
+- **Given:** a stand-in editor, and pi run once in tmux and once outside it
+- **When:** the user edits a file in each
+- **Then:** in tmux the editor has a window of its own, outside it the editor has the
+  terminal, and pi's screen is back once it closes
+
+**Verification:** Test (integration).
+
+#### AC-020.2 — An edited role
+
+- **Given:** an extension installed from a local checkout
+- **When:** the user edits `plugin/agents/reviewer.md` with `/edit` and a Reviewer starts
+- **Then:** the model receives the changed text
+
+**Verification:** Test (integration), with the recording stand-in model.
+
+### REQ-021 — Work board and notices in pi (deferred)
+
+**Deferred:** pi shows the progress of the work, what waits for the product owner and
+each change of state, as the Claude Code plugin does.
+
+## Quality Requirements
+
+### REQ-022 — Nothing changes in Claude Code
+
+The Claude Code plugin SHALL keep its agents, skills, commands and behaviour: the process
+SHALL run there as it did before this work.
+
+#### AC-022.1 — The process still runs in Claude Code
+
+- **Given:** the sample project with the plugin at the version under test
+- **When:** one task is run through `/ai-team:work-loop`
+- **Then:** the Developer and Reviewer start with their skills and the task is integrated
+
+**Verification:** Demonstration in the sample project with Claude Code, and the project's
+existing plugin tests.
+
+## Configuration Requirements
+
+**Models of the tiers** (REQ-016, REQ-017)
+- **What must exist:** nothing; each of `cheap`, `standard` and `top` may have a model and
+  a thinking level.
+- **Where it lives:** the user's personal pi folder, set with `/ai-models`; never in the
+  project.
+- **Constraints:** a model available to the user in pi.
+- **Missing-value behaviour:** the model in use in the main conversation.
+
+**Editor** (REQ-020)
+- **What must exist:** an editor the user can run in a terminal.
+- **Where it lives:** the `VISUAL` or `EDITOR` environment variable, in that order.
+- **Constraints:** it returns only when the user closes the file.
+- **Missing-value behaviour:** `nano`; when that is missing too, `/edit` says to set
+  `EDITOR`.
+
+**Project settings:** the four keys of `.ai-team.toml`, as S-011 specifies them.
+
+## Assumptions and Dependencies
+
+- **The roles and skills name no agent tool.** Their text must work in both tools: how a
+  role is started, continued and ended is named once for each tool, and the skills use
+  those names. That text is the Team definition's and changes first, by direct pull
+  request (`AGENTS.md`, Change Paths). REQ-014 depends on it, and REQ-022 guards it.
+- **Claude Code loads no file outside the plugin's folder**, so the shared text stays in
+  `plugin/`. Basis: the Claude Code plugin reference, read 2026-12-17.
+- **pi can do what this spec asks.** Basis: a trial on pi 1.10.0 on 2026-12-17, with a
+  stand-in model, showed the six operations, a command named `/ai-team:setup`, rendered
+  Markdown, and, on pi 1.6.0, the browser and both ways of editing. No full run with a
+  real model has been made; REQ-014 makes it.
+- **The extension is used in pi's terminal interface.** The product owner answers there.
+- **uv and network access**, for the CLI release, as for the plugin.
+- **The extension and the plugin are released together**, under one version. If that stops,
+  REQ-013 no longer follows from the install.
+- **`AGENTS.md` gives the extension's code a change path.** Change Paths does not name
+  `extension/` yet; its row is added by direct pull request before development.
+
+## Success Criteria
+
+1. One install gives pi the process, with no file added to a project (REQ-001).
+2. A feature goes from request to a release-ready report in pi (REQ-014).
+3. Each role and skill exists once and runs in both agent tools (REQ-002, REQ-022).
+4. Every conversation operation gives the next agent what Interfaces says it knows, and
+   no more (REQ-004–REQ-008).
+5. An item interrupted by closing pi is finished in a later session (REQ-015).
+
+## Implementation Order
+
+1. **The extension in pi:** it installs, and offers the skills, the CLI and the roles'
+   instructions (REQ-001–REQ-004, REQ-012, REQ-013).
+2. **Moving the conversation:** the six operations with their refusals and recoveries
+   (REQ-005–REQ-011). Needs phase 1.
+3. **Models:** choosing the tiers and running on them (REQ-016, REQ-017). Needs phase 2.
+4. **Files:** opening and editing (REQ-018–REQ-020). Needs phase 1.
+5. **The whole process:** the runs in pi and in Claude Code (REQ-014, REQ-015, REQ-022).
+   Needs phases 1 to 3 and the tool-neutral role and skill text.
+
+## Open Questions
+
+- How are the extension's tests and checks run, locally and in CI? Owner: the Architect;
+  decided in Feature Architecture. It changes no behaviour above.
+
+## Amendment Log
+
+| Date | What changed | Why | Affected tasks |
+|------|-------------|-----|----------------|

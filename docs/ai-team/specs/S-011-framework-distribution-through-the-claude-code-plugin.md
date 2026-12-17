@@ -1,8 +1,9 @@
 ---
 id: S-011
 title: Framework distribution through the Claude Code plugin
-version: '0.5'
+version: '0.6'
 status: approved  # draft | review | approved | superseded | withdrawn
+amendment: pending
 created: '2026-12-04'
 author: planner
 ---
@@ -41,10 +42,10 @@ not recorded fails and names it. It ships as the breaking release 2.0.0.
 
 What this specification explicitly does NOT cover:
 
-- **Other agent tools.** Claude Code, through the plugin, is the only route by which the
-  agents and skills reach a project (ADR-005). There is no export for Codex or any other
-  tool, and the setup skill does not read, migrate or remove Codex folders a project
-  already has.
+- **Other agent tools.** This spec covers Claude Code. The pi agent reads the same files
+  of `plugin/` through the extension S-012 specifies. There is no export for Codex or any
+  other tool, and the setup skill does not read, migrate or remove Codex folders a
+  project already has.
 - **The plugin without the CLI, and other CLI install routes.** The plugin keeps running
   the CLI release of its own version from the release wheel. No CLI install route is
   specified or removed here; a CLI installed some other way brings no agents or skills.
@@ -761,3 +762,4 @@ None.
 | 2026-12-04 | Compatibility, the 1.x journey and Implementation Order phase 4: the migration notes go in the 2.0.0 release notes, not in a setup-guide migration section; no shipped or framework documentation describes removed features or the migration | Product owner decision | none |
 | 2026-12-04 | Interfaces, missing-key failure: a `.ai-team.toml` that cannot be read or parsed fails a command that needs a key with a message saying the file is invalid and why, not that a key is missing. Version bumped to 0.4. No scope change | PR #100 review (C2): an unparsable marker was reported as a missing key, and the agent was told to record a key already present | none |
 | 2026-12-14 | AC-013.3 When: `ai-team task start <id>` runs, without `--branch`: the flag is removed and `start` always claims on a branch. Version bumped to 0.5 | CR-013 "Plan branches and task tier in the CLI", a cross-spec amendment approved with it | none |
+| 2026-12-17 | Pending: Exclusions, "Other agent tools": this spec covers Claude Code only, and the pi agent reads the same files of `plugin/` through the extension of S-012 (was: Claude Code is the only route by which the agents and skills reach a project). No requirement changes. Version bumped to 0.6 | S-012 makes pi a second agent tool; the product owner decided on 2026-12-17 to replace ADR-005 | none |
