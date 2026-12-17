@@ -33,7 +33,8 @@ remains on stdout, so redirect or parse stdout without including the warning.
 
 ## Installation
 
-**Requirements:** Python 3.14 or later, or [uv](https://docs.astral.sh/uv/) for the Claude Code plugin and the pi extension. The pi extension also needs pi 1.10.0 or newer.
+**Requirements:** Python 3.14 or later, or [uv](https://docs.astral.sh/uv/) for the Claude Code plugin and the pi extension.
+The pi extension also needs pi 1.10.0 or newer.
 
 ### With the Claude Code plugin
 
@@ -45,7 +46,10 @@ In Claude Code, run:
 
 The plugin (`plugin/` in this repository, listed by `.claude-plugin/marketplace.json`) puts `plugin/bin/ai-team` on the PATH of Claude's Bash tool, after your own PATH entries. It runs the release wheel whose version is the plugin's `version` through `uvx`, so `ai-team` is available to Claude, not in your own terminal. An `ai-team` you installed yourself runs instead. A SessionStart hook tells Claude, in a project with `.ai-team.toml`, when uv is missing, when another `ai-team` runs instead of the plugin's, and when `.claude/agents/` or `.claude/skills/` holds an exported copy of an agent or skill the plugin ships (left by ai-team 1.x), which can be deleted.
 
-The plugin is also the only source of the agents and skills. Claude Code offers them as `ai-team:<name>` (`ai-team:dev-loop`, `ai-team:developer`), and each agent preloads its skills by that name (`skills: ai-team:using-ai-team ai-team:tdd ...`). They live in `plugin/agents/` and `plugin/skills/`; the CLI package carries none of them, and no command exports or copies them. A plugin release ships the agents, skills and CLI of one version.
+The plugin is also the only source of the agents and skills, for Claude Code and for the pi extension, which reads the same files.
+Claude Code offers them as `ai-team:<name>` (`ai-team:dev-loop`, `ai-team:developer`), and each agent preloads its skills by that name (`skills: ai-team:using-ai-team ai-team:tdd ...`).
+They live in `plugin/agents/` and `plugin/skills/`; the CLI package carries none of them, and no command exports or copies them.
+A plugin release ships the agents, skills and CLI of one version.
 
 In a project with `.ai-team.toml`, the plugin also shows a work board, read from `ai-team status --json` and the `ai-team list ... --json` commands with the same `ai-team` Claude runs:
 
@@ -110,7 +114,8 @@ When the role returns, the main conversation has its own model again.
 **Editor.**
 `/edit` runs the editor named by the `VISUAL` variable, else `EDITOR`, else `nano`; when none can run, it asks you to set `EDITOR`.
 The editor must return only when you close the file.
-In tmux it opens in a window of its own and pi stays usable. Outside tmux it has pi's terminal until you close it.
+In tmux it opens in a window of its own and pi stays usable.
+Outside tmux it has pi's terminal until you close it.
 
 **Resuming after pi was closed.**
 The tracker records each work item's stage.
@@ -753,7 +758,9 @@ npm run check
 npm test
 ```
 
-`npm run check` type-checks the extension and its tests. `npm test` runs the tests with Node's own runner; they need `git`, `tmux` and `uv`, and a synced `cli/` environment (`uv sync` in `cli/`). The plugin's own tests are a third suite (`claude plugin test plugin`). [`tech_stack.md`](../../docs/development/tech_stack.md#the-pi-extension-s-012-adr-006) has the tools.
+`npm run check` type-checks the extension and its tests.
+`npm test` runs the tests with Node's own runner; they need `git`, `tmux` and `uv`, and a synced `cli/` environment (`uv sync` in `cli/`).
+The plugin's own tests are a third suite (`claude plugin test plugin`). [`tech_stack.md`](../../docs/development/tech_stack.md#the-pi-extension-s-012-adr-006) has the tools.
 
 ### Where the agents and skills live
 
@@ -798,7 +805,9 @@ git push origin 1.2.3
 CI then builds the wheel and sdist, regenerates `commands.md`, and publishes a
 GitHub Release with those files attached.
 
-The tag also is the release of the pi extension, which has no build and no version of its own: `pi install git:github.com/aurora-firmware/the-ai-team@<tag>` installs the repository at the tag. Its CLI is the wheel of the plugin's `version`, and that wheel exists only once CI has published the release, so an extension installed at a tag cannot run `ai-team` until then. An install without a tag follows the default branch, whose `version` may name a release that is not published yet.
+The tag is also the release of the pi extension, which has no build and no version of its own: `pi install git:github.com/aurora-firmware/the-ai-team@<tag>` installs the repository at the tag.
+Its CLI is the wheel of the plugin's `version`, and that wheel exists only once CI has published the release, so an extension installed at a tag cannot run `ai-team` until then.
+An install without a tag follows the default branch, whose `version` may name a release that is not published yet.
 
 **Release hygiene.** Public releases must not include secrets, tokens, passwords,
 environment variable values, usernames, emails, machine paths, hostnames, or any
