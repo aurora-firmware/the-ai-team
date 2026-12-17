@@ -13,6 +13,8 @@ import { type Role, ROLES } from "./plugin.ts";
 const BRIEF_TYPE = "ai-team-brief";
 /** How pi 1.10.0 says that a conversation is too short to compact, or was compacted just before. */
 const NOTHING_TO_COMPACT = /^(Nothing to compact|Already compacted)/;
+const REPORT_REQUEST =
+  "Your run ended without a report. Return it now with the tool `ai_team_session`, operation `return`.";
 const COMMAND = "ai-team-session";
 const OPERATIONS = ["fresh", "branch", "branch_compact", "resume", "return", "compact"] as const;
 const TIERS = ["cheap", "standard", "top"] as const;
@@ -107,6 +109,26 @@ export function refusal(request: SessionRequest, conversation: Conversation): st
     return `This conversation has started no ${request.role}, so there is none to resume. Start one instead.`;
   }
   return undefined;
+}
+
+/** What a settled run leads to. */
+export type SettledAction = "carry out" | "ask for report" | "warn" | "none";
+
+/** The roles whose run must end with a report; a Planner may end with a question. */
+const REPORTING_ROLES: readonly Role[] = ["developer", "reviewer", "architect"];
+
+/** What follows a run that has settled, from how it ended and what it asked for. */
+export function settledAction(run: {
+  aborted: boolean;
+  hasRequest: boolean;
+  role: Role | undefined;
+  /** How often this role has been asked for its report since the product owner last wrote. */
+  reportsAsked: number;
+}): SettledAction {
+  if (run.aborted) return "none";
+  if (run.hasRequest) return "carry out";
+  if (run.role === undefined || !REPORTING_ROLES.includes(run.role)) return "none";
+  return run.reportsAsked === 0 ? "ask for report" : "warn";
 }
 
 /** The brief of the open conversation, or nothing in the main conversation. */
@@ -232,6 +254,16 @@ async function returnReport(ctx: ExtensionCommandContext, brief: Brief, text: st
 
 export function registerSession(pi: ExtensionAPI): void {
   let remembered: SessionRequest | undefined;
+  let reportsAsked = 0;
+
+  // The count starts again when the product owner writes, or with a new brief.
+  pi.on("input", (event) => {
+    if (event.source !== "extension") reportsAsked = 0;
+    return { action: "continue" };
+  });
+  pi.on("message_start", ({ message }) => {
+    if (message.role === "custom" && message.customType === BRIEF_TYPE) reportsAsked = 0;
+  });
 
   pi.registerTool({
     name: "ai_team_session",
@@ -271,8 +303,18 @@ export function registerSession(pi: ExtensionAPI): void {
   });
 
   // pi changes sessions only from a command.
-  pi.on("agent_settled", () => {
-    if (remembered !== undefined) pi.sendUserMessage(`/${COMMAND}`, { expandPromptTemplates: true });
+  pi.on("agent_settled", ({ aborted }, ctx) => {
+    const role = currentBrief(ctx)?.role;
+    const action = settledAction({ aborted, hasRequest: remembered !== undefined, role, reportsAsked });
+    if (aborted) remembered = undefined;
+    if (action === "carry out") {
+      pi.sendUserMessage(`/${COMMAND}`, { expandPromptTemplates: true });
+    } else if (action === "ask for report") {
+      reportsAsked++;
+      pi.sendUserMessage(REPORT_REQUEST);
+    } else if (action === "warn") {
+      ctx.ui.notify(`The ${role} ended its run without returning a report.`, "warning");
+    }
   });
 
   pi.registerCommand(COMMAND, {
