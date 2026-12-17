@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { limitOutput } from "../cli.ts";
+import { chmod, mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { failureMessage, isOnPath, limitOutput } from "../cli.ts";
 import {
   emptyFolder,
   fixtureProject,
@@ -159,4 +161,27 @@ test("output over pi's limit is cut with a line that says so (AC-013.1)", () => 
   assert.ok(shown.length < long.length);
   assert.match(shown, /Output cut/);
   assert.equal(limitOutput("short\n"), "short\n");
+});
+
+test("only an executable file counts as a program on the PATH (AC-013.2)", async () => {
+  const folder = await emptyFolder();
+  await mkdir(join(folder, "a-directory"));
+  await writeFile(join(folder, "not-executable"), "#!/bin/sh\n");
+  await writeFile(join(folder, "runnable"), "#!/bin/sh\n");
+  await chmod(join(folder, "runnable"), 0o755);
+
+  assert.equal(isOnPath("runnable", folder), true);
+  assert.equal(isOnPath("not-executable", folder), false);
+  assert.equal(isOnPath("a-directory", folder), false);
+  assert.equal(isOnPath("missing", folder), false);
+});
+
+test("a command ended by a signal fails with the signal named (AC-013.1)", () => {
+  const message = failureMessage({ code: null, signal: "SIGTERM", stdout: "partial", stderr: "oops" });
+
+  assert.match(message, /SIGTERM/);
+  assert.match(message, /partial/);
+  assert.match(message, /oops/);
+  assert.doesNotMatch(message, /null/);
+  assert.match(failureMessage({ code: 2, signal: null, stdout: "", stderr: "bad" }), /exit(ed)? (with )?(code )?2/);
 });
