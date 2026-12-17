@@ -530,9 +530,10 @@ editing on pi 1.6.0 only.
   for another reason, nothing starts, the product owner is told, and the main
   conversation is the open one again.
 - An interrupted run settles as aborted: the remembered request is dropped.
-- A Developer's, Reviewer's or Architect's run that settles with no request is asked once
-  for its report. The second time, pi shows a warning that names the role and nothing is
-  sent. The count starts again when the product owner writes, or with a new brief.
+- A role's run that settles with no request is asked once for its report. The second time,
+  pi shows a warning that names the role and nothing is sent. A Planner's run whose last
+  answer holds a question mark ended with a question for the product owner: it is not
+  asked, and pi waits. The count starts again when the product owner writes, or with a new brief.
 - The status entry `ai-team` in pi's footer names the role, or `main`.
 
 **The CLI.**

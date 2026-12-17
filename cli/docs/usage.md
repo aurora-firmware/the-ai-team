@@ -100,8 +100,8 @@ The roles and skills tell the agent when to start a role.
 Each role works in a conversation of its own, and the extension moves between them: the role's instructions are in its conversation only, and its report goes back to the conversation that started it.
 The footer of pi shows the role at work, or `main` in the main conversation.
 Only the main conversation starts a role, and only one role works at a time, on one work item.
-A Developer, Reviewer or Architect whose run ends with no report is asked for it once, and then pi tells you which role returned none.
-A Planner may end with a question for you, and pi waits for your answer.
+A role whose run ends with no report is asked for it once, and then pi tells you which role returned none.
+A Planner whose last answer holds a question mark has ended with a question for you, and pi waits for your answer.
 If you interrupt a run, nothing the agent had asked for runs until you write.
 
 **Model tiers.**
