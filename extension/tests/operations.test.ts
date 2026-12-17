@@ -278,9 +278,10 @@ async function sendDuringCompaction(
   model: StandInModel,
   operation: Answer,
   notes: string[],
+  summary: Answer = { text: "SUMMARY" },
 ): Promise<PiScreen> {
   const screen = await startPiScreen({ model, settings: SETTINGS });
-  model.answer({ text: "The word is walrus." }, { text: "So it is." }, operation, { text: "SUMMARY" }, { text: "How deep is it?" });
+  model.answer({ text: "The word is walrus." }, { text: "So it is." }, operation, summary, { text: "How deep is it?" });
   await screen.enter("Remember the word walrus.");
   await screen.waitForText("The word is walrus.");
   await screen.enter(LONG_MESSAGE);
@@ -330,4 +331,21 @@ test("`branch_compact` starts the role when the product owner wrote meanwhile (R
   await t.test("nothing the product owner wrote is lost", () => {
     for (const note of notes) assert.ok(screen.read().includes(note), note);
   });
+});
+
+test("a `branch_compact` that fails gives back what the product owner wrote meanwhile (REQ-008)", async () => {
+  const model = await startModel();
+  const note = "Mind the reeds.";
+  // pi takes a summary that calls a tool for a failure, and does not try again.
+  const screen = await sendDuringCompaction(
+    model,
+    ask("branch_compact", "Plan the pond.", "planner"),
+    [note],
+    { tool: "bash", arguments: { command: "true" } },
+  );
+
+  await screen.waitForText("did not finish");
+
+  await screen.waitUntil(() => screen.visible().includes(note));
+  assert.equal(model.requests.length, 4);
 });
