@@ -70,7 +70,7 @@ For a bug, read the bug file and go to Step 5.
 
 ### Step 5: Diagnosis (bugs only)
 
-**Spawn the Developer subagent** (tier: standard) with this prompt:
+**Start a fresh Developer** (tier: standard) with this prompt:
 
 > "Diagnose the bug in the bug file `<bug-path>` with the debug skill. You are on branch `<branch>`.
 > The bug file is in the local tracker, outside version control: do not edit it, and never add it to a commit.
@@ -99,6 +99,8 @@ Read the result (`review-cycle`, Reading a Role's Result):
 | `ESCALATED` | The item is `blocked` and its file holds the report. Note it for the run summary, then Step 2 |
 | `STOPPED` | Step 7, with the cause |
 
+After `DONE` or `ESCALATED`, compact this conversation (`using-ai-team`, Roles and Conversations) before Step 2. Keep the run's arguments, why the base is green, the items done, blocked and filed with their merge commits, the `waiting` and `invalid` lists, any parked changes, and that this loop continues at Step 2.
+
 With IDs, go to Step 7 once every listed item has an outcome.
 
 ### Step 7: Loop Complete
@@ -110,7 +112,7 @@ With IDs, go to Step 7 once every listed item has an outcome.
    - bugs filed this run;
    - files the CLI could not read (`invalid`), each with its path and the reason, and pending tasks still waiting, each with the tasks it waits for;
    - changes parked or restored and `.gitignore` patterns added by the hygiene check;
-   - the next action: for a blocked item, the product owner's decision and `ai-team task unblock` or `ai-team bug unblock`; for work of the kind this run left out, the loop for it; when no task is pending, in-progress or blocked and no bug is open, in-progress or blocked, say that the queue is drained: the main session runs completion reconciliation with the Architect for the specs this work touched, then the product owner runs `/status-report` for Gate 5.
+   - the next action: for a blocked item, the product owner's decision and `ai-team task unblock` or `ai-team bug unblock`; for work of the kind this run left out, the loop for it; when no task is pending, in-progress or blocked and no bug is open, in-progress or blocked, say that the queue is drained: the main session runs completion reconciliation with the Architect for the specs this work touched, then the product owner runs `/ai-team:status-report` for Gate 5.
 
 Do not invoke `status-report`: the product owner runs it on demand, or `orchestrate` does when it started this loop.
 

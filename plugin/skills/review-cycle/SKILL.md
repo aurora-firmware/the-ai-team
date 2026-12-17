@@ -58,18 +58,18 @@ A run never ends with untracked files or uncommitted changes that the run itself
 
 ### Dispatch Discipline
 
-Each spawned subagent starts cold, and the loop's context is the scarce resource:
+Each role starts cold, and the loop's context is the scarce resource. `using-ai-team` (Roles and Conversations) says how your agent tool starts, continues and ends a role:
 
-- **Name the model tier at every spawn**, from the table below; it overrides the agent definition's default for that dispatch.
-- **Keep the work item's subagents across rounds.** A later round of the same work item continues the Developer or Reviewer that ran the earlier one, which keeps its session, instead of spawning a new one: the Reviewer from the second review on (Step 3), the Developer on the first retry (Step 5).
-- **Never paste history into a dispatch.** Pass the work item file path; the subagent reads what it needs from the file.
+- **Name the model tier at every start**, from the table below; it overrides the role definition's default.
+- **Keep the work item's roles across rounds.** A later round of the same work item continues the Developer or Reviewer that ran the earlier one, which keeps its session, instead of starting a new one: the Reviewer from the second review on (Step 3), the Developer on the first retry (Step 5).
+- **Never paste history into a dispatch.** Pass the work item file path; the role reads what it needs from the file.
 - **Pass the diff as a review package**, never through the loop's context (Step 3).
 
-| Tier | Agent `model` | Use for |
-|---|---|---|
-| cheap | `haiku` | Mechanical, fully specified tasks: a rename, a config change, a transcription from the spec |
-| standard | `sonnet` | The default for the Developer and the Reviewer |
-| top | `opus` | The Architect, the Planner, and the fresh Developer of the retry ladder |
+| Tier | Use for |
+|---|---|
+| cheap | Mechanical, fully specified tasks: a rename, a config change, a transcription from the spec |
+| standard | The default for the Developer and the Reviewer |
+| top | The Architect, the Planner, and the fresh Developer of the retry ladder |
 
 A task's Developer runs on the task's `tier`, a field of `ai-team show <id> --json`: whoever created the task sized it for that tier. Take `standard` when the task has no `tier` or a value outside the table, and for every bug.
 
@@ -83,7 +83,7 @@ In a project with no baseline test command there is no suite to run, and the loo
 
 ### Reading a Role's Result
 
-Every spawned role returns the report `role-report` defines.
+Every role returns the report `role-report` defines.
 Read its `Result` and `Next Owner`:
 
 - `Result: ESCALATE` or `BLOCKED`, or `Next Owner: Architect` or `Product Owner`: go to Step 7, passing on the escalation block the role appended. For a `BLOCKED` result without one, write the four fields yourself, naming the missing input.
@@ -112,7 +112,7 @@ The loop resumes an `in-progress` item without asking the product owner.
 
 ### Step 2: Implementation
 
-**Spawn the Developer subagent** (tier: the task's `tier`, or standard for a bug; top on the fresh-Developer rung of Step 5) with this prompt:
+**Start a fresh Developer** (tier: the task's `tier`, or standard for a bug; top on the fresh-Developer rung of Step 5) with this prompt:
 
 > "Implement the <task | bug> in the <task | bug> file `<path>` with the tdd skill. For a bug, the latest Diagnosis Log entry is the fix contract.
 > You are on branch `<branch>`; commit there.
@@ -143,7 +143,7 @@ The package holds the commits, the changed files and the diff of the work item's
 From the second review on it also holds the diff since the previous package. When the Developer synced the branch since then, that diff also carries the merged-in changes; the Reviewer reviews only the work item's own change and the conflict resolutions (`code-review`).
 Run the command before every review so the package covers the whole range. It lives in the tracker and is never committed.
 
-**First review of the work item in this run: spawn the Reviewer subagent** (tier: standard; top for a task whose `tier` is `top`) with this prompt:
+**First review of the work item in this run: start a fresh Reviewer** (tier: standard; top for a task whose `tier` is `top`) with this prompt:
 
 > "Review the <task | bug> in the <task | bug> file `<path>` with the code-review skill.
 > The Developer's work is on branch `<branch>`. The review range and its diff are in the review package `<package-path>`; read that file instead of deriving the diff.
@@ -151,14 +151,14 @@ Run the command before every review so the package covers the whole range. It li
 > Verdict: PASS, FAIL, or ESCALATE.
 > Populate every field of the Output Format block, including `Obstacles Encountered`."
 
-**Every later review of the work item in this run**, whether after a Developer's answers, a fresh Developer or Architect guidance: continue the same Reviewer subagent, which keeps its session and its earlier findings, with this prompt:
+**Every later review of the work item in this run**, whether after a Developer's answers, a fresh Developer or Architect guidance: continue the same Reviewer, which keeps its session and its earlier findings, with this prompt:
 
 > "Review the <task | bug> in `<path>` again with the code-review skill: branch `<branch>` or the file's guidance changed since your last verdict.
 > The review package `<package-path>` now covers the whole range and the diff since your last verdict.
 > Append a new verdict under `### Review Verdict — YYYY-MM-DD`.
 > Populate every field of the Output Format block, including `Obstacles Encountered`."
 
-When that Reviewer's session is no longer available, for example after the loop was restarted, spawn a fresh Reviewer with the first-review prompt; it reads the earlier verdicts from the work item file.
+When that Reviewer's session is no longer available, for example after the loop was restarted, start a fresh Reviewer with the first-review prompt; it reads the earlier verdicts from the work item file.
 
 Keep both prompts neutral: they name the work item, the branch, the package and the skill, nothing about what to conclude.
 If it contains "do not flag", "don't treat X as a defect", "at most Minor" or "the plan chose", you are pre-judging the review: delete it, and put the context the Reviewer needs in the work item file.
@@ -176,8 +176,8 @@ Record stage `verdict`, then read the most recent `### Review Verdict` in the wo
 The review-cycle cap is three review attempts per work item.
 Count each failed attempt (a FAIL verdict, or a PASS turned into a failure in Step 4 or Step 6), and record stage `implement` before going back to Step 2:
 
-- **First failure:** Step 2 with the same Developer subagent, which keeps its session.
-- **Second failure:** Step 2 with a fresh Developer subagent on the top tier and the Step 2 prompt unchanged. It reads the work item file and inherits nothing from the failed session.
+- **First failure:** Step 2 with the same Developer, continued, which keeps its session.
+- **Second failure:** Step 2 with a fresh Developer on the top tier and the Step 2 prompt unchanged. It reads the work item file and inherits nothing from the failed session.
 
 The Reviewer is the same on every rung (Step 3).
 - **Third failure:** the cap is reached. Go to Step 7 with an escalation block written by the loop (Attempted: three review attempts and what each Developer changed).
@@ -212,9 +212,9 @@ Act on its `Result`:
 ### Step 7: Architect Consultation
 
 A work item gets one Architect consultation per loop run.
-When it already had one, the Architect is spawned only to hand the item to the product owner: add to the prompt "This item already had an Architect consultation in this run and is still blocked: escalate to the product owner."
+When it already had one, the Architect is started only to hand the item to the product owner: add to the prompt "This item already had an Architect consultation in this run and is still blocked: escalate to the product owner."
 
-**Spawn the Architect subagent** (tier: top) with this prompt:
+**Start a fresh Architect** (tier: top) with this prompt:
 
 > "Use the escalation-review skill for the <task | bug> in `<path>`.
 > Approved spec: `<the spec the task's Source Requirements cite, or the bug's Related section names; or none>`.
@@ -229,7 +229,7 @@ The escalation block is the one the Developer or the Reviewer returned, or the o
 1. Append the Architect's directive with `ai-team log <id> guidance`, adding `--re-review` when step 5 continues at Step 3.
 2. Record each entry of its `Finding rulings` under the latest Review Verdict. An upheld finding stays `Open`.
 3. Make each **parked** finding durable before going on, never just a line in the chat: file it with the `new-bug` skill, naming this work item and the finding (pass `task` only when the work item is a task; for a bug, name the bug in the new bug's Summary and Related section and pass no `task`), or record it with `ai-team log <id> deviation`, with the Architect's rationale. Parked findings never count toward the cap.
-4. When the Classification is `work-item`, the Architect has blocked the item. **Spawn the Planner subagent** (tier: top) with this prompt:
+4. When the Classification is `work-item`, the Architect has blocked the item. **Start a fresh Planner** (tier: top) with this prompt:
 
    > "The Architect blocked the <task | bug> in `<path>` with a `work-item` ruling: its latest `### Architect guidance` entry names the amendment. Amend the file as it requires, and anything else the item needs to continue, and note the change under `## Work Log` as `### Task amendment — YYYY-MM-DD`.
    > If the item can continue, run `ai-team <task | bug> unblock <id>` and return Next Owner: <loop name>. Otherwise leave it blocked and return `Result: ESCALATE`, Next Owner: Product Owner, with the escalation block.
@@ -244,7 +244,7 @@ The escalation block is the one the Developer or the Reviewer returned, or the o
 
 **On `Result: ESCALATE`:** go to Step 8.
 
-**On `Result: BLOCKED`** (the request or the work item is missing): supply what it names and spawn it once more; if it is still `BLOCKED`, return `STOPPED`.
+**On `Result: BLOCKED`** (the request or the work item is missing): supply what it names and start it once more; if it is still `BLOCKED`, return `STOPPED`.
 
 ### Step 8: Product Owner Escalation
 

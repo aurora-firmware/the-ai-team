@@ -24,7 +24,7 @@ This guide routes you to the document that owns each rule, and holds the convent
 
 ## Choose a Path
 
-Changes to the CLI's Python code follow the full process in [`workflow_overview.md`](../../ai-process/processes/workflow_overview.md).
+Changes to the CLI's Python code and the pi extension's code follow the full process in [`workflow_overview.md`](../../ai-process/processes/workflow_overview.md).
 Changes to the rules, the guides, the text of agents, skills and templates, and the documentation go through a direct pull request.
 [`AGENTS.md`](../../AGENTS.md#change-paths) has the table that decides the path, including changes that need both.
 Name direct-PR branches `chore/<slug>`, `docs/<slug>` or `fix/<slug>`.

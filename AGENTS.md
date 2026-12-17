@@ -72,18 +72,18 @@ the format check.
 
 ## Change Paths
 
-The full ai-team process is for the CLI's code, where tests do the checking.
+The full ai-team process is for code, where tests do the checking.
 The rules and the text the framework ships change through direct pull requests.
 
 | What the change touches | Path |
 |---|---|
-| Python code under `cli/src/ai_team/` (commands, tracker, validation) and its tests, and the plugin's code (`plugin/bin/`, `plugin/hooks/`) | The full ai-team process: a spec or change-request in `docs/ai-team/`, Feature Architecture, a task plan through Gate 2, and the development loop. The change-request may need no spec amendment when no approved spec owns the behaviour |
+| Python code under `cli/src/ai_team/` (commands, tracker, validation) and its tests, the plugin's code (`plugin/bin/`, `plugin/hooks/`), and the pi extension's code and tests (`extension/`, the root `package.json`) | The full ai-team process: a spec or change-request in `docs/ai-team/`, Feature Architecture, a task plan through Gate 2, and the development loop. The change-request may need no spec amendment when no approved spec owns the behaviour |
 | `ai-process/`, `guides/`, the text of agents and skills under `plugin/agents/` and `plugin/skills/` (and the setup skill's assets), the artifact templates under `cli/src/ai_team/templates/`, `cli/docs/`, `docs/development/`, the README and its diagrams | A direct pull request into `dev-agent` from a short-lived branch (`chore/<slug>`, `docs/<slug>` or `fix/<slug>`), with no spec, task or bug. `ai-process/` changes first, then what implements it, and the generated docs are regenerated in the same pull request |
 | Both: a rule that needs CLI support | Split it. The rule text lands first by direct pull request, then the CLI change goes through the process |
 | Review comments on an open pull request | Commit the fix on that pull request's branch |
 
 GitHub issues are the intake for all of these.
-Tracker items (tasks, bugs, change-requests) exist only for CLI work in the process.
+Tracker items (tasks, bugs, change-requests) exist only for the code that goes through the process.
 The framework itself is tried out end to end in a separate sample project, not in this repository.
 
 ## Releases
@@ -98,10 +98,11 @@ Set `version` in `plugin/.claude-plugin/plugin.json` to the tag before tagging: 
 |---|---|
 | `ai-process/` | Framework rules: workflows, standards, and architecture. The single source of truth |
 | `guides/` | Authoring contracts for agents, skills and specs, and the adopter setup and customization guides |
-| `plugin/agents/`, `plugin/skills/` | Source of truth for the agents and skills: the plugin is their only route to a project, and nothing exports or copies them. The `setup` skill's `assets/` (`plugin/skills/setup/assets/`) hold the project skeleton and the root guidance starter |
+| `plugin/agents/`, `plugin/skills/` | Source of truth for the agents and skills: Claude Code gets them through the plugin and pi through the extension, which reads the same files, and nothing exports or copies them. Their text names no agent tool, except in `using-ai-team` (Roles and Conversations). The `setup` skill's `assets/` (`plugin/skills/setup/assets/`) hold the project skeleton and the root guidance starter |
 | `cli/src/ai_team/templates/` | Source of truth for CLI artifact templates |
 | `cli/docs/` | User and maintainer documentation for the CLI |
 | `plugin/`, `.claude-plugin/marketplace.json` | The Claude Code plugin and the marketplace that lists it: `bin/ai-team` runs the release wheel of the plugin's version through `uvx`, a SessionStart hook checks an ai-team project, and a hooks module (`hooks/board.tsx`) shows the work board and toasts and answers the plugin's two skills, `/ai-team:board` and `/ai-team:changes`. Besides `board` and `changes` it ships the `setup` skill and, in `plugin/agents/` and `plugin/skills/`, all the ai-team's agents and skills |
+| `extension/`, `package.json` | The pi extension, a pi package that is this repository (S-012, ADR-006). It holds no agent or skill text |
 | `docs/ai-team/` | Spec and ADR artifacts for this repo; tasks, bugs and change-requests live in the local tracker (`ai-team tracker path`) |
 | `docs/development/` | Internal developer docs: architecture, tech stack, coding guidelines, and the index of internal documents |
 | `docs/images/readme/` | README diagrams. When a rule they show changes, update `generate_diagrams.py` and rerun it (the command is in its docstring) |
@@ -109,8 +110,8 @@ Set `version` in `plugin/.claude-plugin/plugin.json` to the tag before tagging: 
 - `ai-process/` dictates what the agents, skills, guides and CLI do. Where another
   document is unclear, follow `ai-process/`. Where `ai-process/` itself seems
   wrong, stop and tell the product owner instead of working around it.
-- Keep framework behavior in `ai-process/`, `guides/`, `plugin/`, or the CLI source tree.
-- Specs in `docs/ai-team/` cover the CLI and its packaging. They never restate a
+- Keep framework behavior in `ai-process/`, `guides/`, `plugin/`, `extension/`, or the CLI source tree.
+- Specs in `docs/ai-team/` cover the CLI, the plugin and the pi extension. They never restate a
   rule `ai-process/` already owns; they point to it.
 - Do not read from or depend on the repo-local `.claude/` folder.
 - Do not hardcode project-specific test, build, deploy, or run commands into the

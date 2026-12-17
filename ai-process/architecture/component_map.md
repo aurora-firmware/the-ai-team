@@ -1,7 +1,7 @@
 # Component Map
 
 This document maps the ai-process roles, procedures, processes, and gates to their implementation files where applicable.
-Implementation paths below are relative to the Claude Code plugin, `plugin/` in this repository (`agents/…`, `skills/…`); Claude Code loads those files in a project as `ai-team:<name>`.
+Implementation paths below are relative to the Claude Code plugin, `plugin/` in this repository (`agents/…`, `skills/…`); Claude Code loads those files from the plugin and the pi extension reads the same ones; both offer them as `ai-team:<name>`.
 Project artifact paths start at the project directory, `[project] dir` in `.ai-team.toml`, which the product owner chooses (it has no default).
 
 ## Roles
@@ -73,7 +73,8 @@ The five gates, their evaluators, criteria and failure handling are in [`quality
 | Guidelines | Directory | Standards and checklists (spec layer only — not shipped to projects) | `ai-process/guidelines/` |
 | Architecture Docs | Directory | System design documentation (spec layer only — not shipped to projects) | `ai-process/architecture/` |
 | Action Procedures | Directory | Automation for document creation and status reporting | `skills/`; every skill can be invoked by the model and by any agent (ADR-004) |
-| Plugin | Claude Code plugin | The only source of the Claude agents and skills (`agents/`, `skills/`), loaded as `ai-team:<name>`, including the plugin's own `board`, `changes` and `setup` skills; nothing is shipped for other agent tools (ADR-005) | `plugin/` |
+| Plugin | Claude Code plugin | The only source of the agents and skills (`agents/`, `skills/`), loaded as `ai-team:<name>`, including the plugin's own `board`, `changes` and `setup` skills (ADR-006) | `plugin/` |
+| Extension | pi package | Brings the same agents and skills to the pi agent, read from `plugin/`, without `board` and `changes`; nothing is shipped for any other agent tool (ADR-006) | `extension/` |
 
 ## CLI Command Mapping
 

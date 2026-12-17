@@ -62,12 +62,12 @@ Return one summary in the chat, with no report file:
 - what was planned, completed and resolved this run;
 - **decisions waiting**, each as one question with its options: every `blocked` task and bug with the question its escalation report asks, every planning escalation, and the cause of a loop stop;
 - when Step 5 ran: the status report (it is given in the chat; a file is written only when the product owner asks), and that the increment is ready for the Gate 5 sign-off, which the product owner gives by seeing it work and merging `AI_TEAM_INTEGRATION_BRANCH` into `AI_TEAM_RELEASE_BRANCH`;
-- the command that continues the run once the decisions are made (`ai-team task unblock`, then `/orchestrate`).
+- the command that continues the run once the decisions are made (`ai-team task unblock`, then `/ai-team:orchestrate`).
 
 ## Commit Conventions
 
 This skill commits nothing itself.
-The skills it invokes and the roles it spawns commit as `git-conventions` says.
+The skills it invokes and the roles it starts commit as `git-conventions` says.
 
 ## Hard Stops (Do Not Continue)
 
