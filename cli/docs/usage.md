@@ -738,7 +738,7 @@ so it cannot crash the whole CLI.
 
 ### How to run the tests
 
-There are two suites. The CLI's:
+There are two suites, the CLI's first:
 
 ```bash
 cd cli

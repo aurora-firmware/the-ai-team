@@ -5,7 +5,8 @@ This guide explains what to adapt when adopting the AI team framework for your p
 ## What the Plugin Provides As-Is
 
 The ai-team plugin is the only source of the agents and skills, for both supported agent tools, Claude Code and pi.
-Claude Code loads them from the installed plugin, namespaced as `ai-team:<name>` (for example `ai-team:dev-loop` and `ai-team:developer`); the pi extension reads the same files from its own install and offers the skills as `/ai-team:<name>` commands. Nothing is copied into your project.
+Claude Code loads them from the installed plugin, namespaced as `ai-team:<name>` (for example `ai-team:dev-loop` and `ai-team:developer`); the pi extension reads the same files from its own install and offers the skills as `/ai-team:<name>` commands.
+Nothing is copied into your project.
 They are generic and work for any project without modification:
 
 | Category | Where it comes from |
