@@ -713,12 +713,12 @@ so no test opens a window on a desktop.
 
 | Criterion | Method and scope |
 |---|---|
-| AC-018.1 | Integration, pi in a private tmux server: in tmux, outside it with the stand-in terminal, and outside it with no display. The first two also send pi a message while the document is open, and find the temporary folder empty |
-| A terminal that fails to start (AC-018.3, proposed) | Integration: the stand-in terminal ends with status 1 and the document is shown inside pi |
+| AC-018.1 | Integration, pi in a private tmux server: in tmux, outside it with the stand-in terminal, and outside it with no display. The first two also send pi a message while the document is open, and find the temporary folder empty. In tmux, the active pane is the document's after `/open` and pi's after `q` |
+| A terminal that fails to start (AC-018.3) | Integration: the stand-in terminal ends with status 1 and the document is shown inside pi |
 | AC-018.2 | Unit, as before |
 | AC-019.1, AC-019.2 | Integration, RPC mode and a stand-in opener; AC-019.2 also through `open_file` |
-| AC-023.1 | Integration: the HTML file in RPC mode, the Markdown file in the private tmux server, both with the stand-in model calling the tool |
-| AC-023.2 | Integration, pi in a private tmux server with `TMUX` removed and no display |
+| AC-023.1 | Integration: the HTML file in RPC mode, the Markdown file in the private tmux server, both with the stand-in model calling the tool; pi's pane is still the active one |
+| AC-023.2 | Integration, pi in a private tmux server with `TMUX` removed: once with no display, once with the stand-in terminal ending with status 1 |
 | AC-023.3 | Integration, RPC mode and the stand-in model; the reasons are those of the unit tests of AC-018.2 |
 | The choice of the place, with its boundary cases | Unit, on the function that decides |
 
