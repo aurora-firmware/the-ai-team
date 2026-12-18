@@ -82,7 +82,7 @@ release sign-off, with the conversation and the agent's role changing at each st
 user; adding `@<release tag>` installs that release. The extension's own files are under
 `extension/` in the repository, with the `package.json` pi needs at the repository root.
 
-**Exposed — commands in pi (REQ-003, REQ-016, REQ-018–REQ-020).** **Contract:**
+**Exposed — commands in pi (REQ-003, REQ-016, REQ-018–REQ-020, REQ-025).** **Contract:**
 
 | Command | What it does |
 |---|---|
@@ -99,9 +99,10 @@ it. It has two sections, Now and Files, and a preview of the selected file besid
 | Key | What it does |
 |---|---|
 | Up, Down | Move the selection; while the preview has the keyboard, scroll it |
+| PgUp, PgDn, Home, End | While the preview has the keyboard, scroll it by a page, to its start and to its end |
 | Right | On a folder, list it; on a file, give the preview the keyboard |
 | Enter | As Right; on an HTML file, open it in the default browser instead |
-| Left | From the preview, give the keyboard back to the list; in a folder, go to the folder above it; at the top of a section, close the board |
+| Left | From the preview, give the keyboard back to the list; in Files, go to the folder above, or at the folder pi runs in close the board; in Now, close the board |
 | Tab | Switch between Now and Files |
 | `e` | Open the selected file as `/edit` does |
 | Esc, `q` | Close the board |
@@ -706,8 +707,9 @@ conversation changes, or write a file. Outside a git repository, in a project th
 WHEN the product owner presses Left in pi's terminal screen with an empty prompt, or
 enters `/board`, the extension SHALL open the board over the conversation, with the Now
 section selected. WHEN the prompt holds text, Left SHALL move the cursor as it does
-without the extension. Tab SHALL switch between Now and Files, and Esc, `q`, and Left at
-the top of a section SHALL close the board. Opening and closing the board SHALL add
+without the extension. Tab SHALL switch between Now and Files, and Esc, `q`, and Left while
+the list has the keyboard, in Now or in Files at the folder pi runs in, SHALL close the
+board. Opening and closing the board SHALL add
 nothing to the conversation and start no agent run, and a run in progress SHALL go on
 while the board is open. Outside pi's terminal screen, `/board` SHALL be refused with a
 message.
@@ -821,8 +823,9 @@ The preview SHALL show the file selected in Now or Files: a Markdown file render
 headings and tables, as `/open` renders it, and any other text file as plain text; with a
 folder selected it SHALL be empty. A file that is not text, or one larger than 1 MB
 (1,048,576 bytes), SHALL NOT be previewed, and the preview SHALL say why in one line.
-Right or Enter on a file SHALL give the preview the keyboard, so that Up and Down scroll it
-to its last line, and Left SHALL give the keyboard back to the list. Enter on an HTML file
+Right or Enter on a file SHALL give the preview the keyboard: Up and Down SHALL then scroll
+it by a line, PgUp and PgDn by a page, and Home and End to its start and to its end, as the
+view inside pi of `/open` does, and Left SHALL give the keyboard back to the list. Enter on an HTML file
 SHALL instead open it in the default browser, as REQ-019 says, and the board SHALL stay
 open. `e` SHALL open the selected file as `/edit` does (REQ-020).
 
@@ -830,7 +833,7 @@ open. `e` SHALL open the selected file as `/edit` does (REQ-020).
 
 - **Given:** a `README.md` longer than the preview, with a heading and a table, and a
   `package.json`
-- **When:** the product owner selects `README.md`, presses Enter, moves to its end, presses
+- **When:** the product owner selects `README.md`, presses Enter, presses End, presses
   Left and selects `package.json`
 - **Then:** the heading and the table of `README.md` are shown rendered and its last line
   is reached, and `package.json` is shown with its lines as they are in the file
@@ -977,4 +980,4 @@ None.
 | 2026-12-18 | REQ-024, AC-024.1 and AC-024.2 added: pi points to `/ai-team:setup` when it starts in a git repository with no ai-team project. Users and Journeys (Product owner working in pi) and Workflow, step 1 of "From a request to the release sign-off", follow. REQ-023 is left free for CR-014. Version bumped to 0.4. Driven by CR-015, which the product owner approved: "When a user starts pi in a git repository, with no `.ai-team.toml` in the folder pi starts in or above it, the extension shows one short notice: 'No ai-team project here. Run `/ai-team:setup` to start one.' It is shown to the user only. It is not added to the conversation and starts no agent run. It is shown once, when pi starts, and not again when the conversation changes. Outside a git repository, in a project that has `.ai-team.toml`, and in a subfolder of one, nothing is shown. No file is written. Out of scope: an `init` command or another second name for setup, and any check of the settings inside `.ai-team.toml`." | Nothing pointed a new user to setup: the product owner, using release 3.1.0, did not find how to start a project in pi | none |
 | 2026-12-18 | REQ-018 statement and AC-018.1 changed: Markdown is shown beside the conversation, in a tmux pane or a new terminal window, else inside pi. AC-018.3 added: a terminal that fails. REQ-019 statement changed and AC-019.2 added: an opener that ends with an error is reported. REQ-023 and AC-023.1 to AC-023.3 added: the agent opens a file with `open_file`. Users and Journeys (reading and correcting files), Interfaces (`/open`, `open_file`) and Assumptions (`less`, and tmux or a default terminal command) follow. Version bumped to 0.5. Driven by CR-014, which the product owner approved: "`/open` shows Markdown beside the conversation. pi stays usable while the document is open. Where it opens depends on where pi runs: in tmux, in a pane beside pi, in the same window; `/open` gives the document the keyboard, and closing it gives the keyboard back to pi; outside tmux, on a Linux desktop that has a default terminal command (`x-terminal-emulator`, as on Debian and Ubuntu), in a new terminal window; anywhere else (no desktop, such as SSH without tmux; macOS outside tmux; or a program this needs is missing), and when the pane or window cannot be opened, inside pi, as today. The document is rendered as it is today, with headings and tables, and can be scrolled, searched and closed with `q`. Closing it leaves the conversation as it was. The agent can open a file. A new tool, `open_file`, takes a path and does what `/open` does, so that 'open the report' works. It opens HTML in the browser and Markdown beside the conversation. In tmux it leaves the keyboard with pi, so that what the user is typing does not go to the document. Where Markdown can only be shown inside pi, or the pane or window cannot be opened, the tool opens nothing and tells the agent to ask the product owner to type `/open <file>`: a view that fills the screen must not appear in the middle of a run. It refuses the files `/open` refuses, with the same reasons. A browser that does not open is reported. When the system's opener ends with an error, `/open` tells the user and `open_file` tells the agent, naming the file. An opener still running after 5 seconds counts as having opened the file. Today only an opener that cannot be started is reported. Accepted limits: in tmux the document is laid out for the width of the pane, and in a new window for 80 columns, and it is not wrapped again on a resize; it shows the file as it was when opened, so a changed file is opened again. Out of scope: `/edit`, and a side panel inside pi." | The product owner wants to read a document and talk to the agent about it at the same time; the agent had no tool to open a file; and a browser that failed after its start was not reported | none |
 | 2026-12-18 | spec-truth reconciliation — PASS | no drift source recorded in T-239, T-240, T-241 and B-061; the amended REQ-018, REQ-019, REQ-023 and REQ-024 match the code and its tests | none |
-| 2026-12-18 | Pending: REQ-025 to REQ-029 and AC-025.1 to AC-029.1 added: the board in pi, opened with Left on an empty prompt or `/board`, with Now (the role at work, the tasks and bugs in progress and the spec and plan behind them), a browser of the folder pi runs in, a preview of the selected file, and one pane under 100 columns. REQ-021 narrowed to what stays deferred: progress by spec, the list of what waits for the product owner, and notices when an item changes state. Users and Journeys (Product owner following the work), Exclusions, Alternatives Considered (layouts B and C), Interfaces (`/board`, the keys on the board), Workflow (step 6, failure and boundary paths), Success Criteria (6) and Implementation Order (phase 6) follow. REQ-018, REQ-019, REQ-020 and REQ-023 are unchanged. Version bumped to 0.6. Fills part of a deferred requirement, from the brainstorm the product owner confirmed on 2026-12-18 | The product owner wants to see what the agent is working on, and to walk the project's files and read them, without leaving pi | none |
+| 2026-12-18 | Pending: REQ-025 to REQ-029 and AC-025.1 to AC-029.1 added: the board in pi, opened with Left on an empty prompt or `/board`, with Now (the role at work, the tasks and bugs in progress and the spec and plan behind them), a browser of the folder pi runs in, a preview of the selected file, and one pane under 100 columns. REQ-021 narrowed to what stays deferred: progress by spec, the list of what waits for the product owner, and notices when an item changes state. Users and Journeys (Product owner following the work), Exclusions, Alternatives Considered (layouts B and C), Interfaces (`/board` among the commands, the keys on the board, scrolling the preview), Workflow (step 6, failure and boundary paths), Success Criteria (6) and Implementation Order (phase 6) follow. REQ-018, REQ-019, REQ-020 and REQ-023 are unchanged. Version bumped to 0.6. Fills part of a deferred requirement, from the brainstorm the product owner confirmed on 2026-12-18 | The product owner wants to see what the agent is working on, and to walk the project's files and read them, without leaving pi | none |
