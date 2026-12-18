@@ -58,14 +58,14 @@ download_uv() {
   echo "ai-team plugin: uv is not on the PATH; downloading uv ${uv_version} into ${uv_copy%/*}, once." >&2
   archive="$download_folder/uv.tar.gz"
   # The last line curl printed is its error; the failure message stays one line.
-  output="$(curl --fail --silent --show-error --location --proto '=https' --output "$archive" \
+  output="$(curl --fail --silent --show-error --location --proto '=https' --connect-timeout 30 --output "$archive" \
     "https://github.com/astral-sh/uv/releases/download/${uv_version}/uv-${uv_target}.tar.gz" 2>&1)" \
     || { output="${output##*$'\n'}"; download_failed "${output:-curl failed}"; }
 
   if command -v sha256sum >/dev/null 2>&1; then
-    checksum="$(sha256sum "$archive")" || checksum=""
+    checksum="$(sha256sum <"$archive")" || checksum=""
   elif command -v shasum >/dev/null 2>&1; then
-    checksum="$(shasum -a 256 "$archive")" || checksum=""
+    checksum="$(shasum -a 256 <"$archive")" || checksum=""
   else
     download_failed "neither sha256sum nor shasum is installed"
   fi

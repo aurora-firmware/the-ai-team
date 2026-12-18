@@ -406,7 +406,7 @@ deleted once 1.x projects have moved on.
   marker, so no product default is exercised.
 - Testability seam: the session-start check reads `CLAUDE_PROJECT_DIR` and `PATH`
   only, so its integration tests run the script with `bash` against a fixture project,
-  a `PATH` holding a stub `uvx` and the system tools, and no other `ai-team`.
+  a `PATH` holding the system tools, and no other `ai-team`.
 
 **Demonstrations.** A plugin under test is loaded from the work branch with
 `claude --plugin-dir <checkout>/plugin`. Its launcher downloads the release wheel of
@@ -792,7 +792,7 @@ run, as a few bash functions with no new file and no new dependency.
   the task makes it.
 - **Bash 3.2.** macOS runs the launcher with its own bash 3.2, so the code uses no
   associative arrays, `mapfile` or case conversion. That is why the pin is a `case`.
-- **Download and check.** `curl --fail --silent --show-error --location --proto '=https'
+- **Download and check.** `curl --fail --silent --show-error --location --proto '=https' --connect-timeout 30
   --output` writes the archive into a private folder made with `mktemp -d
   "<cache>/ai-team/uv/.download-XXXXXX"`, which is on the same file system as the copy.
   `sha256sum`, or `shasum -a 256` where there is no `sha256sum` (macOS), gives its
