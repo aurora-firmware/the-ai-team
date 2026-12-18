@@ -37,6 +37,7 @@ tilde: ~
 version: 0.10
 flag: true
 created: 2026-05-10
+stamp: 2026-12-18T10:00:00Z
 url: http://example.com/a#b
 ---
 
@@ -70,6 +71,7 @@ def test_each_form_of_the_subset_is_read():
         "version": "0.10",
         "flag": "true",
         "created": "2026-05-10",
+        "stamp": "2026-12-18T10:00:00Z",
         "url": "http://example.com/a#b",
     }
     assert list(fields)[:4] == ["id", "title", "note", "status"]
@@ -203,6 +205,282 @@ def test_each_refused_shape_names_its_line(lines, line, problem):
         frontmatter.set_field(text, "id", "T-009")
     with pytest.raises(FrontmatterError):
         frontmatter.remove_field(text, "id")
+
+
+def _read(line: str):
+    return frontmatter.parse(f"---\n{line}\n---\n", "x.md")[0]
+
+
+@pytest.mark.parametrize("space", ["\u00a0", "\u2009", "\u2003", "\u3000", "\x1f"])
+def test_only_a_space_or_a_tab_starts_a_comment_or_is_stripped(space):
+    """A ``#`` after another Unicode space is text, and such a space at either
+    end of a value stays, as ``ruamel.yaml`` read them."""
+    assert _read(f"title: Fix issue{space}#12 in parser") == {
+        "title": f"Fix issue{space}#12 in parser"
+    }
+    assert _read(f"title: {space}abc{space}  ") == {"title": f"{space}abc{space}"}
+    assert _read(f"title: '{space}abc{space}'") == {"title": f"{space}abc{space}"}
+    assert _read(f"title: abc\n  {space}def{space}") == {
+        "title": f"abc {space}def{space}"
+    }
+    assert _read(f"list: [{space}a{space}, b]\nitems:\n- {space}c{space}") == {
+        "list": [f"{space}a{space}", "b"],
+        "items": [f"{space}c{space}"],
+    }
+    with pytest.raises(FrontmatterError):  # not a blank line
+        _read(f"title: a\n{space}")
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "Fix issue\u00a0#12",
+        "\u00a0lead and trail\u3000",
+        "a\u2009b",
+        "x\u2003",
+        "caf\u00e9 \u00e0 la carte",
+        "a  b",
+        " lead",
+        "tab\tinside",
+        "del\x7fete",
+        "c1\x85 \x9f",
+        "sep\u2028a\u2029b",
+        "bom\ufeff",
+        'quote " and \\ with\x00nul',
+        "bell\x07 esc\x1b vt\x0b cr\r",
+        "- item",
+        "? what",
+        "key: value",
+        "ends:",
+        "\U0001f600 smile",
+    ],
+)
+def test_a_written_value_reads_back_as_it_was(value):
+    written = frontmatter.format_value(value)
+
+    assert _read(f"key: {written}") == {"key": value}
+    assert _read(f"key:\n- {written}") == {"key": [value]}
+    assert "\n" not in written
+
+
+@pytest.mark.parametrize(
+    ("value", "written"),
+    [
+        ("del\x7fete", '"del\\x7fete"'),
+        ("nul\x00", '"nul\\x00"'),
+        ("esc\x1b[0m", '"esc\\x1b[0m"'),
+        ("next\x85line", '"next\\x85line"'),
+        ("sep\u2028", '"sep\\u2028"'),
+        ("bom\ufeff", '"bom\\ufeff"'),
+        ('q"\\\x01', '"q\\"\\\\\\x01"'),
+    ],
+)
+def test_a_control_character_is_written_as_an_escape_every_cli_version_reads(
+    value, written
+):
+    """``\\xNN`` and ``\\uNNNN`` are escapes ``ruamel.yaml`` read too; it refused
+    the raw characters."""
+    assert frontmatter.format_value(value) == written
+
+
+@pytest.mark.parametrize(
+    ("escape", "char"),
+    [
+        ("\\0", "\x00"),
+        ("\\a", "\x07"),
+        ("\\b", "\x08"),
+        ("\\t", "\t"),
+        ("\\\t", "\t"),
+        ("\\n", "\n"),
+        ("\\v", "\x0b"),
+        ("\\f", "\x0c"),
+        ("\\r", "\r"),
+        ("\\e", "\x1b"),
+        ("\\ ", " "),
+        ('\\"', '"'),
+        ("\\/", "/"),
+        ("\\\\", "\\"),
+        ("\\N", "\x85"),
+        ("\\_", "\u00a0"),
+        ("\\L", "\u2028"),
+        ("\\P", "\u2029"),
+        ("\\x41", "A"),
+        ("\\x7f", "\x7f"),
+        ("\\u00e9", "\u00e9"),
+        ("\\U0001F600", "\U0001f600"),
+    ],
+)
+def test_each_yaml_escape_of_a_double_quoted_value_is_read(escape, char):
+    """The escapes of YAML 1.2, which earlier CLI versions wrote for control characters."""
+    assert _read(f'title: "a{escape}b"') == {"title": f"a{char}b"}
+
+
+@pytest.mark.parametrize(
+    "escape", ["\\q", "\\'", "\\x4g", "\\u12", "\\U00110000", "\\U0001F60", "\\x+1"]
+)
+def test_an_unknown_escape_is_refused(escape):
+    with pytest.raises(FrontmatterError, match="escape"):
+        _read(f'title: "a{escape}"')
+    with pytest.raises(FrontmatterError, match="escape"):
+        _read(f'list: ["a{escape}"]')
+
+
+@pytest.mark.parametrize(
+    ("before", "value", "after"),
+    [
+        ("status: 'pending'# note", "blocked", "status: blocked # note"),
+        ('status: "pending"# note', "blocked", "status: blocked # note"),
+        ("status: 'pending'# note", "0.1", "status: '0.1' # note"),
+        ("status: 'pending'# note", "a\tb", 'status: "a\\tb" # note'),
+        ("status: [a]# note", "blocked", "status: blocked # note"),
+        ("status: [a]# note", [], "status: [] # note"),
+        ("status: 'pending'\t# note", "blocked", "status: blocked\t# note"),
+        ("status: pending # note", "blocked", "status: blocked # note"),
+        ("status:  # note", "blocked", "status: blocked  # note"),
+    ],
+)
+def test_a_kept_comment_is_set_apart_from_the_new_value(before, value, after):
+    """A comment glued to a closing quote or bracket is a comment (``ruamel.yaml``
+    read it so); glued to a plain value it would become part of it."""
+    text = f"---\n{before}\n---\n"
+    assert frontmatter.parse(text)[0]["status"] != "blocked"
+
+    changed = frontmatter.set_field(text, "status", value)
+
+    assert changed == f"---\n{after}\n---\n"
+    assert frontmatter.parse(changed)[0] == {"status": value}
+
+
+def test_a_hash_glued_to_a_plain_value_is_part_of_it():
+    assert _read("status: pending# note") == {"status": "pending# note"}
+
+
+OLD_CLI_FOLDS = """\
+---
+plain: Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor
+  incididunt ut labore - et dolore
+single: 'Lorem: ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor
+  incididunt ut labore
+
+  et dolore # magna'
+double: "Lorem\\tipsum dolor sit amet consectetur adipiscing elit sed do eiusmod\\
+  \\ tempor incididunt ut labore  et\\
+  \\  dolore"
+---
+"""
+
+
+def test_a_title_an_old_cli_folded_is_read_as_it_was():
+    """What ``ruamel.yaml`` wrote at its width of 80 for these three titles."""
+    assert frontmatter.parse(OLD_CLI_FOLDS)[0] == {
+        "plain": (
+            "Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod "
+            "tempor incididunt ut labore - et dolore"
+        ),
+        "single": (
+            "Lorem: ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod "
+            "tempor incididunt ut labore\net dolore # magna"
+        ),
+        "double": (
+            "Lorem\tipsum dolor sit amet consectetur adipiscing elit sed do eiusmod "
+            "tempor incididunt ut labore  et  dolore"
+        ),
+    }
+
+
+@pytest.mark.parametrize(
+    ("lines", "value"),
+    [
+        ("title: abc\n\n  def", "abc\ndef"),
+        ("title: abc\n\n \n  def", "abc\n\ndef"),
+        ("title: 'abc\n\n  def'", "abc\ndef"),
+        ("title: 'abc  \n\n\n  def'", "abc\n\ndef"),
+        ('title: "abc\n\n  def"', "abc\ndef"),
+        ('title: "abc\n  def\n\n  ghi"', "abc def\nghi"),
+        ('title: "abc\\\n\n  def"', "abc\ndef"),
+        ('title: "abc \\\n  def"', "abc def"),
+        ('title: "abc\\ \n  def"', "abc  def"),
+        ('title: "abc\\\\\n  def"', "abc\\ def"),
+        ("title: 'abc\ndef'", "abc def"),
+        ("title: 'abc\n  # x\n  def'", "abc # x def"),
+        ("title: abc\n  def # x", "abc def"),
+        ("title: abc\n  def\n  # x", "abc def"),
+        ("title: abc\n\n  # x", "abc"),
+        ("title: abc\n  #22 def", "abc"),
+        ("title: abc\n  - def", "abc - def"),
+        ("title: abc\n  d:x :y", "abc d:x :y"),
+        ("title: abc\r\n  def\r", "abc def"),
+        ("title:\n  abc def\n  ghi", "abc def ghi"),
+        ("title: \n  'abc: def\n  ghi'  # x", "abc: def ghi"),
+        ("title:\n  abc # x", "abc"),
+    ],
+)
+def test_a_folded_value_is_read_as_yaml_folds_it(lines, value):
+    """A blank line in a folded value is a line break, and a comment ends a
+    plain one: each value here is the one ``ruamel.yaml`` gave."""
+    assert _read(lines) == {"title": value}
+
+
+@pytest.mark.parametrize(
+    ("lines", "line", "problem"),
+    [
+        ("status: pending\n title: abc", 3, "': '"),
+        ("status: pending\n title:", 3, "': '"),
+        ("status: pending\n  title:\tabc", 3, "': '"),
+        ("title: a: b", 2, "': '"),
+        ("title: abc:", 2, "': '"),
+        ("list:\n- a: b", 3, "': '"),
+        ("list: [a: b]", 2, "': '"),
+        ("title: abc\n  def # x\n  ghi", 4, "after a comment"),
+        ("title: abc\n  # x\n  ghi", 4, "after a comment"),
+        ("title: abc # x\n  def", 3, "after a comment"),
+        ("title: abc\n\tdef", 3, "indented with spaces"),
+        ("title: abc\n- def", 3, "indented with spaces"),
+        ("title: - abc", 2, "cannot start with"),
+        ("title: -", 2, "cannot start with"),
+        ("title: ? abc", 2, "cannot start with"),
+        ("list:\n- - a", 3, "cannot start with"),
+        ("list:\n- a\n  - b", 4, "indented alike"),
+        ("list:\n  - a\n- b", 4, "indented alike"),
+        ("list:\n-\n  - b", 4, "indented alike"),
+        ("list:\n- &anchor a", 3, "anchor"),
+        ("list:\n- [a]", 3, "list inside a list"),
+        ("list:\n- {a: b}", 3, "flow map"),
+        ("list:\n- 'a' b", 3, "unexpected text"),
+        ("list: [a #b, c]", 2, "flow list"),
+        ("list: [a, [b]]", 2, "flow list"),
+        ("list: [a{b]", 2, "flow list"),
+        ("list: [a, , b]", 2, "flow list"),
+        ("list: [?a]", 2, "flow list"),
+        ("null: a", 2, "null word"),
+        ("True: a", 2, "null word"),
+        ("12: a", 2, "key: value"),
+        ("title: a\x85b", 2, "line break"),
+        ("title: 'a\u2028 b'", 2, "line break"),
+        ("title:\n  abc\n  def: ghi", 4, "nested map"),
+        ("title: 'a\rb'", 2, "line break"),
+        ("id: T-1\n# a\x85b", 3, "line break"),
+    ],
+)
+def test_what_yaml_reads_differently_is_refused(lines, line, problem):
+    """A line this reader would read differently from YAML is refused, never
+    read as another value: ``ruamel.yaml`` raised an error or gave a map, a
+    nested list or a folded line for each of these."""
+    with pytest.raises(FrontmatterError) as error:
+        _read(lines)
+
+    assert f"x.md, line {line}:" in str(error.value)
+    assert problem in str(error.value)
+
+
+def test_a_null_list_item_reads_as_earlier_cli_versions_read_it():
+    """``ruamel.yaml`` gave None for it and the CLI made the string ``None`` of that."""
+    assert _read("depends-on:\n- null\n- ~\n-\n- # nothing\n- T-001\n- ''") == {
+        "depends-on": ["None", "None", "None", "None", "T-001", ""]
+    }
+    assert _read("depends-on: [null, ~, NULL, T-001, 'null']") == {
+        "depends-on": ["None", "None", "None", "T-001", "null"]
+    }
 
 
 @pytest.mark.parametrize("text", ["No frontmatter.\n", "---\nid: T-001\nno close\n"])
