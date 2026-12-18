@@ -1052,3 +1052,190 @@ They would add rows to `now.ts` and nothing to how the board opens.
   extension already reaches the work items only through it.
 - Leaving out what git ignores, with an exception for the tracker folder: built first, and
   removed because the product owner wants to see those files.
+
+### The CLI on the standard library (CR-017)
+
+How CR-017 is built (ADR-007). The behaviour of every kept command stays as it is; the
+existing tests are the check that it did, so each step of the work leaves them passing.
+
+- **The command table.** `cli.py` holds `build_parser()`, written as plain `argparse`
+  calls: a subparser per command group and per command, with each argument's help beside
+  it. Each command sets `run="<module>:<function>"` with `set_defaults`. The parser is
+  made with `prog="ai-team"` and `color=False`, so help is plain text in a terminal too.
+  A group given no command is a usage error (subparsers with `required=True`), and every
+  usage error exits 2, as with Typer. `--version` (`-V`) prints `__version__` from
+  `ai_team/_version.py`, which `hatch-vcs` writes at build time, instead of asking
+  `importlib.metadata`.
+- **One entry point.** `main(argv=None) -> int` writes the development warning to stderr
+  first, so `--help`, `--version` and usage errors carry it once too (S-003 REQ-001).
+  It then parses, imports `ai_team.commands.<module>`, calls `<function>(args)` with the
+  parsed `Namespace`, and returns the function's exit code (`None` is 0). A command fails
+  by raising `CliError(message, code=1)`, which `main` prints as one stderr line; a
+  `ProjectSettingError` prints `Error: <message>` and exits 1, as today. The console
+  script is `ai-team = "ai_team.cli:main"`. The discovery in `commands/__init__.py` and
+  the `NAME` and `app` of each module go.
+- **Loading only what a command needs.** `cli.py` imports `argparse` and `sys` only. The
+  command's module is imported after parsing, so `--help`, `--version` and a usage error
+  import no command module. A command module imports the `core` modules it uses; `core`
+  imports only the standard library and never `commands`.
+- **Plain output.** `render.py` keeps `print_json` and gets `print_table(columns, rows)`:
+  a header row and one row per item, each column padded to its widest cell, two spaces
+  between columns. Nothing is cut or wrapped, in a terminal or a pipe, so what B-052 fixed
+  stays fixed. `show` and `status` print their Markdown as it is written. All output goes
+  through `sys.stdout` and `sys.stderr` looked up when it is written, never bound at
+  import time, so the tests can capture it.
+- **Frontmatter.** `core/frontmatter.py` is the only code that knows the fences. It
+  replaces the eight fence splits (`core/models.py`, two in `core/fs.py`, `core/ids.py`,
+  `core/plan_checks.py`, `commands/adr.py`, `commands/spec.py`, `commands/_shared.py`).
+  - *Fences.* The frontmatter is the lines between a first line `---` and the next line
+    that is `---`. The body is the text after the closing line, less one leading blank
+    line, as today.
+  - *What is read.* Blank lines and lines whose first non-blank character is `#` are
+    skipped. Every other line starts a field `key: value` at column 0, with a key of
+    letters, digits, `-` and `_` that appears once. The value is one of: a plain scalar,
+    ending at the first ` #`; a single-quoted scalar, in which `''` is `'`; a
+    double-quoted scalar, read with `json.loads`, so the JSON escapes are the ones
+    accepted; a flow list `[a, b]` of plain or quoted items, `[]` being empty; nothing,
+    followed by `- item` lines at any indentation, which is a block list, or by no such
+    line, which is null; `null` or `~`, which is null. A plain scalar followed by indented
+    lines that are neither `- ` items nor comments continues on them, joined with one
+    space: CLI versions before the B-024 fix (2026-10-20) wrapped long titles that way,
+    and this repository's tracker still holds such files (B-001, B-002, CR-002 and
+    archived tasks). A value is a string as written, a list of strings, or null; no
+    number, boolean or date is typed.
+  - *What is refused.* Anything else raises `FrontmatterError` naming the file and the
+    line: a nested map, a `|` or `>` block scalar, an anchor, alias or tag, a `{` flow
+    map, a key given twice, a line with no key, a quoted scalar that does not close on its
+    line, an escape JSON does not know. `validate` reports it as its existing
+    `frontmatter-invalid` finding, `check-layout` as a level 2 finding (S-003 REQ-007),
+    `next`, `list` and `status` skip the file and report it (S-006 REQ-018), and a command
+    on that one file fails with the message. Nothing rewrites such a file.
+  - *Writing a change.* `set_field(text, key, value)` and `remove_field(text, key)` touch
+    only that key's lines. A changed key becomes one line in place, keeping the ` # ...`
+    comment its first line had (`status: completed  # planned | pending | ...`); a new key
+    is added as the last frontmatter line; a removed key loses its lines. Every other line,
+    the body included, stays byte for byte. A file is still written whole and atomically
+    (`os.replace`), as today. A new artifact's frontmatter is written whole, in its kind's
+    field order, as today.
+  - *Writing a value.* Plain when it starts with a letter, holds only letters, digits,
+    spaces and `-_./()+`, does not end in a space, and is not `true`, `false`, `yes`,
+    `no`, `on`, `off` or `null` in any case. Double-quoted with `json.dumps` when it holds
+    a control character. Otherwise single-quoted, with `'` doubled. Dates and versions so
+    keep the quotes they have today (`'2026-12-18'`, `'0.1'`). A list with items is
+    written in block form (`- T-012`), as today, and an empty one as `[]`.
+  - *Equal to today.* `--json` turns every value into a string today, so reading the text
+    as written gives the same object. A prototype of these rules read all 347 frontmatter
+    blocks of `docs/ai-team/`, the tracker and the templates on 2026-12-18 and gave the
+    same values, keys and key order as `ruamel.yaml` for every one (two were first refused
+    because the prototype checked a continuation line like a value; a continuation line
+    is taken as it is). The only typed values `ruamel.yaml` found were unquoted dates,
+    which read the same. A difference remains only for an unquoted number or boolean,
+    which `ruamel.yaml` reformats (`0.10` to `0.1`, `true` to `True`).
+- **One artifact type.** `core/models.py` holds one `Artifact` (kind, path, the ordered
+  fields, the frontmatter lines, the body) and one table of required fields and field
+  order per kind, in place of the five dataclasses, five parse functions and five field
+  lists. The `--json` object stays the fields plus `path` (`artifact_object`, S-006
+  REQ-017).
+- **File names.** `core/slug.py` `slugify(title)`, done in the order python-slugify
+  does it: decode `&name;`, `&#NN;` and `&#xHH;` (`html.entities.name2codepoint`), take
+  the NFKD form, drop what is not ASCII, lowercase, remove a comma between two digits,
+  turn every run of other characters into one `-`, and strip `-` from both ends. For
+  300,000 random titles of ASCII letters, digits and punctuation it gave python-slugify's
+  slug for all but two, each an entity that names a non-Latin symbol; accented Latin
+  letters lose their accent as today. Letters with no accent to remove (`ß`, `æ`, `ø`,
+  `œ`) and other scripts are dropped where python-slugify spelled them out. A title that
+  leaves no slug gets the fallback the change-request settles (see the Spec finding of
+  the CR-017 pass): with a fixed word such as the kind (`T-012-task.md`) no other rule
+  changes; with the ID alone (`T-012.md`), the ID patterns of `core/ids.py` and the file
+  name checks of `validate` and `check-layout` must accept `<ID>.md` too.
+- **Less code.** Deleted as dead: `fs.move_artifact`, `fs._infer_kind` (every caller
+  passes the kind, which becomes required), `config.marker_project_dir`,
+  `marker_integration_branch`, `marker_release_branch` and `config.REQUIRED_SETTINGS`;
+  each was checked to have no caller outside tests on 2026-12-18. Kept once: the listing
+  of an artifact folder's Markdown files (now in `commands/list.py`, `commands/report.py`,
+  `commands/status.py`, `core/tracker.py` and `core/validate.py`), the task and bug
+  transitions (`_transition_task` and `_transition_bug` become one function taking the
+  kind), and the git call (`core/tracker.py`, `core/workitems.py`, `core/layout.py`,
+  `commands/check_layout.py` become one `core/git.py` function returning the exit code
+  and output).
+- **Removed commands and flags.** They go from the parser with their code and tests;
+  `validate` keeps `--specs` and `--plan`. A removed command or flag is then a usage
+  error (exit 2).
+- **Command reference (S-008).** `cli/scripts/gen_docs.sh` keeps its arguments, header
+  and exit codes. Its last step runs `uv run python scripts/commands_md.py`, a script of
+  this repository that imports `build_parser()` and writes, for the program and then each
+  group and command in the order the parser defines them, a heading with the full command
+  (`` ## `ai-team task new` ``) and the parser's `format_help()` in a `text` block. It sets
+  `COLUMNS=100` before formatting, so the output does not depend on the terminal.
+  `argparse` help is the same for one Python minor version; the CI container and
+  `mise.toml` both use 3.14. `typer-cli` leaves the `dev` group.
+- **Tests.** `tests/cli_runner.py` gives a `CliRunner` whose `invoke(main, args,
+  input=None)` swaps `sys.stdin`, `sys.stdout` and `sys.stderr` for in-memory streams,
+  calls `main(args)`, catches `SystemExit`, and returns a result with `exit_code`,
+  `stdout`, `stderr`, `output` (both streams in the order written, as Click's) and
+  `exception`, the attributes the tests use. The 23 test files change only the import
+  and the `app` they pass. It is a plain function call, so the tests stay as fast as now.
+
+**Order of the work.** Each step leaves `npm test && (cd cli && uv run pytest)` and the
+drift check passing, and removes at most one dependency.
+
+1. The removed commands and flags go, with their tests, while Typer still runs the CLI;
+   `commands.md` is regenerated.
+2. The dead code goes and the duplicates are made one (listing, transitions, git),
+   except the fence splits and the models, which step 4 replaces.
+3. `tests/cli_runner.py`, first driving the Typer app through a `main(argv)` that wraps
+   it, and the 23 test files moved to it. Typer's `CliRunner` is no longer used.
+4. `core/frontmatter.py` and the one `Artifact` type, with a test that compares the new
+   reader with `ruamel.yaml` over every Markdown file with frontmatter under
+   `docs/ai-team/` and the templates, plus fixture files for each shape of the subset,
+   the wrapped titles and each refused shape; and that a status change by the new writer
+   leaves every other line unchanged. The tracker is local and not in CI, so the same
+   comparison is run once over this repository's tracker and its result recorded in the
+   task's Work Log. Then every reader and writer moves to the new module, `ruamel.yaml`
+   is removed, and the comparison test keeps its fixtures with their expected values
+   written out.
+5. `core/slug.py`, with a test table of titles and python-slugify's slugs for them,
+   written out; then `python-slugify` is removed. `tomli-w`, which nothing imports, is
+   removed in the same step or alone.
+6. Plain output: `print_table`, `show` and `status`; then `rich` is removed.
+7. The `argparse` table, `main` and the lazy loading, the new generator in
+   `gen_docs.sh` and a regenerated `commands.md`; then Typer and `typer-cli` are removed.
+   The `pyproject.toml` declares no runtime dependency.
+
+**Documents that change with the work.** `architecture.md`: the CLI layering bullet
+(`cli.py` wires the parser, not a Typer app) and the CLI documentation (S-008) section.
+`tech_stack.md`: the Command reference generation section (the generator above, in
+place of `typer-cli`) and the runtime dependencies. `coding_guidelines.md`, Stack: the
+CLI declares no runtime dependency, and adding one needs an ADR superseding ADR-007. Each
+is changed by the task that changes what it describes; `cli/docs/usage.md` changes by
+direct pull request.
+
+**Checks.** The criterion identifiers are those the CR's possible amendments propose; the
+amendments still have to word them. The product exposes nothing new for a check.
+
+| Criterion | Method and scope |
+|---|---|
+| S-006, the added frontmatter requirement: what is read | Unit: the reader over fixture frontmatter of each shape, the wrapped title and each refused shape, with the expected values and the line named |
+| S-006, the added requirement: a write keeps the other lines | Unit: a status change on a fixture with comments, quoted values and lists; the file differs only in that line |
+| S-006, the added requirement: a `validate` finding | Integration: `validate --json` on a fixture project with a task whose frontmatter has a nested map: one `frontmatter-invalid` finding naming the file and the line, and the file unchanged |
+| S-006 AC-014.1, AC-016.1, AC-016.3 and AC-017.3 (changed) | Integration, the existing tests changed to the commands that stay |
+| S-008 AC-007.1, AC-009.2, AC-009.3, AC-012.1 | Integration, the existing tests in `test_gen_docs.py`; the test that `typer-cli` is in the `dev` group goes |
+| S-008 AC-007.2, AC-008.1 | Inspection of the regenerated `commands.md`, as today |
+| The removed commands and flags | Integration: each one exits 2 with a usage error |
+| Kept commands keep names, flags, `--json` and exit codes | The existing suite, passing after every step |
+| No runtime dependency; a command loads only what it needs | Inspection of `cli/pyproject.toml`; integration: in a subprocess, `main(["tracker", "path"])` leaves no other `ai_team.commands` module in `sys.modules` |
+
+**Seams and deferred decisions.** No seam: the Evolution phase needs none, and the
+frontmatter module is the one place its format lives. Deferred: reading frontmatter
+beyond the subset, until a requirement needs it.
+
+**Rejected alternatives.**
+
+- Command modules that register their own subparsers: building the parser would import
+  every module, which is what the lazy loading removes.
+- Generating `commands.md` from `argparse`'s private `_actions`: `format_help()` already
+  gives every argument, choice and default.
+- A YAML-1.2-faithful reader that types numbers and booleans as `ruamel.yaml` does, to
+  keep its reformatting: more code for a case no artifact has.
+- Rewriting the whole frontmatter on a change, as `ruamel.yaml` did: it re-quotes lines
+  the change did not touch.

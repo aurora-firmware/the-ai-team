@@ -137,6 +137,15 @@ The design is in [`architecture.md`](architecture.md#the-launcher-fetches-uv-whe
   installed `ai-team` console script, so generation does not depend on an installed
   script (CR-003).
 
+## The CLI on the standard library (CR-017; ADR-007)
+
+The design is in [`architecture.md`](architecture.md#the-cli-on-the-standard-library-cr-017).
+When CR-017 is built, the CLI's wheel declares no runtime dependency: `argparse` for the
+command line, plain text output, and modules of its own for frontmatter and file names.
+`typer-cli` leaves the `dev` group, and `gen_docs.sh` runs a script of this repository
+that writes the reference from the `argparse` parser. The sections above that name Typer
+change with the tasks that build it.
+
 ## Internal documentation
 
 - **Where architecture and technology choices live.** In `docs/development/`:
