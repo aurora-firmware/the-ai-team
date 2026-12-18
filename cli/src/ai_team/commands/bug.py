@@ -26,7 +26,7 @@ from ai_team.core.ids import next_bug_id
 from ai_team.core.lock import LockTimeout, create_artifact_with_lock
 from ai_team.core.models import Bug
 from ai_team.core.templates import load_template
-from ai_team.core.tracker import BUG_STATUSES, find_item
+from ai_team.core.tracker import find_item
 from ai_team.core.workitems import set_fields
 from ai_team.render import print_json
 
@@ -34,7 +34,6 @@ NAME = "bug"
 app = typer.Typer(help="Create and manage bug artifacts.")
 
 Severity = Literal["critical", "high", "medium", "low"]
-BugStatus = Literal["open", "in-progress", "blocked", "resolved"]
 
 
 def _transition_bug(
@@ -173,22 +172,4 @@ def block_bug(
         allowed_from=None,
         new_status="blocked",
         work_log_text=f"Blocked: {reason}",
-    )
-
-
-@app.command("set-status")
-def set_bug_status(
-    bug_id: str,
-    status: BugStatus = typer.Argument(..., help="One of: " + ", ".join(BUG_STATUSES)),
-    reason: str | None = typer.Option(
-        None, "--reason", help="Recorded as a Work Log entry."
-    ),
-) -> None:
-    """Set a bug to any allowed status."""
-    _transition_bug(
-        bug_id,
-        command="set-status",
-        allowed_from=None,
-        new_status=status,
-        work_log_text=None if reason is None else f"Status set to {status}: {reason}",
     )

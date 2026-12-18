@@ -126,8 +126,8 @@ def test_full_lifecycle_leaves_the_working_tree_clean(initialized_repo):
         ("task", "unblock", created["id"]),
         ("task", "complete", created["id"]),
         ("bug", "new", "Crash", "--json"),
-        ("bug", "set-status", "B-001", "in-progress"),
-        ("bug", "resolve", "B-001"),
+        ("bug", "block", "B-001", "--reason", "waiting"),
+        ("bug", "unblock", "B-001"),
         ("change-request", "new", "Tweak scope", "--json"),
         ("change-request", "set-status", "CR-001", "approved"),
     ):
@@ -145,8 +145,8 @@ def test_full_lifecycle_leaves_the_working_tree_clean(initialized_repo):
 def test_planned_tasks_stay_out_of_the_pending_queue_until_activated(
     initialized_repo,
 ):
-    _invoke("task", "new", "Planned work", "--status", "planned", "--spec", "S-001")
-    _invoke("task", "new", "Other plan", "--status", "planned", "--spec", "CR-002")
+    _invoke("task", "new", "Planned work", "--status", "planned", "--plan", "S-001")
+    _invoke("task", "new", "Other plan", "--status", "planned", "--plan", "CR-002")
     _invoke("task", "new", "Ready work")
 
     pending = json.loads(
@@ -156,7 +156,7 @@ def test_planned_tasks_stay_out_of_the_pending_queue_until_activated(
 
     planned = json.loads(
         _invoke(
-            "list", "tasks", "--state", "planned", "--spec", "S-001", "--json"
+            "list", "tasks", "--state", "planned", "--plan", "S-001", "--json"
         ).stdout
     )
     assert [row["id"] for row in planned] == ["T-001"]
@@ -265,34 +265,16 @@ def test_tasks_may_cite_a_change_request_as_their_spec(initialized_repo):
     _invoke("change-request", "new", "Tweak")
     _invoke("task", "new", "From CR", "--status", "planned", "--spec", "CR-001")
 
-    result = _invoke("validate", "--tasks", "--json")
+    result = _invoke("validate", "--json")
 
     assert result.exit_code == 0, result.output
     assert json.loads(result.stdout) == []
+    listed = json.loads(_invoke("list", "tasks", "--json").stdout)
+    assert [row["spec"] for row in listed] == ["CR-001"]
 
     _invoke("task", "new", "Dangling", "--spec", "CR-009")
     codes = [f["code"] for f in json.loads(_invoke("validate", "--json").stdout)]
     assert codes == ["task-spec-missing"]
-
-
-def test_list_spec_filter_matches_every_form_of_a_spec_reference(initialized_repo):
-    specs = initialized_repo / "ai-team" / "specs"
-    specs.mkdir(parents=True, exist_ok=True)
-    (specs / "S-001-login.md").write_text(
-        "---\ntitle: Login\nversion: '0.1'\nstatus: approved\n"
-        "created: '2026-10-16'\nauthor: planner\nid: S-001\n---\n\n# Login\n",
-        encoding="utf-8",
-    )
-    for reference in ("S-001", "S-001-login", "login.md"):
-        _invoke("task", "new", reference, "--status", "planned", "--spec", reference)
-
-    for query in ("S-001", "S-001-login.md", "login"):
-        rows = json.loads(
-            _invoke(
-                "list", "tasks", "--state", "planned", "--spec", query, "--json"
-            ).stdout
-        )
-        assert [row["id"] for row in rows] == ["T-001", "T-002", "T-003"], query
 
 
 def test_list_plan_filter_includes_a_task_whose_source_spec_is_another_spec(
@@ -337,14 +319,9 @@ def test_list_plan_filter_includes_a_task_whose_source_spec_is_another_spec(
             "list", "tasks", "--state", "planned", "--plan", "S-003", "--json"
         ).stdout
     )
-    spec_rows = json.loads(
-        _invoke(
-            "list", "tasks", "--state", "planned", "--spec", "S-002", "--json"
-        ).stdout
-    )
 
     assert [row["id"] for row in plan_rows] == ["T-001", "T-002"]
-    assert [row["id"] for row in spec_rows] == ["T-002", "T-003"]
+    assert plan_rows[1]["spec"] == "S-002"
 
 
 def test_validate_flags_a_task_plan_that_resolves_to_no_spec_or_change_request(
@@ -352,7 +329,7 @@ def test_validate_flags_a_task_plan_that_resolves_to_no_spec_or_change_request(
 ):
     _invoke("change-request", "new", "Tweak")
     _invoke("task", "new", "From CR", "--status", "planned", "--plan", "CR-001")
-    assert json.loads(_invoke("validate", "--tasks", "--json").stdout) == []
+    assert json.loads(_invoke("validate", "--json").stdout) == []
 
     _invoke("task", "new", "Dangling", "--plan", "CR-009")
 
@@ -360,7 +337,7 @@ def test_validate_flags_a_task_plan_that_resolves_to_no_spec_or_change_request(
     assert codes == ["task-plan-missing"]
 
 
-def test_list_plan_filter_matches_every_form_of_a_plan_reference_and_combines_with_spec(
+def test_list_plan_filter_matches_every_form_of_a_plan_reference(
     initialized_repo,
 ):
     specs = initialized_repo / "ai-team" / "specs"
@@ -390,19 +367,11 @@ def test_list_plan_filter_matches_every_form_of_a_plan_reference_and_combines_wi
             "--json",
         ).stdout
     )
-    by_plan_and_spec = json.loads(
+    by_plan_id = json.loads(
         _invoke(
-            "list",
-            "tasks",
-            "--state",
-            "planned",
-            "--plan",
-            "S-003",
-            "--spec",
-            "S-002",
-            "--json",
+            "list", "tasks", "--state", "planned", "--plan", "S-003", "--json"
         ).stdout
     )
 
     assert [row["id"] for row in by_plan_filename] == ["T-001", "T-002"]
-    assert [row["id"] for row in by_plan_and_spec] == ["T-001"]
+    assert [row["id"] for row in by_plan_id] == ["T-001", "T-002"]

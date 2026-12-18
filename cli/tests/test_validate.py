@@ -301,7 +301,7 @@ Body.
 
 
 def test_validate_scope_flags_limit_checked_artifact_kinds(monkeypatch, tmp_path):
-    """Selecting `--tasks` excludes unrelated bug validation findings."""
+    """Selecting `--specs` excludes unrelated bug validation findings."""
     from ai_team.cli import app
 
     _seed_valid_project(tmp_path)
@@ -311,7 +311,7 @@ def test_validate_scope_flags_limit_checked_artifact_kinds(monkeypatch, tmp_path
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--tasks", "--json"])
+    result = CliRunner().invoke(app, ["validate", "--specs", "--json"])
 
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -349,7 +349,7 @@ def test_validate_change_requests_reports_valid_cr_with_no_findings(
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--change-requests", "--json"])
+    result = CliRunner().invoke(app, ["validate", "--json"])
 
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -375,7 +375,7 @@ Body.
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--change-requests", "--json"])
+    result = CliRunner().invoke(app, ["validate", "--json"])
 
     assert result.exit_code != 0
     findings = json.loads(result.stdout)
@@ -392,7 +392,7 @@ def test_validate_change_requests_reports_id_pattern_error(monkeypatch, tmp_path
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--change-requests", "--json"])
+    result = CliRunner().invoke(app, ["validate", "--json"])
 
     assert result.exit_code != 0
     findings = json.loads(result.stdout)
@@ -409,36 +409,11 @@ def test_validate_change_requests_reports_filename_pattern_error(monkeypatch, tm
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--change-requests", "--json"])
+    result = CliRunner().invoke(app, ["validate", "--json"])
 
     assert result.exit_code != 0
     findings = json.loads(result.stdout)
     assert any(finding["code"] == "filename-pattern" for finding in findings)
-
-
-def test_validate_scope_change_requests_flag_excludes_other_artifact_kinds(
-    monkeypatch, tmp_path
-):
-    """`--change-requests` scope flag excludes bugs and tasks from validation."""
-    from ai_team.cli import app
-
-    _seed_valid_project(tmp_path)
-    # A bug with a bad status — should not appear when only --change-requests is set
-    _write(
-        tmp_path / ".ai-team" / "tracker" / "bugs" / "B-010-status-mismatch.md",
-        _bug("B-010", "Bad bug status", "closed"),
-    )
-    # A valid change request
-    _write(
-        tmp_path / ".ai-team" / "tracker" / "change-requests" / "CR-001-valid.md",
-        _change_request("CR-001", "Valid CR", "pending"),
-    )
-
-    monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--change-requests", "--json"])
-
-    assert result.exit_code == 0
-    assert json.loads(result.stdout) == []
 
 
 def test_validate_default_scope_includes_change_requests(monkeypatch, tmp_path):
@@ -547,7 +522,7 @@ def test_validate_resolves_task_spec_reference_by_frontmatter_id(monkeypatch, tm
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--tasks", "--json"])
+    result = CliRunner().invoke(app, ["validate", "--json"])
 
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -574,7 +549,7 @@ def test_validate_resolves_task_spec_reference_by_bare_slug_of_new_style_filenam
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--tasks", "--json"])
+    result = CliRunner().invoke(app, ["validate", "--json"])
 
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -599,7 +574,7 @@ def test_validate_resolves_task_spec_reference_to_archived_spec(monkeypatch, tmp
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--tasks", "--json"])
+    result = CliRunner().invoke(app, ["validate", "--json"])
 
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -630,7 +605,7 @@ def test_validate_still_reports_task_spec_missing_for_genuinely_missing_spec(
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--tasks", "--json"])
+    result = CliRunner().invoke(app, ["validate", "--json"])
 
     assert result.exit_code != 0
     findings = json.loads(result.stdout)
@@ -651,7 +626,7 @@ def _validate_tasks_findings(monkeypatch, tmp_path, *, spec_value, spec_files=()
         _task("T-001", "Do Thing", "pending", extra_frontmatter=extra),
     )
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--tasks", "--json"])
+    result = CliRunner().invoke(app, ["validate", "--json"])
     return json.loads(result.stdout)
 
 

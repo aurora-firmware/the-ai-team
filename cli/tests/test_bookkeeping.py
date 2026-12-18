@@ -323,7 +323,7 @@ def test_validate_reports_a_tier_outside_the_allowed_values(project):
     )
 
     assert "tier-invalid" in _codes("CR-001")
-    whole = json.loads(_run("validate", "--tasks", "--json").stdout)
+    whole = json.loads(_run("validate", "--json").stdout)
     assert [
         finding["path"].rsplit("/", 1)[-1]
         for finding in whole
@@ -480,7 +480,7 @@ def test_log_keeps_headings_in_the_text_inside_the_section(project):
     path = _task(project, "T-001", "blocked")
 
     _run("log", "T-001", "escalation", input="## Report\n\n### Decision needed\nx\n")
-    _run("log", "T-001", "session", "--text", "Later entry.")
+    _run("log", "T-001", "session", input="Later entry.")
 
     text = path.read_text(encoding="utf-8")
     work_log = text[text.index("## Work Log") : text.index("## Review")]
@@ -494,7 +494,7 @@ def test_log_ignores_a_heading_inside_a_code_block(project):
     fence = "`" * 3
 
     _run("log", "T-001", "session", input=f"{fence}bash\n## build first\n{fence}\n")
-    _run("log", "T-001", "session", "--text", "Second entry.")
+    _run("log", "T-001", "session", input="Second entry.")
 
     text = path.read_text(encoding="utf-8")
     assert "### Session 2 — " in text
@@ -515,7 +515,7 @@ def test_status_text_names_an_unreadable_file(project):
 def test_log_creates_a_missing_section(project):
     path = _bug(project, "B-001", "in-progress", "high")
 
-    result = _run("log", "B-001", "diagnosis", "--text", "Root cause: x.")
+    result = _run("log", "B-001", "diagnosis", input="Root cause: x.")
 
     assert result.exit_code == 0, result.output
     text = path.read_text(encoding="utf-8")
@@ -526,7 +526,7 @@ def test_log_creates_a_missing_section(project):
 def test_log_guidance_re_review_marks_the_heading_and_the_stage(project):
     path = _task(project, "T-001", "in-progress")
 
-    result = _run("log", "T-001", "guidance", "--re-review", "--text", "Park F2.")
+    result = _run("log", "T-001", "guidance", "--re-review", input="Park F2.")
 
     assert "(re-review)" in result.stdout
     assert field(parse_task(path), "stage") == "review"
@@ -536,7 +536,7 @@ def test_log_rejects_empty_text_and_unknown_entries(project):
     _task(project, "T-001", "in-progress")
 
     assert _run("log", "T-001", "session", input="  \n").exit_code == 1
-    assert _run("log", "T-001", "bogus", "--text", "x").exit_code == 1
+    assert _run("log", "T-001", "bogus", input="x").exit_code == 1
 
 
 def test_stage_records_and_prints(project):

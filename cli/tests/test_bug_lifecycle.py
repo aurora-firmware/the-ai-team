@@ -152,51 +152,6 @@ def test_bug_lifecycle_command_rejects_unexpected_source_status(
     assert path.read_bytes() == before_bytes
 
 
-@pytest.mark.parametrize("status", ["open", "in-progress", "blocked", "resolved"])
-def test_bug_set_status_accepts_every_allowed_status(monkeypatch, tmp_path, status):
-    """`bug set-status` moves a bug to any allowed status."""
-    from ai_team.cli import app
-
-    start = "open" if status != "open" else "in-progress"
-    path = _write_bug(tmp_path, "B-014", start)
-
-    monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["bug", "set-status", "B-014", status])
-
-    assert result.exit_code == 0, result.output
-    assert parse_bug(path).status == status
-
-
-def test_bug_set_status_rejects_unknown_status(monkeypatch, tmp_path):
-    """`bug set-status` refuses values outside the allowed bug statuses."""
-    from ai_team.cli import app
-
-    path = _write_bug(tmp_path, "B-015", "open")
-
-    monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["bug", "set-status", "B-015", "deferred"])
-
-    assert result.exit_code != 0
-    assert parse_bug(path).status == "open"
-
-
-def test_bug_set_status_records_reason(monkeypatch, tmp_path):
-    """`bug set-status` sets any allowed status and logs an optional reason."""
-    from ai_team.cli import app
-
-    path = _write_bug(tmp_path, "B-011", "resolved")
-
-    monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(
-        app, ["bug", "set-status", "B-011", "open", "--reason", "regressed again"]
-    )
-
-    assert result.exit_code == 0, result.output
-    assert parse_bug(path).status == "open"
-    _, body = read_artifact(path, "bug")
-    assert "Status set to open: regressed again" in body
-
-
 @pytest.mark.parametrize(
     ("command", "extra_args"),
     [

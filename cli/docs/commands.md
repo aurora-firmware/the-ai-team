@@ -22,7 +22,7 @@ $ ai-team [OPTIONS] COMMAND [ARGS]...
 * `bug`: Create and manage bug artifacts.
 * `change-request`: Create and manage change-request artifacts.
 * `check-layout`: Check the repository layout and report...
-* `list`: List tasks, bugs, specs, ADRs, and change...
+* `list`: List tasks, bugs, specs, and change requests.
 * `log`: Append a dated entry to a task or bug file.
 * `next`: Pick the next work item a loop works on.
 * `plan`: Work on the task plan of a spec or...
@@ -96,7 +96,6 @@ $ ai-team bug [OPTIONS] COMMAND [ARGS]...
 * `resolve`: Set an in-progress bug to resolved.
 * `unblock`: Set a blocked bug back to the status it...
 * `block`: Set a bug to blocked and record the...
-* `set-status`: Set a bug to any allowed status.
 
 ### `ai-team bug new`
 
@@ -196,26 +195,6 @@ $ ai-team bug block [OPTIONS] BUG_ID
 * `--reason TEXT`: [required]
 * `--help`: Show this message and exit.
 
-### `ai-team bug set-status`
-
-Set a bug to any allowed status.
-
-**Usage**:
-
-```console
-$ ai-team bug set-status [OPTIONS] BUG_ID STATUS:{open|in-progress|blocked|resolved}
-```
-
-**Arguments**:
-
-* `BUG_ID`: [required]
-* `STATUS:{open|in-progress|blocked|resolved}`: One of: open, in-progress, blocked, resolved  [required]
-
-**Options**:
-
-* `--reason TEXT`: Recorded as a Work Log entry.
-* `--help`: Show this message and exit.
-
 ## `ai-team change-request`
 
 Create and manage change-request artifacts.
@@ -289,7 +268,7 @@ $ ai-team check-layout [OPTIONS] COMMAND [ARGS]...
 
 ## `ai-team list`
 
-List tasks, bugs, specs, ADRs, and change requests.
+List tasks, bugs, specs, and change requests.
 
 **Usage**:
 
@@ -306,7 +285,6 @@ $ ai-team list [OPTIONS] COMMAND [ARGS]...
 * `tasks`: List tasks from the tracker.
 * `bugs`: List bugs from the tracker.
 * `specs`: List specs from the project specs folder.
-* `adrs`: List ADRs from the project decisions folder.
 * `change-requests`: List change requests from the tracker.
 
 ### `ai-team list tasks`
@@ -322,7 +300,6 @@ $ ai-team list tasks [OPTIONS]
 **Options**:
 
 * `--state TEXT`: Filter by task status.
-* `--spec TEXT`: Filter by source spec or change-request ID.
 * `--plan TEXT`: Filter by the plan (spec or change-request ID).
 * `--json`: Emit JSON output.
 * `--help`: Show this message and exit.
@@ -356,22 +333,6 @@ $ ai-team list specs [OPTIONS]
 **Options**:
 
 * `--state TEXT`: Filter by spec status.
-* `--json`: Emit JSON output.
-* `--help`: Show this message and exit.
-
-### `ai-team list adrs`
-
-List ADRs from the project decisions folder.
-
-**Usage**:
-
-```console
-$ ai-team list adrs [OPTIONS]
-```
-
-**Options**:
-
-* `--state TEXT`: Filter by ADR status.
 * `--json`: Emit JSON output.
 * `--help`: Show this message and exit.
 
@@ -409,9 +370,7 @@ $ ai-team log [OPTIONS] ITEM_ID ENTRY COMMAND [ARGS]...
 **Options**:
 
 * `--file PATH`: Read the entry text from this file instead of stdin.
-* `--text TEXT`: The entry text.
 * `--re-review`: Mark a guidance entry as needing a new review.
-* `--stage TEXT`: Stage to record instead of the entry&#x27;s own.
 * `--help`: Show this message and exit.
 
 ## `ai-team next`
@@ -839,12 +798,7 @@ $ ai-team validate [OPTIONS] COMMAND [ARGS]...
 
 **Options**:
 
-* `--all`: Validate all artifact types.
-* `--tasks`: Validate tasks only.
-* `--bugs`: Validate bugs only.
 * `--specs`: Validate specs only.
-* `--adrs`: Validate ADRs only.
-* `--change-requests`: Validate change requests only.
 * `--plan TEXT`: Check the task plan of this spec or change-request instead: dependencies, shared files, placeholder text and verification methods.
 * `--json`: Emit JSON output.
 * `--help`: Show this message and exit.

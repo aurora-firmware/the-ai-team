@@ -53,17 +53,6 @@ id: "{id}"
 Body.
 """
 
-ADR_TEMPLATE = """\
----
-id: "{id}"
-title: "{title}"
-status: {status}
-created: 2026-05-10
----
-
-Body.
-"""
-
 CHANGE_REQUEST_TEMPLATE = """\
 ---
 id: "{id}"
@@ -120,14 +109,6 @@ def _spec(title: str, version: str, status: str, spec_id: str = "S-001") -> str:
         version=version,
         status=status,
         id=spec_id,
-    )
-
-
-def _adr(id: str, title: str, status: str) -> str:
-    return ADR_TEMPLATE.format(
-        id=id,
-        title=title,
-        status=status,
     )
 
 
@@ -279,8 +260,8 @@ def test_list_bugs_renders_table_and_json_and_skips_templates(monkeypatch, tmp_p
     assert "Bugs" not in json_result.stdout
 
 
-def test_list_specs_and_adrs_include_expected_columns_and_fields(monkeypatch, tmp_path):
-    """`list specs` and `list adrs` expose required columns and JSON fields."""
+def test_list_specs_includes_expected_columns_and_fields(monkeypatch, tmp_path):
+    """`list specs` exposes required columns and JSON fields."""
     from ai_team.cli import app
 
     _write(
@@ -290,14 +271,6 @@ def test_list_specs_and_adrs_include_expected_columns_and_fields(monkeypatch, tm
     _write(
         tmp_path / "ai-team" / "specs" / "TEMPLATE-spec.md",
         _spec("Template spec", "0.0", "draft"),
-    )
-    _write(
-        tmp_path / "ai-team" / "decisions" / "ADR-001.md",
-        _adr("ADR-001", "Use Rich tables", "accepted"),
-    )
-    _write(
-        tmp_path / "ai-team" / "decisions" / "TEMPLATE-adr.md",
-        _adr("ADR-000", "Template adr", "proposed"),
     )
 
     monkeypatch.chdir(tmp_path)
@@ -322,24 +295,6 @@ def test_list_specs_and_adrs_include_expected_columns_and_fields(monkeypatch, tm
             "title": "CLI Spec",
             "status": "approved",
             "version": "0.1",
-        }
-    ]
-
-    adrs_table = CliRunner().invoke(app, ["list", "adrs"])
-    assert adrs_table.exit_code == 0
-    assert "ID" in adrs_table.stdout
-    assert "Title" in adrs_table.stdout
-    assert "Status" in adrs_table.stdout
-    assert "ADR-001" in adrs_table.stdout
-    assert "Template adr" not in adrs_table.stdout
-
-    adrs_json = CliRunner().invoke(app, ["list", "adrs", "--json"])
-    assert adrs_json.exit_code == 0
-    assert _fields_of(json.loads(adrs_json.stdout), "id", "title", "status") == [
-        {
-            "id": "ADR-001",
-            "title": "Use Rich tables",
-            "status": "accepted",
         }
     ]
 
@@ -463,8 +418,8 @@ def test_list_specs_reports_frontmatter_id_not_filename_stem_for_prefixed_filena
     ]
 
 
-def test_list_specs_and_adrs_state_filter_keeps_matching_status(monkeypatch, tmp_path):
-    """`list specs --state` and `list adrs --state` keep only matching statuses."""
+def test_list_specs_state_filter_keeps_matching_status(monkeypatch, tmp_path):
+    """`list specs --state` keeps only matching statuses."""
     from ai_team.cli import app
 
     _write(
@@ -475,24 +430,12 @@ def test_list_specs_and_adrs_state_filter_keeps_matching_status(monkeypatch, tmp
         tmp_path / "ai-team" / "specs" / "S-002-b.md",
         _spec("Draft spec", "0.1", "draft", spec_id="S-002"),
     )
-    _write(
-        tmp_path / "ai-team" / "decisions" / "ADR-001.md",
-        _adr("ADR-001", "Accepted adr", "accepted"),
-    )
-    _write(
-        tmp_path / "ai-team" / "decisions" / "ADR-002.md",
-        _adr("ADR-002", "Proposed adr", "proposed"),
-    )
 
     monkeypatch.chdir(tmp_path)
 
     specs = CliRunner().invoke(app, ["list", "specs", "--state", "draft", "--json"])
     assert specs.exit_code == 0
     assert [row["id"] for row in json.loads(specs.stdout)] == ["S-002"]
-
-    adrs = CliRunner().invoke(app, ["list", "adrs", "--state", "accepted", "--json"])
-    assert adrs.exit_code == 0
-    assert [row["id"] for row in json.loads(adrs.stdout)] == ["ADR-001"]
 
 
 def test_list_tasks_keeps_a_long_title_on_one_line_when_output_is_not_a_terminal(

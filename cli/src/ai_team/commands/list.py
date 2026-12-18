@@ -9,7 +9,6 @@ from rich.table import Table
 
 from ai_team.commands._shared import artifact_object, project_root
 from ai_team.core.models import (
-    parse_adr,
     parse_bug,
     parse_change_request,
     parse_spec,
@@ -20,7 +19,7 @@ from ai_team.core.workitems import load_items
 from ai_team.render import print_json, print_table
 
 NAME = "list"
-app = typer.Typer(help="List tasks, bugs, specs, ADRs, and change requests.")
+app = typer.Typer(help="List tasks, bugs, specs, and change requests.")
 
 
 def _should_skip(path: Path) -> bool:
@@ -42,7 +41,7 @@ def _collect_markdown_files(
     state: str | None,
     parser,
 ) -> list[dict[str, object]]:
-    """Return the JSON object of every spec or ADR in *folder* whose status is *state*."""
+    """Return the JSON object of every spec in *folder* whose status is *state*."""
     objects: list[dict[str, object]] = []
     for path in _iter_markdown_files(folder):
         model = parser(path)
@@ -91,9 +90,6 @@ def _emit(
 @app.command()
 def tasks(
     state: str | None = typer.Option(None, "--state", help="Filter by task status."),
-    spec: str | None = typer.Option(
-        None, "--spec", help="Filter by source spec or change-request ID."
-    ),
     plan: str | None = typer.Option(
         None, "--plan", help="Filter by the plan (spec or change-request ID)."
     ),
@@ -101,13 +97,11 @@ def tasks(
 ) -> None:
     """List tasks from the tracker."""
     root = project_root("tracker")
-    aliases = None if spec is None else spec_reference_aliases(root, spec)
     plan_aliases = None if plan is None else spec_reference_aliases(root, plan)
     objects = [
         obj
         for obj in _collect_by_status(root.tasks, state, parse_task)
-        if (aliases is None or obj.get("spec") in aliases)
-        and (plan_aliases is None or obj.get("plan") in plan_aliases)
+        if plan_aliases is None or obj.get("plan") in plan_aliases
     ]
     _emit(
         "Tasks",
@@ -137,18 +131,6 @@ def specs(
         project_root("project_dir").specs, state, parse_spec
     )
     _emit("Specs", ["ID", "Title", "Status", "Version"], objects, as_json)
-
-
-@app.command()
-def adrs(
-    state: str | None = typer.Option(None, "--state", help="Filter by ADR status."),
-    as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
-) -> None:
-    """List ADRs from the project decisions folder."""
-    objects = _collect_markdown_files(
-        project_root("project_dir").decisions, state, parse_adr
-    )
-    _emit("ADRs", ["ID", "Title", "Status"], objects, as_json)
 
 
 @app.command("change-requests")

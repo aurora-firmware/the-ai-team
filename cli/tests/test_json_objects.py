@@ -93,10 +93,9 @@ def test_spec_json_object_is_the_same_from_new_list_and_show(repo):
     assert created["version"] == "0.1"
 
 
-def test_adr_json_object_is_the_same_from_new_list_and_show(repo):
+def test_adr_json_object_is_the_same_from_new_and_show(repo):
     created = _invoke_json("adr", "new", "Choose storage")
-    listed = _row(_invoke_json("list", "adrs"), created["id"])
     shown = _invoke_json("show", created["id"])
 
-    _assert_same_object(created, listed, shown)
+    _assert_same_object(created, created, shown)
     assert created["status"] == "accepted"
