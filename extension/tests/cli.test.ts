@@ -168,33 +168,10 @@ test("the arguments reach the command as they are, with no shell between (AC-013
   assert.deepEqual(lastToolResult(model).split("\n").slice(1, 3), ["$(echo injected)", "a b"]);
 });
 
-test("a session in a project with no uv on the PATH tells the product owner uv is needed (AC-013.2)", async () => {
+test("a session in a project with no uv on the PATH shows no warning (REQ-013)", async () => {
   const pi = await startPi({
     model: await startModel(),
     project: await fixtureProject(),
-    path: await emptyFolder(),
-  });
-
-  const shown = warnings(pi.events);
-
-  assert.equal(shown.length, 1);
-  assert.match(shown[0], /uv/);
-});
-
-test("a session with uv on the PATH shows no warning (AC-013.2)", async () => {
-  const pi = await startPi({
-    model: await startModel(),
-    project: await fixtureProject(),
-    path: pathWith(await standInUvx("release")),
-  });
-
-  assert.deepEqual(warnings(pi.events), []);
-});
-
-test("a session outside an ai-team project shows no warning without uv (AC-013.2)", async () => {
-  const pi = await startPi({
-    model: await startModel(),
-    project: await emptyFolder(),
     path: await emptyFolder(),
   });
 
@@ -211,7 +188,7 @@ test("output over pi's limit is cut with a line that says so (AC-013.1)", () => 
   assert.equal(limitOutput("short\n"), "short\n");
 });
 
-test("only an executable file counts as a program on the PATH (AC-013.2)", async () => {
+test("only an executable file counts as a program on the PATH (AC-018.1)", async () => {
   const folder = await emptyFolder();
   await mkdir(join(folder, "a-directory"));
   await writeFile(join(folder, "not-executable"), "#!/bin/sh\n");
