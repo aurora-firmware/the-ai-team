@@ -99,6 +99,18 @@ function runLauncher(
   });
 }
 
+/**
+ * Runs the CLI in `cwd` and resolves with what it printed. A command that fails rejects with the
+ * error line the CLI wrote, else the last line of its standard error.
+ */
+export async function runCli(args: string[], cwd: string): Promise<string> {
+  const result = await runLauncher(args, undefined, cwd, undefined);
+  if (result.code === 0) return result.stdout;
+  const lines = result.stderr.split("\n").map((line) => line.trim()).filter((line) => line !== "");
+  const line = lines.findLast((candidate) => /^error\b/i.test(candidate)) ?? lines.at(-1);
+  throw new Error(line ?? failureMessage(result));
+}
+
 export function registerCli(pi: ExtensionAPI): void {
   process.env.PATH = pathWithFirst(process.env.PATH ?? "", BIN_DIR);
 

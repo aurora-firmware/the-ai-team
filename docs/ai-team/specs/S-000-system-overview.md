@@ -1,7 +1,7 @@
 ---
 id: S-000
 title: System Overview
-version: '0.7'
+version: '0.8'
 status: approved  # draft | review | approved | superseded
 created: '2026-10-22'
 author: planner
@@ -87,7 +87,7 @@ The components fall into two groups. The **solution** is the software delivered 
 #### Extension
 
 - **Name:** Extension
-- **Responsibility:** Delivers ai-team to the second supported agent tool, from the Plugin's copy of the roles and procedures: it offers the procedures, moves the conversation from role to role as the process asks, gives each role its instructions and the model chosen for it, gives the agents the CLI at the extension's own version, and lets the product owner open and edit files.
+- **Responsibility:** Delivers ai-team to the second supported agent tool, from the Plugin's copy of the roles and procedures: it offers the procedures, moves the conversation from role to role as the process asks, gives each role its instructions and the model chosen for it, gives the agents the CLI at the extension's own version, lets the product owner open, edit and browse the project's files, and shows the product owner on a board what the agents are working on.
 - **Boundary:** Does not hold or restate any role or procedure, does not decide the next step of the process, and does not create, track or move artifacts except through the CLI.
 - **Works with:** Team definition, Plugin, CLI, CI pipelines, End-user documentation.
 
@@ -159,3 +159,4 @@ The components fall into two groups. The **solution** is the software delivered 
 | 2026-11-29 | Use case "Approve a release": the product owner approves a release at the end of each increment, after seeing the product run, and the feedback shapes the next increment. Team definition and Internal documentation: their own documents are their contract, so no feature specification covers them. No MVP marks are added: S-000 was approved before the MVP-scope rule, all its use cases are delivered, and the `1.0.0` release moves the project to the Evolution phase, where S-000 carries none. Version bumped to 0.5. Cross-spec amendments approved with it by the product owner: S-006 0.13 retires REQ-013 and S-009 0.14 retires REQ-020, which set requirements on those components' text. | The process now delivers in increments with a release sign-off per increment (`ai-process/processes/product_phases.md`), and this repository's specs cover only behaviour the CLI's code produces (`AGENTS.md`, Change Paths). | None |
 | 2026-12-04 | cross-spec amendment for S-011, approved with S-011 at its Gate 1. Purpose, the use cases "Adopt the framework" and "Keep the framework current", and the Solution overview: the roles and procedures are delivered through a plugin for the agent tool, and its setup step records the project's folder and branches, which the framework never assumes. Components: the Plugin component replaces Generators; the artifact templates move to the CLI's responsibility; the CLI no longer installs the framework and never assumes a project setting; Team definition and CI pipelines work with the Plugin. Project exclusions: this repository's own ai-team setup, through the plugin, replaces "the copy of ai-team installed in this repository". Version bumped to 0.6. | S-011 makes the plugin the only copy of the agents and skills and replaces `ai-team init` with the plugin's setup step. | The S-011 task plan |
 | 2026-12-17 | Cross-spec amendment for S-012. Purpose, the use cases "Adopt the framework" and "Keep the framework current", and the Solution overview: the framework supports two agent tools, from one copy of the roles and procedures. Components: the Extension component is added, and the Team definition, Plugin, CLI and CI pipelines name it. Version bumped to 0.7. | S-012 brings the process to a second agent tool. | The S-012 task plan |
+| 2026-12-18 | Cross-spec amendment for the S-012 0.6 amendment, approved with it at its Gate 1. Components: the Extension component's Responsibility also lets the product owner browse the project's files and shows the product owner on a board what the agents are working on. Version bumped to 0.8. | S-012 adds the board in pi (REQ-025 to REQ-029). | None |

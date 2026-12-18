@@ -93,6 +93,7 @@ In a git repository, set the project up with `/ai-team:setup`, as [Setting up a 
 | `/ai-models` | Shows the model and thinking level of each tier, and lets you set or clear one, from the models available to you in pi |
 | `/open <file>` | Shows a Markdown file rendered, and scrollable, beside the conversation (`q` closes it); opens an HTML file in the default browser. Any other file is refused |
 | `/edit <file>` | Opens any text file in your editor |
+| `/board` | Shows the board: what the agent is working on, and the project's files with a preview. Left on an empty prompt opens it too |
 
 A path is read from the project folder.
 The roles and skills are read again before each run, so a role or skill you change with `/edit` is used from the next run, with no reload.
@@ -121,6 +122,23 @@ Only the main conversation starts a role, and only one role works at a time, on 
 A role whose run ends with no report is asked for it once, and then pi tells you which role returned none.
 A Planner whose last answer holds a question mark has ended with a question for you, and pi waits for your answer.
 If you interrupt a run, nothing the agent had asked for runs until you write.
+
+**The board.**
+`/board`, or Left on an empty prompt, covers the conversation with two sections and a preview; the agent keeps working meanwhile.
+Now names the role at work and lists the tasks and bugs in progress, each task with its plan and its spec.
+Files lists the folder pi runs in, with what git ignores, and without `.git`.
+The preview shows the selected file: Markdown rendered, other text as it is, and a line saying why for a file that is not text or is larger than 1 MB.
+Under 100 columns the board shows one pane, and the preview takes the list's place while it has the keyboard.
+
+| Key | What it does |
+|---|---|
+| Up, Down | Move the selection through Now and then Files, or scroll the preview while it has the keyboard |
+| Tab | Switches between Now and Files |
+| Right, Enter | Go into a folder, or give the preview the keyboard. Enter on an HTML file opens it in the browser |
+| PgUp, PgDn, Home, End | Scroll the preview while it has the keyboard |
+| Left | From the preview, back to the list; in Files, the folder above; at the folder pi runs in, or in Now, closes the board |
+| `e` | Edits the selected file, as `/edit` does |
+| Esc, `q` | Close the board |
 
 **Model tiers.**
 A role runs on a tier: `cheap`, `standard` or `top`.

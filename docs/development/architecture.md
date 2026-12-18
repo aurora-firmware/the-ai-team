@@ -70,7 +70,7 @@ cli/src/ai_team/templates/ ──> ai-team CLI (release wheel of the plugin's ve
   `commands`.
 - **Artifacts.** Specs and ADRs live in the project folder (`[project] dir`, here
   `docs/ai-team/`) under version control. Tasks, bugs and change-requests live in the
-  local tracker (`[tracker] dir`, here `.ai-team/tracker/`), outside version control
+  local tracker (`[tracker] dir`, here `.ai-team/`), outside version control
   (S-006).
 - **Command reference.** `cli/docs/commands.md` is generated from the CLI by
   `bash cli/scripts/gen_docs.sh`; CI fails when it is stale.
@@ -762,3 +762,157 @@ after the start, and opening a new conversation gives the reason `new`.
 
 **Seams and deferred decisions.** None. A setting that turns the notice off is not built
 until it is asked for (CR-015, Risks).
+
+### The board in pi (S-012 0.6 amendment, REQ-025–REQ-029)
+
+How the board of S-012 REQ-025 to REQ-029 is built. Of
+REQ-021, progress by spec, the list of what waits for the product owner and the notices
+stay deferred. Checked in pi 1.10.0's source on 2026-12-18: how the editor gets keys, how
+shortcuts and raw input are dispatched, that a session replacement removes extension
+overlays, and that session_start runs before pi fills the prompt history. Tried the same
+day: the extension's module, and what it holds, is the same after two new conversations.
+
+**Modules.** `/open`, `/edit` and `open_file` keep their behaviour.
+
+| Module | Holds |
+|---|---|
+| `extension/board.ts` (new) | `/board`, the Left key, the view (layout, keys, rendering), reopening it after a conversation change, and its refreshes |
+| `extension/now.ts` (new) | What Now shows: the CLI calls, and the rows built from their results |
+| `extension/browse.ts` (new) | The entries of a folder; what the preview of a file is |
+| `extension/files.ts` | Exports what the board shares with `/open` and `/edit`: whether a path is Markdown or HTML, `openInBrowser`, and editing a file, with the editor run on pi's terminal taken out of `/edit` into a function given pi's screen |
+| `extension/cli.ts` | Exports a call of the launcher that returns standard output, or fails with the last non-empty line the CLI wrote on standard error |
+| `extension/index.ts` | Sets the role of the status entry and of Now from one value, at session start and before each run |
+
+**Opening it.**
+
+- `/board` opens the board in pi's terminal screen; in any other mode it notifies an
+  error: the board needs pi's terminal screen.
+- Left: at each session start in the terminal screen, the board wraps the prompt editor.
+  It takes the editor factory already set (`ctx.ui.getEditorComponent()`), or, with none,
+  pi's own `CustomEditor` with `embedWorkingStatus: true`, as pi's default editor has.
+  It sets a factory that builds that editor and replaces the instance's `handleInput`:
+  Left (`matchesKey(data, "left")`) with `getText() === ""` opens the board; every other
+  key, and Left with text, goes to the editor's own handler.
+- Why this is safe. pi gives a key to the editor only while it has the keyboard, so Left
+  in pi's selectors and dialogs, some of which use Left, is never taken. Left with text
+  reaches the editor unchanged. Another extension's editor set before this one is kept,
+  with its own keys and look. One set after it that follows pi's composition rule
+  (`getEditorComponent` first) keeps the Left key. One that replaces the editor without it
+  removes only the Left key: `/board` still opens the board. pi copies the text, padding,
+  autocomplete and app keys into a custom editor, and fills the prompt history after the
+  extensions' session_start, so nothing of the prompt is lost.
+- The board is an overlay of `ctx.ui.custom`, over the whole screen, as the view of
+  `/open` is. Nothing awaits its promise. It adds nothing to the conversation and does not
+  stop a run.
+- Rejected: `pi.registerShortcut("left")`, because pi consumes every key a shortcut
+  matches, so Left could not move the cursor with text in the prompt;
+  `ctx.ui.onTerminalInput`, because it receives every key whatever has the keyboard and
+  cannot tell that the prompt has it, so Left in a selector would open the board.
+
+**Staying open across a change of conversation.** When a role starts, returns or is
+resumed, pi replaces the session and removes every extension overlay without closing it.
+The board's state (section, folder, selections, scroll, keyboard owner) is kept in
+`board.ts`'s module and cleared only when the board closes. `session_shutdown` closes the
+tracker watcher. At the next session start in the terminal screen, a state that is still
+set is shown again with the new context, and Now is read again. While the board is open it
+has the keyboard, so only the agent's conversation operations replace the session.
+
+**Now.**
+
+- The role is the value `index.ts` gives the status entry `ai-team`: the starting brief
+  before a run, else the open conversation's brief, else none. Now shows the role, or
+  that no role is at work. A role that changes updates Now.
+- Items: `ai-team list tasks --state in-progress --json` and
+  `ai-team list bugs --state in-progress --json`, run at the same time. When a task names
+  a `spec` or `plan`, `ai-team list specs --json` and
+  `ai-team list change-requests --json` give their titles and files. Rows: each task, then
+  its plan and spec, indented, each ID named once across Now (a plan that is the spec is
+  one row); then each bug. Each row holds its file; one the lists do not give has none,
+  and its preview is empty. With no item, Now says that nothing is in progress.
+- The first failing call ends the reading. Now shows its message in one line, cut to the
+  pane's width; Files is unaffected.
+- Refreshes: when the board opens or is shown again, when the role changes, and when the
+  tracker folder changes. `ai-team tracker path` is run once for each opening. Its folder
+  is watched with `fs.watch` and `recursive: true`, and changes coming within 100 ms are
+  read once. A read that is asked for while one runs is run once, after it. Without a
+  tracker folder, nothing is watched.
+
+**Files.**
+
+- The root is `ctx.cwd`. A folder is read with `readdirSync`. A link is listed as what it
+  points to, and an entry that cannot be read as a file. `.git` is always left out.
+  Folders come first, then files, each in code-unit order of the name.
+- What git ignores is listed like any other entry, by the product owner's decision after
+  trying the board: git is not asked.
+- Right or Enter on a folder lists it with the first entry selected. Left lists the folder
+  above with the folder left behind selected, and at the root closes the board.
+
+**The preview.**
+
+- A file over 1,048,576 bytes (from `stat`) is not read: the preview says that it is
+  larger than 1 MB. Otherwise its bytes are read, and a file with a NUL byte, or that a
+  `TextDecoder("utf-8", { fatal: true })` refuses, is not a text file: the preview says
+  so. Anything else is text.
+- Markdown (the extensions `/open` uses) is rendered with pi's `Markdown` component and
+  `getMarkdownTheme()`, at the preview's width. Other text is shown line by line as in the
+  file, cut at the width and not wrapped, with tabs turned into spaces and other control
+  characters shown as U+FFFD, so that a file never sends the terminal a sequence.
+- The file is read when it is selected, never watched. A folder or a row with no file
+  leaves the preview empty.
+- With the keyboard, Up and Down scroll by one line, PgUp and PgDn by the preview's height
+  in lines, Home to the first line and End to the point where the last line is at the
+  bottom, which is also as far as any key scrolls. PgUp and PgDn are matched as the view
+  inside pi of `/open` matches them (`tui.select.pageUp`, `tui.select.pageDown`), and Home
+  and End with `matchesKey`.
+- Enter on an HTML file calls `openInBrowser`. A failure is reported with
+  `ctx.ui.notify`, as `/open` reports it. It is also shown on the board's last line until
+  the next key, because the board covers the conversation. The board stays open with the
+  file selected.
+- `e` on a file edits it as `/edit` does: in tmux, a window of its own. Outside tmux, the
+  board stops pi's screen (`tui.stop()`), runs the editor, then starts the screen and
+  draws it again, with the board still open. A missing editor, or a status other than 0,
+  gives `/edit`'s message in the same way as the browser's. `e` on a folder does nothing.
+
+**Layout.** It is computed at each render from the width pi gives the overlay, so a resize
+needs nothing else. At 100 columns or more, the list takes `floor(width / 3)` columns,
+then a one-column divider, then the preview. Under 100, one pane is shown: the list, or
+the preview while it has the keyboard. The list shows `Now` and its rows, then `Files`
+with the folder's path from the root, and its entries scrolled to keep the selection in
+view. The selected section's heading is marked. The last line holds the keys, or the
+latest error. The other keys are matched with `matchesKey`, as the contract names them, and
+not through pi's remappable keybindings.
+
+**Checks.** Nothing is added to the product for a check. The test support gains one thing:
+`startPiScreen` takes the screen's columns and rows, 150 by 50 when not given, for
+AC-029.1. The fixtures use what exists: `fixtureProject`, `standInUvx("checkout")` with
+`runCheckoutCli` for the tracker, the stand-in opener and editor of the `/open` and `/edit`
+tests, and `hold()` of the stand-in model for a run in progress.
+
+| Criterion | Method and scope |
+|---|---|
+| AC-025.1 | Integration, pi in a private tmux server with the stand-in model: a held run, Left, Tab, the run released, Esc; then `/board` and `q`; the next recorded request holds nothing of the board |
+| AC-025.2 | Integration, private tmux server: type `abc`, Left, `X`; the prompt reads `abXc` and no board is drawn |
+| AC-025.3 | Integration, RPC mode: the notice of `/board` |
+| AC-026.1, AC-026.2, AC-026.4 | Integration, private tmux server, a fixture project and the checkout's CLI; AC-026.1 starts a Developer through the stand-in model, and its task, spec and plan are written in the fixture's tracker and project folder; AC-026.4 leaves out `[tracker] dir` |
+| AC-026.3 | Integration, private tmux server, the stand-in model and the checkout's CLI: the board opened during a held run; the test sets a task in progress with the CLI, then the model asks for a fresh Developer; the screen shows both, and no key reopened the board |
+| AC-027.1 | Integration, private tmux server |
+| AC-027.2 | Integration: `browse.ts`'s listing called on a fixture git repository, with no pi |
+| AC-028.1–AC-028.3 | Integration, private tmux server; AC-028.1 reaches the end with End; AC-028.2 with the stand-in opener, AC-028.3 with a small PNG and a 1,048,577-byte text file |
+| AC-028.4 | Integration, private tmux server with the stand-in editor: its window names the file. A second test outside tmux checks that pi's screen and the board come back once the editor ends, as AC-020.1 does for `/edit` |
+| AC-029.1 | Integration, private tmux server at 99 and at 100 columns |
+| The text test, the size limit and the order of entries | Unit, on `browse.ts` |
+| Now's rows, each ID once | Unit, on `now.ts`, from given CLI results |
+
+**Seams and deferred decisions.** No seam: the project is in the Evolution phase, and every
+part has one user. Deferred, with REQ-021: progress by spec, the waiting list and notices.
+They would add rows to `now.ts` and nothing to how the board opens.
+
+**Rejected alternatives.**
+
+- Polling the tracker while the board is open: it runs the CLI through `uvx` every few
+  seconds, where the watcher reads the tracker only after it changed.
+- Refreshing only after the agent's tool calls: it misses a change made outside pi.
+- Reading the tracker's files directly: the CLI owns their format (S-006), and the
+  extension already reaches the work items only through it.
+- Leaving out what git ignores, with an exception for the tracker folder: built first, and
+  removed because the product owner wants to see those files.

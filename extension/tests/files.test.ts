@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { choosePlace, decideOpen, editorCommand } from "../files.ts";
 import { conversation, startModel, type StandInModel } from "./support/model.ts";
 import { atTestEnd, startPi } from "./support/pi.ts";
+import { standIn } from "./support/stand_in.ts";
 import { startPiScreen } from "./support/terminal.ts";
 
 const REPOSITORY = join(import.meta.dirname, "../..");
@@ -23,34 +24,6 @@ const REPORT = [
   ...Array.from({ length: 80 }, (_, index) => `Paragraph ${index + 1} of the pond report.\n`),
   LAST_LINE,
 ].join("\n");
-
-/** A program that runs in place of an editor or an opener. It reports what `report` prints, then waits to be released. */
-interface StandIn {
-  /** The folder that holds the program, for a `PATH`. */
-  readonly folder: string;
-  readonly file: string;
-  /** Resolves with what the program reported, once it has. */
-  started(): Promise<string>;
-  release(): Promise<void>;
-}
-
-/** `report` is shell code; the program's arguments are its `$1`, `$2` and so on. */
-async function standIn(name: string, report: string, { waits = true } = {}): Promise<StandIn> {
-  const folder = await mkdtemp(join(tmpdir(), "ai-team-stand-in-"));
-  atTestEnd(() => rm(folder, { recursive: true, force: true }));
-  const started = join(folder, "started");
-  const released = join(folder, "released");
-  execFileSync("mkfifo", [started, released]);
-  const file = join(folder, name);
-  const wait = waits ? `read _ < '${released}'\n` : "";
-  await writeFile(file, `#!/bin/sh\n{\n${report}\n} > '${started}'\n${wait}`, { mode: 0o755 });
-  return {
-    folder,
-    file,
-    started: () => readFile(started, "utf8"),
-    release: () => writeFile(released, "go\n"),
-  };
-}
 
 /** What the editor says about itself: its terminal, its tmux window, and the file it was given. */
 function describeEditor(report: string): { tty: string; window: string; file: string } {
