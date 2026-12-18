@@ -1,15 +1,8 @@
 """
-Tests for T-004: ai_team.core.fs — filesystem layer for artifact reads,
-writes, and atomic moves.
+Tests for ai_team.core.fs — filesystem layer for artifact reads and writes.
 
-Covers:
-  AC-1: move_artifact(src, dest) atomically renames when src != dest and
-        dest does not exist.
-  AC-2: move_artifact raises ArtifactExists when dest already exists,
-        leaving filesystem unchanged.
-  AC-3: update_status rewrites only the status frontmatter field,
-        preserving all other content.
-  AC-4: move_artifact(src, dest) is a no-op when src == dest (after path normalisation).
+Covers reading and writing artifacts, and update_status, which rewrites only the
+status frontmatter field and preserves all other content.
 """
 
 from pathlib import Path
@@ -19,7 +12,6 @@ import pytest
 from ai_team.core.fs import (
     ArtifactExists,
     ArtifactNotFound,
-    move_artifact,
     read_artifact,
     update_status,
     write_artifact,
@@ -115,11 +107,9 @@ ADR body.
 
 def test_read_artifact_task_returns_model_and_body(tmp_path):
     """read_artifact('task') returns a Task model and the body text."""
-    from ai_team.core.models import Task
-
     path = write_file(tmp_path, "T-001.md", VALID_TASK_CONTENT)
     model, body = read_artifact(path, "task")
-    assert isinstance(model, Task)
+    assert model.kind == "task"
     assert model.id == "T-001"
     assert model.status == "pending"
     assert "Task body here." in body
@@ -127,33 +117,27 @@ def test_read_artifact_task_returns_model_and_body(tmp_path):
 
 def test_read_artifact_bug_returns_model_and_body(tmp_path):
     """read_artifact('bug') returns a Bug model and the body text."""
-    from ai_team.core.models import Bug
-
     path = write_file(tmp_path, "B-001.md", VALID_BUG_CONTENT)
     model, body = read_artifact(path, "bug")
-    assert isinstance(model, Bug)
+    assert model.kind == "bug"
     assert model.id == "B-001"
     assert "Bug body here." in body
 
 
 def test_read_artifact_spec_returns_model_and_body(tmp_path):
     """read_artifact('spec') returns a Spec model and the body text."""
-    from ai_team.core.models import Spec
-
     path = write_file(tmp_path, "spec.md", VALID_SPEC_CONTENT)
     model, body = read_artifact(path, "spec")
-    assert isinstance(model, Spec)
+    assert model.kind == "spec"
     assert model.title == "ai-team Python CLI"
     assert "Spec body." in body
 
 
 def test_read_artifact_adr_returns_model_and_body(tmp_path):
     """read_artifact('adr') returns an Adr model and the body text."""
-    from ai_team.core.models import Adr
-
     path = write_file(tmp_path, "ADR-001.md", VALID_ADR_CONTENT)
     model, body = read_artifact(path, "adr")
-    assert isinstance(model, Adr)
+    assert model.kind == "adr"
     assert model.id == "ADR-001"
     assert "ADR body." in body
 
@@ -183,9 +167,10 @@ def test_read_artifact_body_is_text_after_frontmatter(tmp_path):
 
 def test_write_artifact_creates_file(tmp_path):
     """write_artifact writes a new file when the path does not exist."""
-    from ai_team.core.models import Task
+    from ai_team.core.models import new_artifact
 
-    model = Task(
+    model = new_artifact(
+        "task",
         id="T-099",
         title="New Task",
         status="pending",
@@ -203,9 +188,10 @@ def test_write_artifact_creates_file(tmp_path):
 
 def test_write_artifact_raises_artifact_exists_when_path_exists(tmp_path):
     """write_artifact raises ArtifactExists when the path exists and overwrite=False."""
-    from ai_team.core.models import Task
+    from ai_team.core.models import new_artifact
 
-    model = Task(
+    model = new_artifact(
+        "task",
         id="T-099",
         title="Existing",
         status="pending",
@@ -221,9 +207,10 @@ def test_write_artifact_raises_artifact_exists_when_path_exists(tmp_path):
 
 def test_write_artifact_overwrites_when_flag_is_true(tmp_path):
     """write_artifact replaces an existing file when overwrite=True."""
-    from ai_team.core.models import Task
+    from ai_team.core.models import new_artifact
 
-    model = Task(
+    model = new_artifact(
+        "task",
         id="T-099",
         title="Updated",
         status="in-progress",
@@ -239,64 +226,6 @@ def test_write_artifact_overwrites_when_flag_is_true(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# AC-1: move_artifact atomically renames file when src != dest
-# ---------------------------------------------------------------------------
-
-
-def test_move_artifact_renames_file_to_new_location(tmp_path):
-    """move_artifact moves the file from src to dest when dest does not exist."""
-    src = write_file(tmp_path, "pending", "T-001-task.md")
-    dest_dir = tmp_path / "in-progress"
-    dest_dir.mkdir()
-    dest = dest_dir / "T-001-task.md"
-
-    move_artifact(src, dest)
-
-    assert dest.exists()
-    assert not src.exists()
-
-
-def test_move_artifact_dest_contains_original_content(tmp_path):
-    """After move_artifact, dest has the same content as src did."""
-    src = write_file(tmp_path, "T-001-task.md", VALID_TASK_CONTENT)
-    dest = tmp_path / "moved" / "T-001-task.md"
-    dest.parent.mkdir()
-
-    move_artifact(src, dest)
-
-    assert dest.read_text(encoding="utf-8") == VALID_TASK_CONTENT
-
-
-# ---------------------------------------------------------------------------
-# AC-2: move_artifact raises ArtifactExists when dest already exists
-# ---------------------------------------------------------------------------
-
-
-def test_move_artifact_raises_artifact_exists_when_dest_exists(tmp_path):
-    """move_artifact raises ArtifactExists when dest already exists."""
-    src = write_file(tmp_path, "T-001-task.md", VALID_TASK_CONTENT)
-    dest = write_file(tmp_path, "T-001-already-there.md", "existing file\n")
-
-    with pytest.raises(ArtifactExists) as exc_info:
-        move_artifact(src, dest)
-    assert str(dest) in str(exc_info.value)
-
-
-def test_move_artifact_leaves_src_unchanged_when_dest_exists(tmp_path):
-    """move_artifact does not modify src when dest already exists."""
-    original_content = VALID_TASK_CONTENT
-    src = write_file(tmp_path, "T-001-task.md", original_content)
-    dest = write_file(tmp_path, "T-001-already-there.md", "existing file\n")
-
-    with pytest.raises(ArtifactExists):
-        move_artifact(src, dest)
-
-    # src must be unchanged.
-    assert src.exists()
-    assert src.read_text(encoding="utf-8") == original_content
-
-
-# ---------------------------------------------------------------------------
 # AC-3: update_status rewrites only the status field
 # ---------------------------------------------------------------------------
 
@@ -304,7 +233,7 @@ def test_move_artifact_leaves_src_unchanged_when_dest_exists(tmp_path):
 def test_update_status_changes_status_value(tmp_path):
     """update_status writes the new status value to the file."""
     path = write_file(tmp_path, "T-001.md", VALID_TASK_CONTENT)
-    update_status(path, "in-progress")
+    update_status(path, "in-progress", "task")
     model, _ = read_artifact(path, "task")
     assert model.status == "in-progress"
 
@@ -312,7 +241,7 @@ def test_update_status_changes_status_value(tmp_path):
 def test_update_status_preserves_all_other_frontmatter_fields(tmp_path):
     """update_status does not modify any frontmatter field other than status."""
     path = write_file(tmp_path, "T-001.md", VALID_TASK_CONTENT)
-    update_status(path, "completed")
+    update_status(path, "completed", "task")
     model, _ = read_artifact(path, "task")
     assert model.id == "T-001"
     assert model.title == "Add CLI scaffold"
@@ -325,7 +254,7 @@ def test_update_status_preserves_body_verbatim(tmp_path):
     """update_status preserves the body text exactly as it was."""
     path = write_file(tmp_path, "T-001.md", VALID_TASK_CONTENT)
     _, body_before = read_artifact(path, "task")
-    update_status(path, "completed")
+    update_status(path, "completed", "task")
     _, body_after = read_artifact(path, "task")
     assert body_after == body_before
 
@@ -333,32 +262,9 @@ def test_update_status_preserves_body_verbatim(tmp_path):
 def test_update_status_preserves_inline_yaml_comments(tmp_path):
     """update_status preserves YAML inline comments in the frontmatter."""
     path = write_file(tmp_path, "T-002.md", VALID_TASK_WITH_COMMENT)
-    update_status(path, "in-progress")
+    update_status(path, "in-progress", "task")
     content = path.read_text(encoding="utf-8")
     assert "# workflow state" in content
-
-
-# ---------------------------------------------------------------------------
-# AC-4: move_artifact is a no-op when src == dest
-# ---------------------------------------------------------------------------
-
-
-def test_move_artifact_no_op_when_src_equals_dest(tmp_path):
-    """move_artifact returns without error when src == dest."""
-    src = write_file(tmp_path, "T-001-task.md", VALID_TASK_CONTENT)
-    # Should not raise and should leave the file unchanged.
-    move_artifact(src, src)
-    assert src.exists()
-    assert src.read_text(encoding="utf-8") == VALID_TASK_CONTENT
-
-
-def test_move_artifact_no_op_when_src_equals_dest_after_resolution(tmp_path):
-    """move_artifact treats paths as equal after normalisation (resolve)."""
-    src = write_file(tmp_path, "T-001-task.md", VALID_TASK_CONTENT)
-    # Construct an equivalent path via a redundant component.
-    src_alt = src.parent / "." / src.name
-    move_artifact(src, src_alt)
-    assert src.exists()
 
 
 # ---------------------------------------------------------------------------

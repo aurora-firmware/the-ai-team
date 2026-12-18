@@ -1,10 +1,9 @@
 """
-Tests for T-027: Add typer-cli dependency, gen_docs script, and generate commands.md.
+Tests for T-027: the gen_docs script and the generated commands.md.
 
 Covers:
-  AC-1: typer-cli is declared in the dev dependency group in pyproject.toml.
   AC-2: bash cli/scripts/gen_docs.sh regenerates cli/docs/commands.md
-        from the Typer app.
+        from the command table of ai_team.cli.
   AC-5: Running gen_docs.sh twice with no code change produces a
         byte-identical commands.md.
 """
@@ -36,33 +35,39 @@ def generate_docs_to(
 
 
 # ---------------------------------------------------------------------------
-# AC-1: typer-cli in the dev dependency group
+# The reference needs nothing but the CLI's own code (CR-017)
 # ---------------------------------------------------------------------------
 
 
-def test_typer_cli_declared_in_dev_dependency_group():
-    """pyproject.toml must list typer-cli in the [dependency-groups] dev group."""
+def test_the_cli_declares_no_runtime_dependency():
+    """The CLI runs on the standard library only (ADR-007)."""
     import tomllib
 
-    content = PYPROJECT.read_bytes()
-    data = tomllib.loads(content.decode("utf-8"))
+    data = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
 
-    # Confirm typer-cli is in the dev dependency group.
-    dev_deps = data.get("dependency-groups", {}).get("dev", [])
-    # Each entry may be a string (e.g. "typer-cli>=0.24.0") or a dict.
-    found_in_dev = any(isinstance(dep, str) and "typer-cli" in dep for dep in dev_deps)
-    assert found_in_dev, (
-        "typer-cli must be listed in [dependency-groups] dev in cli/pyproject.toml"
-    )
+    assert data["project"]["dependencies"] == []
+    assert data["dependency-groups"]["dev"] == ["pytest>=8", "ruff>=0.4"]
 
-    # Confirm typer-cli is NOT in the runtime [project] dependencies.
-    runtime_deps = data.get("project", {}).get("dependencies", [])
-    found_in_runtime = any(
-        isinstance(dep, str) and "typer-cli" in dep for dep in runtime_deps
+
+def test_the_reference_has_a_section_for_every_command(tmp_path):
+    """Each group and command has a heading with the full command and its help."""
+    output = tmp_path / "commands.md"
+    assert generate_docs_to(output).returncode == 0
+    text = output.read_text(encoding="utf-8")
+
+    headings = [line for line in text.splitlines() if line.startswith("#")]
+    assert headings[:4] == [
+        "# `ai-team`",
+        "## `ai-team adr`",
+        "## `ai-team adr new`",
+        "## `ai-team bug`",
+    ]
+    assert len(headings) == 1 + 9 + 32
+    assert (
+        "## `ai-team task set-status`\n\n```text\nusage: ai-team task set-status"
+        in text
     )
-    assert not found_in_runtime, (
-        "typer-cli must not appear in the [project] runtime dependencies"
-    )
+    assert "--depends-on DEPENDS_ON" in text
 
 
 # ---------------------------------------------------------------------------

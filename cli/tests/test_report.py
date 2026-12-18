@@ -4,8 +4,8 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 
@@ -74,12 +74,12 @@ def test_report_writes_default_dated_file_and_creates_reports_dir(
     monkeypatch, tmp_path: Path
 ) -> None:
     """`ai-team report` writes to ai-team/docs/reports/progress-report-YYYY-MM-DD.md."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["report"])
+    result = CliRunner().invoke(main, ["report"])
 
     assert result.exit_code == 0
     expected = (
@@ -97,7 +97,7 @@ def test_report_out_writes_populated_report_with_status_summary_fields(
     monkeypatch, tmp_path: Path
 ) -> None:
     """`ai-team report --out` writes a populated report to the requested path."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / "ai-team" / "specs" / "S-001.md",
@@ -156,7 +156,7 @@ def test_report_out_writes_populated_report_with_status_summary_fields(
 
     out_path = tmp_path / "custom" / "reports" / "status.md"
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["report", "--out", str(out_path)])
+    result = CliRunner().invoke(main, ["report", "--out", str(out_path)])
 
     assert result.exit_code == 0
     assert out_path.exists()
@@ -196,7 +196,7 @@ def test_report_succeeds_with_legacy_bug_missing_created(
     The report must complete and write the dated file even when resolved bugs
     are missing that field.
     """
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     legacy_bug = """\
 ---
@@ -212,7 +212,7 @@ Body.
 
     out_path = tmp_path / "report.md"
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["report", "--out", str(out_path)])
+    result = CliRunner().invoke(main, ["report", "--out", str(out_path)])
 
     assert result.exit_code == 0, f"Command failed: {result.output}"
     assert out_path.exists()
@@ -224,11 +224,11 @@ def test_report_leaves_the_sign_off_test_run_to_be_filled(
     monkeypatch, tmp_path: Path
 ) -> None:
     """The report carries an unfilled sign-off test-run line, not a Work Log citation."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     out_path = tmp_path / "status.md"
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["report", "--out", str(out_path)])
+    result = CliRunner().invoke(main, ["report", "--out", str(out_path)])
 
     assert result.exit_code == 0
     content = out_path.read_text(encoding="utf-8")
@@ -243,7 +243,7 @@ def test_progress_report_decision_sample_uses_accepted(
     monkeypatch, tmp_path: Path
 ) -> None:
     """The report replaces the sample decision row with one row per ADR."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / "ai-team" / "decisions" / "ADR-001-fixture.md",
@@ -252,7 +252,7 @@ def test_progress_report_decision_sample_uses_accepted(
 
     out_path = tmp_path / "status.md"
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["report", "--out", str(out_path)])
+    result = CliRunner().invoke(main, ["report", "--out", str(out_path)])
 
     assert result.exit_code == 0
     content = out_path.read_text(encoding="utf-8")

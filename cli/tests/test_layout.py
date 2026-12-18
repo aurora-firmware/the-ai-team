@@ -7,9 +7,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
-from ai_team.cli import app
+from ai_team.cli import main
 from ai_team.core.layout import (
     SKELETON_FOLDERS,
     STARTER_GUIDANCE_PLACEHOLDERS,
@@ -21,6 +20,7 @@ from ai_team.core.layout import (
     check_level_3,
     resolve_layout,
 )
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 
@@ -197,7 +197,7 @@ def test_check_layout_reports_both_faulty_keys_and_exits_1_ac_1(
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("AI_TEAM_ROOT", raising=False)
 
-    result = CliRunner().invoke(app, ["check-layout"])
+    result = CliRunner().invoke(main, ["check-layout"])
 
     assert result.exit_code == 1
     assert result.stdout.count("Problem: Marker value") == 2
@@ -212,7 +212,7 @@ def test_check_layout_without_a_marker_does_not_take_ai_team_folder_ac_2(
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("AI_TEAM_ROOT", raising=False)
 
-    result = CliRunner().invoke(app, ["check-layout"])
+    result = CliRunner().invoke(main, ["check-layout"])
 
     assert result.exit_code == 1
     assert "Path: .ai-team.toml" in result.stdout
@@ -260,7 +260,7 @@ def test_check_layout_passes_with_the_four_keys_and_the_skeleton_ac_3(
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("AI_TEAM_ROOT", raising=False)
 
-    result = CliRunner().invoke(app, ["check-layout"])
+    result = CliRunner().invoke(main, ["check-layout"])
 
     assert result.exit_code == 0
     assert result.stdout.strip() == "Layout check passed: no findings."

@@ -3,33 +3,16 @@
 from __future__ import annotations
 
 import os
-import subprocess
 from pathlib import Path
 
-import typer
-
+from ai_team.core.git import git
 from ai_team.core.layout import LayoutFinding
 from ai_team.core.layout import check_layout as run_layout_checks
 
-NAME = "check-layout"
-app = typer.Typer(
-    help="Check the repository layout and report actionable findings.",
-    invoke_without_command=True,
-)
-
 
 def _git_top_level(cwd: Path) -> Path | None:
-    try:
-        completed = subprocess.run(
-            ["git", "-C", str(cwd), "rev-parse", "--show-toplevel"],
-            check=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            text=True,
-        )
-    except OSError, subprocess.CalledProcessError:
-        return None
-    return Path(completed.stdout.strip()).resolve()
+    code, out = git(cwd, "rev-parse", "--show-toplevel")
+    return Path(out.strip()).resolve() if code == 0 else None
 
 
 def _repository_root(cwd: Path) -> Path:
@@ -55,22 +38,21 @@ def _sort_key(finding: LayoutFinding) -> tuple[int, str, str, str]:
 
 def _render_findings(findings: list[LayoutFinding]) -> None:
     if not findings:
-        typer.echo("Layout check passed: no findings.")
+        print("Layout check passed: no findings.")
         return
 
-    typer.echo(f"{len(findings)} layout findings")
+    print(f"{len(findings)} layout findings")
     for finding in sorted(findings, key=_sort_key):
-        typer.echo()
-        typer.echo(f"Level: {finding.level}")
-        typer.echo(f"Path: {finding.path}")
-        typer.echo(f"Problem: {finding.problem}")
-        typer.echo(f"Suggested fix: {finding.suggested_fix}")
+        print()
+        print(f"Level: {finding.level}")
+        print(f"Path: {finding.path}")
+        print(f"Problem: {finding.problem}")
+        print(f"Suggested fix: {finding.suggested_fix}")
 
 
-@app.callback()
-def default() -> None:
+def default(args) -> int | None:
     """Run all repository layout checks without changing the repository."""
     findings = run_layout_checks(_repository_root(Path.cwd()))
     _render_findings(findings)
     if findings:
-        raise typer.Exit(code=1)
+        return 1

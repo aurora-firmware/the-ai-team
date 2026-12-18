@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 
@@ -118,7 +118,7 @@ def _adr(id: str, title: str, status: str) -> str:
 
 def test_status_rich_summary_includes_counts_and_key_lists(monkeypatch, tmp_path):
     """`ai-team status` shows counts plus key task and bug lists."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / "ai-team" / "specs" / "S-001.md", _spec("Spec 1", "0.1", "approved")
@@ -171,7 +171,7 @@ def test_status_rich_summary_includes_counts_and_key_lists(monkeypatch, tmp_path
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["status"])
+    result = CliRunner().invoke(main, ["status"])
 
     assert result.exit_code == 0
     assert "Active specs" in result.stdout
@@ -197,7 +197,7 @@ def test_status_rich_summary_includes_counts_and_key_lists(monkeypatch, tmp_path
 
 def test_status_json_emits_structured_payload_without_rich_table(monkeypatch, tmp_path):
     """`ai-team status --json` emits JSON and no Rich frame characters."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / "ai-team" / "specs" / "S-001.md", _spec("Spec 1", "0.1", "approved")
@@ -208,7 +208,7 @@ def test_status_json_emits_structured_payload_without_rich_table(monkeypatch, tm
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["status", "--json"])
+    result = CliRunner().invoke(main, ["status", "--json"])
 
     assert result.exit_code == 0
     payload = json.loads(result.stdout)
@@ -245,7 +245,7 @@ def test_status_blocked_task_uses_latest_work_log_when_frontmatter_reason_missin
     monkeypatch, tmp_path
 ):
     """Blocked reason falls back to latest Work Log entry when missing."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     blocked_body = """\
 ## Description
@@ -271,7 +271,7 @@ stuck on reviewer approval
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["status", "--json"])
+    result = CliRunner().invoke(main, ["status", "--json"])
 
     assert result.exit_code == 0
     payload = json.loads(result.stdout)
@@ -286,7 +286,7 @@ stuck on reviewer approval
 
 def test_status_counts_and_lists_blocked_bugs(monkeypatch, tmp_path):
     """Blocked bugs are counted and listed with their latest Work Log reason."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     blocked_bug = _bug("B-300", "Deferred crash", "high", "blocked") + (
         "\n## Work Log\n\n### Session 1 — 2026-05-11\n"
@@ -304,7 +304,7 @@ def test_status_counts_and_lists_blocked_bugs(monkeypatch, tmp_path):
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["status", "--json"])
+    result = CliRunner().invoke(main, ["status", "--json"])
 
     assert result.exit_code == 0, result.output
     payload = json.loads(result.stdout)
@@ -320,7 +320,7 @@ def test_status_counts_and_lists_blocked_bugs(monkeypatch, tmp_path):
     assert [row["id"] for row in payload["blocked_tasks"]] == ["T-300"]
     assert [row["id"] for row in payload["critical_high_unresolved_bugs"]] == ["B-300"]
 
-    rich = CliRunner().invoke(app, ["status"])
+    rich = CliRunner().invoke(main, ["status"])
     assert "Blocked bugs: 1" in rich.stdout
     assert "B-300" in rich.stdout
     assert "deferred by the product owner" in rich.stdout
@@ -328,28 +328,28 @@ def test_status_counts_and_lists_blocked_bugs(monkeypatch, tmp_path):
 
 def test_status_counts_every_task_state(monkeypatch, tmp_path):
     """`status --json` counts planned and cancelled tasks alongside the others."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     tasks = tmp_path / ".ai-team" / "tracker" / "tasks"
     _write(tasks / "T-001.md", _task("T-001", "Planned", "planned"))
     _write(tasks / "T-002.md", _task("T-002", "Cancelled", "cancelled"))
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["status", "--json"])
+    result = CliRunner().invoke(main, ["status", "--json"])
 
     assert result.exit_code == 0
     counts = json.loads(result.stdout)["counts"]["tasks"]
     assert counts["planned"] == 1
     assert counts["cancelled"] == 1
 
-    rich = CliRunner().invoke(app, ["status"])
+    rich = CliRunner().invoke(main, ["status"])
     assert "Planned tasks: 1" in rich.stdout
     assert "Cancelled tasks: 1" in rich.stdout
 
 
 def test_status_active_specs_exclude_superseded_and_overview(monkeypatch, tmp_path):
     """Superseded and withdrawn specs and S-000 are not counted as active specs."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     specs = tmp_path / "ai-team" / "specs"
     _write(specs / "S-000-overview.md", _spec("Overview", "0.1", "approved"))
@@ -358,7 +358,7 @@ def test_status_active_specs_exclude_superseded_and_overview(monkeypatch, tmp_pa
     _write(specs / "S-003-c.md", _spec("Given up", "0.1", "withdrawn"))
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["status", "--json"])
+    result = CliRunner().invoke(main, ["status", "--json"])
 
     assert result.exit_code == 0
     assert json.loads(result.stdout)["counts"]["specs_active"] == 1
@@ -366,7 +366,7 @@ def test_status_active_specs_exclude_superseded_and_overview(monkeypatch, tmp_pa
 
 def test_status_lists_every_unresolved_critical_or_high_bug(monkeypatch, tmp_path):
     """Gate 5's bug list covers open, in-progress and blocked bugs, not resolved ones."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     bugs = tmp_path / ".ai-team" / "tracker" / "bugs"
     _write(bugs / "B-001.md", _bug("B-001", "Open", "critical", "open"))
@@ -376,7 +376,7 @@ def test_status_lists_every_unresolved_critical_or_high_bug(monkeypatch, tmp_pat
     _write(bugs / "B-005.md", _bug("B-005", "Minor", "medium", "in-progress"))
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["status", "--json"])
+    result = CliRunner().invoke(main, ["status", "--json"])
 
     assert result.exit_code == 0, result.output
     ids = sorted(
@@ -384,6 +384,6 @@ def test_status_lists_every_unresolved_critical_or_high_bug(monkeypatch, tmp_pat
     )
     assert ids == ["B-001", "B-002", "B-003"]
 
-    rich = CliRunner().invoke(app, ["status"])
+    rich = CliRunner().invoke(main, ["status"])
     assert "Unresolved Critical/High Bugs" in rich.stdout
     assert "Latest integration" not in rich.stdout

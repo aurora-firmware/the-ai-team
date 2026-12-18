@@ -2,7 +2,7 @@
 Tests for T-003: ai_team.core.models — frontmatter dataclasses, parsers, and dumper.
 
 Covers:
-  AC-1: parse_task(path) returns a Task with all fields populated from
+  AC-1: parse_artifact(path, "task") returns a Task with all fields populated from
         valid frontmatter.
   AC-2: dump_frontmatter(model, body) round-trips through the matching
         parse_* to an equal model.
@@ -16,18 +16,10 @@ from pathlib import Path
 import pytest
 
 from ai_team.core.models import (
-    Adr,
-    Bug,
-    ChangeRequest,
     FrontmatterError,
-    Spec,
-    Task,
     dump_frontmatter,
-    parse_adr,
-    parse_bug,
-    parse_change_request,
-    parse_spec,
-    parse_task,
+    new_artifact,
+    parse_artifact,
 )
 
 # ---------------------------------------------------------------------------
@@ -144,21 +136,21 @@ created: 2026-05-28
 
 
 # ---------------------------------------------------------------------------
-# AC-1: parse_task returns a Task with all fields populated
+# AC-1: parse_artifact returns a Task with all fields populated
 # ---------------------------------------------------------------------------
 
 
 def test_parse_task_returns_task_instance(tmp_path):
-    """parse_task returns a Task dataclass instance."""
+    """parse_artifact returns a Task dataclass instance."""
     path = write_file(tmp_path, "T-001-task.md", VALID_TASK_CONTENT)
-    result = parse_task(path)
-    assert isinstance(result, Task)
+    result = parse_artifact(path, "task")
+    assert result.kind == "task"
 
 
 def test_parse_task_populates_common_fields(tmp_path):
-    """parse_task populates id, title, status, and created from frontmatter."""
+    """parse_artifact populates id, title, status, and created from frontmatter."""
     path = write_file(tmp_path, "T-001-task.md", VALID_TASK_CONTENT)
-    result = parse_task(path)
+    result = parse_artifact(path, "task")
     assert result.id == "T-001"
     assert result.title == "Add CLI scaffold"
     assert result.status == "pending"
@@ -166,38 +158,38 @@ def test_parse_task_populates_common_fields(tmp_path):
 
 
 def test_parse_task_populates_type_specific_fields(tmp_path):
-    """parse_task populates priority and assigned_role from frontmatter."""
+    """parse_artifact populates priority and assigned_role from frontmatter."""
     path = write_file(tmp_path, "T-001-task.md", VALID_TASK_CONTENT)
-    result = parse_task(path)
+    result = parse_artifact(path, "task")
     assert result.priority == "high"
     assert result.assigned_role == "developer"
 
 
 def test_parse_task_spec_is_none_when_absent(tmp_path):
-    """parse_task sets spec to None when the frontmatter has no spec field."""
+    """parse_artifact sets spec to None when the frontmatter has no spec field."""
     path = write_file(tmp_path, "T-001-task.md", VALID_TASK_CONTENT)
-    result = parse_task(path)
+    result = parse_artifact(path, "task")
     assert result.spec is None
 
 
 def test_parse_task_populates_optional_spec_when_present(tmp_path):
-    """parse_task populates spec when the frontmatter includes a spec field."""
+    """parse_artifact populates spec when the frontmatter includes a spec field."""
     path = write_file(tmp_path, "T-002-task.md", VALID_TASK_WITH_SPEC_CONTENT)
-    result = parse_task(path)
+    result = parse_artifact(path, "task")
     assert result.spec == "ai-team-python-cli"
 
 
 def test_parse_bug_returns_bug_instance(tmp_path):
-    """parse_bug returns a Bug dataclass instance."""
+    """parse_artifact returns a Bug dataclass instance."""
     path = write_file(tmp_path, "B-001-bug.md", VALID_BUG_CONTENT)
-    result = parse_bug(path)
-    assert isinstance(result, Bug)
+    result = parse_artifact(path, "bug")
+    assert result.kind == "bug"
 
 
 def test_parse_bug_populates_all_fields(tmp_path):
-    """parse_bug populates id, title, severity, status, and created."""
+    """parse_artifact populates id, title, severity, status, and created."""
     path = write_file(tmp_path, "B-001-bug.md", VALID_BUG_CONTENT)
-    result = parse_bug(path)
+    result = parse_artifact(path, "bug")
     assert result.id == "B-001"
     assert result.title == "Crash on empty input"
     assert result.severity == "high"
@@ -206,30 +198,30 @@ def test_parse_bug_populates_all_fields(tmp_path):
 
 
 def test_parse_bug_task_is_none_when_absent(tmp_path):
-    """parse_bug sets task to None when the frontmatter has no task field."""
+    """parse_artifact sets task to None when the frontmatter has no task field."""
     path = write_file(tmp_path, "B-001-bug.md", VALID_BUG_CONTENT)
-    result = parse_bug(path)
+    result = parse_artifact(path, "bug")
     assert result.task is None
 
 
 def test_parse_bug_populates_optional_task_when_present(tmp_path):
-    """parse_bug populates task when the frontmatter includes a task field."""
+    """parse_artifact populates task when the frontmatter includes a task field."""
     path = write_file(tmp_path, "B-002-bug.md", VALID_BUG_WITH_TASK_CONTENT)
-    result = parse_bug(path)
+    result = parse_artifact(path, "bug")
     assert result.task == "T-003"
 
 
 def test_parse_spec_returns_spec_instance(tmp_path):
-    """parse_spec returns a Spec dataclass instance."""
+    """parse_artifact returns a Spec dataclass instance."""
     path = write_file(tmp_path, "ai-team-cli.md", VALID_SPEC_CONTENT)
-    result = parse_spec(path)
-    assert isinstance(result, Spec)
+    result = parse_artifact(path, "spec")
+    assert result.kind == "spec"
 
 
 def test_parse_spec_populates_all_fields(tmp_path):
-    """parse_spec populates title, version, status, created, and author."""
+    """parse_artifact populates title, version, status, created, and author."""
     path = write_file(tmp_path, "ai-team-cli.md", VALID_SPEC_CONTENT)
-    result = parse_spec(path)
+    result = parse_artifact(path, "spec")
     assert result.title == "ai-team Python CLI"
     assert result.version == "0.1"
     assert result.status == "approved"
@@ -238,16 +230,16 @@ def test_parse_spec_populates_all_fields(tmp_path):
 
 
 def test_parse_adr_returns_adr_instance(tmp_path):
-    """parse_adr returns an Adr dataclass instance."""
+    """parse_artifact returns an Adr dataclass instance."""
     path = write_file(tmp_path, "ADR-001-use-ruamel.md", VALID_ADR_CONTENT)
-    result = parse_adr(path)
-    assert isinstance(result, Adr)
+    result = parse_artifact(path, "adr")
+    assert result.kind == "adr"
 
 
 def test_parse_adr_populates_all_fields(tmp_path):
-    """parse_adr populates id, title, status, and created."""
+    """parse_artifact populates id, title, status, and created."""
     path = write_file(tmp_path, "ADR-001.md", VALID_ADR_CONTENT)
-    result = parse_adr(path)
+    result = parse_artifact(path, "adr")
     assert result.id == "ADR-001"
     assert result.title == "Use ruamel.yaml for round-trip parsing"
     assert result.status == "accepted"
@@ -255,30 +247,30 @@ def test_parse_adr_populates_all_fields(tmp_path):
 
 
 def test_parse_adr_supersedes_is_none_when_absent(tmp_path):
-    """parse_adr sets supersedes to None when frontmatter omits it."""
+    """parse_artifact sets supersedes to None when frontmatter omits it."""
     path = write_file(tmp_path, "ADR-001.md", VALID_ADR_CONTENT)
-    result = parse_adr(path)
+    result = parse_artifact(path, "adr")
     assert result.supersedes is None
 
 
 def test_parse_adr_populates_optional_supersedes_when_present(tmp_path):
-    """parse_adr populates supersedes when the frontmatter includes it."""
+    """parse_artifact populates supersedes when the frontmatter includes it."""
     path = write_file(tmp_path, "ADR-002.md", VALID_ADR_WITH_SUPERSEDES_CONTENT)
-    result = parse_adr(path)
+    result = parse_artifact(path, "adr")
     assert result.supersedes == "ADR-001"
 
 
 def test_parse_change_request_returns_change_request_instance(tmp_path):
-    """parse_change_request returns a ChangeRequest dataclass instance."""
+    """parse_artifact returns a ChangeRequest dataclass instance."""
     path = write_file(tmp_path, "CR-001-change.md", VALID_CHANGE_REQUEST_CONTENT)
-    result = parse_change_request(path)
-    assert isinstance(result, ChangeRequest)
+    result = parse_artifact(path, "change-request")
+    assert result.kind == "change-request"
 
 
 def test_parse_change_request_populates_all_fields(tmp_path):
-    """parse_change_request populates id, title, status, and created."""
+    """parse_artifact populates id, title, status, and created."""
     path = write_file(tmp_path, "CR-001-change.md", VALID_CHANGE_REQUEST_CONTENT)
-    result = parse_change_request(path)
+    result = parse_artifact(path, "change-request")
     assert result.id == "CR-001"
     assert result.title == "Tighten task wording"
     assert result.status == "pending"
@@ -293,85 +285,85 @@ def test_parse_change_request_populates_all_fields(tmp_path):
 def test_dump_frontmatter_task_round_trips(tmp_path):
     """dump_frontmatter output parses back to an equal Task model."""
     path = write_file(tmp_path, "T-001-task.md", VALID_TASK_CONTENT)
-    original = parse_task(path)
+    original = parse_artifact(path, "task")
     dumped = dump_frontmatter(original, "Task body here.\n")
 
     # Write the dumped output and parse it again.
     roundtrip_path = write_file(tmp_path, "T-001-roundtrip.md", dumped)
-    restored = parse_task(roundtrip_path)
+    restored = parse_artifact(roundtrip_path, "task")
     assert restored == original
 
 
 def test_dump_frontmatter_task_with_spec_round_trips(tmp_path):
     """dump_frontmatter round-trips a Task that includes an optional spec field."""
     path = write_file(tmp_path, "T-002-task.md", VALID_TASK_WITH_SPEC_CONTENT)
-    original = parse_task(path)
+    original = parse_artifact(path, "task")
     dumped = dump_frontmatter(original, "Body.\n")
 
     roundtrip_path = write_file(tmp_path, "T-002-roundtrip.md", dumped)
-    restored = parse_task(roundtrip_path)
+    restored = parse_artifact(roundtrip_path, "task")
     assert restored == original
 
 
 def test_dump_frontmatter_bug_round_trips(tmp_path):
     """dump_frontmatter output parses back to an equal Bug model."""
     path = write_file(tmp_path, "B-001-bug.md", VALID_BUG_CONTENT)
-    original = parse_bug(path)
+    original = parse_artifact(path, "bug")
     dumped = dump_frontmatter(original, "# Crash on empty input\n")
 
     roundtrip_path = write_file(tmp_path, "B-001-roundtrip.md", dumped)
-    restored = parse_bug(roundtrip_path)
+    restored = parse_artifact(roundtrip_path, "bug")
     assert restored == original
 
 
 def test_dump_frontmatter_spec_round_trips(tmp_path):
     """dump_frontmatter output parses back to an equal Spec model."""
     path = write_file(tmp_path, "spec.md", VALID_SPEC_CONTENT)
-    original = parse_spec(path)
+    original = parse_artifact(path, "spec")
     dumped = dump_frontmatter(original, "# ai-team Python CLI\n")
 
     roundtrip_path = write_file(tmp_path, "spec-roundtrip.md", dumped)
-    restored = parse_spec(roundtrip_path)
+    restored = parse_artifact(roundtrip_path, "spec")
     assert restored == original
 
 
 def test_dump_frontmatter_adr_round_trips(tmp_path):
     """dump_frontmatter output parses back to an equal Adr model."""
     path = write_file(tmp_path, "ADR-001.md", VALID_ADR_CONTENT)
-    original = parse_adr(path)
+    original = parse_artifact(path, "adr")
     dumped = dump_frontmatter(original, "# ADR-001: Use ruamel.yaml\n")
 
     roundtrip_path = write_file(tmp_path, "ADR-001-roundtrip.md", dumped)
-    restored = parse_adr(roundtrip_path)
+    restored = parse_artifact(roundtrip_path, "adr")
     assert restored == original
 
 
 def test_dump_frontmatter_adr_with_supersedes_round_trips(tmp_path):
     """dump_frontmatter round-trips an Adr with optional supersedes."""
     path = write_file(tmp_path, "ADR-002.md", VALID_ADR_WITH_SUPERSEDES_CONTENT)
-    original = parse_adr(path)
+    original = parse_artifact(path, "adr")
     dumped = dump_frontmatter(original, "Body.\n")
 
     roundtrip_path = write_file(tmp_path, "ADR-002-roundtrip.md", dumped)
-    restored = parse_adr(roundtrip_path)
+    restored = parse_artifact(roundtrip_path, "adr")
     assert restored == original
 
 
 def test_dump_frontmatter_change_request_round_trips(tmp_path):
     """dump_frontmatter output parses back to an equal ChangeRequest model."""
     path = write_file(tmp_path, "CR-001-change.md", VALID_CHANGE_REQUEST_CONTENT)
-    original = parse_change_request(path)
+    original = parse_artifact(path, "change-request")
     dumped = dump_frontmatter(original, "# Tighten task wording\n")
 
     roundtrip_path = write_file(tmp_path, "CR-001-roundtrip.md", dumped)
-    restored = parse_change_request(roundtrip_path)
+    restored = parse_artifact(roundtrip_path, "change-request")
     assert restored == original
 
 
 def test_dump_frontmatter_produces_yaml_fenced_output(tmp_path):
     """dump_frontmatter wraps the frontmatter block in --- fences."""
     path = write_file(tmp_path, "T-001-task.md", VALID_TASK_CONTENT)
-    model = parse_task(path)
+    model = parse_artifact(path, "task")
     dumped = dump_frontmatter(model, "body\n")
     assert dumped.startswith("---\n")
     assert "\n---\n" in dumped
@@ -383,7 +375,7 @@ def test_dump_frontmatter_produces_yaml_fenced_output(tmp_path):
 
 
 def test_frontmatter_error_raised_when_task_id_missing(tmp_path):
-    """parse_task raises FrontmatterError when the id field is absent."""
+    """parse_artifact raises FrontmatterError when the id field is absent."""
     content = """\
 ---
 title: "Missing ID"
@@ -396,13 +388,13 @@ Body.
 """
     path = write_file(tmp_path, "task-no-id.md", content)
     with pytest.raises(FrontmatterError) as exc_info:
-        parse_task(path)
+        parse_artifact(path, "task")
     assert "id" in str(exc_info.value)
     assert str(path) in str(exc_info.value)
 
 
 def test_frontmatter_error_raised_when_task_title_missing(tmp_path):
-    """parse_task raises FrontmatterError when the title field is absent."""
+    """parse_artifact raises FrontmatterError when the title field is absent."""
     content = """\
 ---
 id: "T-001"
@@ -415,13 +407,13 @@ Body.
 """
     path = write_file(tmp_path, "task-no-title.md", content)
     with pytest.raises(FrontmatterError) as exc_info:
-        parse_task(path)
+        parse_artifact(path, "task")
     assert "title" in str(exc_info.value)
     assert str(path) in str(exc_info.value)
 
 
 def test_frontmatter_error_raised_when_task_priority_missing(tmp_path):
-    """parse_task raises FrontmatterError when the priority field is absent."""
+    """parse_artifact raises FrontmatterError when the priority field is absent."""
     content = """\
 ---
 id: "T-001"
@@ -434,12 +426,12 @@ Body.
 """
     path = write_file(tmp_path, "task-no-priority.md", content)
     with pytest.raises(FrontmatterError) as exc_info:
-        parse_task(path)
+        parse_artifact(path, "task")
     assert "priority" in str(exc_info.value)
 
 
 def test_frontmatter_error_raised_when_task_assigned_role_missing(tmp_path):
-    """parse_task raises FrontmatterError when the assigned-role field is absent."""
+    """parse_artifact raises FrontmatterError when the assigned-role field is absent."""
     content = """\
 ---
 id: "T-001"
@@ -452,12 +444,12 @@ Body.
 """
     path = write_file(tmp_path, "task-no-role.md", content)
     with pytest.raises(FrontmatterError) as exc_info:
-        parse_task(path)
+        parse_artifact(path, "task")
     assert "assigned-role" in str(exc_info.value)
 
 
 def test_frontmatter_error_raised_when_bug_severity_missing(tmp_path):
-    """parse_bug raises FrontmatterError when the severity field is absent."""
+    """parse_artifact raises FrontmatterError when the severity field is absent."""
     content = """\
 ---
 id: "B-001"
@@ -469,13 +461,13 @@ Body.
 """
     path = write_file(tmp_path, "bug-no-severity.md", content)
     with pytest.raises(FrontmatterError) as exc_info:
-        parse_bug(path)
+        parse_artifact(path, "bug")
     assert "severity" in str(exc_info.value)
     assert str(path) in str(exc_info.value)
 
 
 def test_frontmatter_error_raised_when_spec_author_missing(tmp_path):
-    """parse_spec raises FrontmatterError when the author field is absent."""
+    """parse_artifact raises FrontmatterError when the author field is absent."""
     content = """\
 ---
 title: "A Spec"
@@ -487,13 +479,13 @@ Body.
 """
     path = write_file(tmp_path, "spec-no-author.md", content)
     with pytest.raises(FrontmatterError) as exc_info:
-        parse_spec(path)
+        parse_artifact(path, "spec")
     assert "author" in str(exc_info.value)
     assert str(path) in str(exc_info.value)
 
 
 def test_frontmatter_error_raised_when_adr_id_missing(tmp_path):
-    """parse_adr raises FrontmatterError when the id field is absent."""
+    """parse_artifact raises FrontmatterError when the id field is absent."""
     content = """\
 ---
 title: "A Decision"
@@ -504,13 +496,13 @@ Body.
 """
     path = write_file(tmp_path, "adr-no-id.md", content)
     with pytest.raises(FrontmatterError) as exc_info:
-        parse_adr(path)
+        parse_artifact(path, "adr")
     assert "id" in str(exc_info.value)
     assert str(path) in str(exc_info.value)
 
 
 def test_frontmatter_error_raised_when_change_request_status_missing(tmp_path):
-    """parse_change_request raises FrontmatterError when status is absent."""
+    """parse_artifact raises FrontmatterError when status is absent."""
     content = """\
 ---
 id: "CR-001"
@@ -521,7 +513,7 @@ Body.
 """
     path = write_file(tmp_path, "change-request-no-status.md", content)
     with pytest.raises(FrontmatterError) as exc_info:
-        parse_change_request(path)
+        parse_artifact(path, "change-request")
     assert "status" in str(exc_info.value)
     assert str(path) in str(exc_info.value)
 
@@ -539,18 +531,18 @@ Body.
 """
     path = write_file(tmp_path, "spec-no-status.md", content)
     with pytest.raises(FrontmatterError) as exc_info:
-        parse_spec(path)
+        parse_artifact(path, "spec")
     error_msg = str(exc_info.value)
     assert "status" in error_msg
     assert str(path) in error_msg
 
 
 def test_frontmatter_error_raised_when_no_frontmatter_block(tmp_path):
-    """parse_task raises FrontmatterError when YAML frontmatter is missing."""
+    """parse_artifact raises FrontmatterError when YAML frontmatter is missing."""
     content = "Just a plain markdown file with no frontmatter.\n"
     path = write_file(tmp_path, "no-frontmatter.md", content)
     with pytest.raises(FrontmatterError):
-        parse_task(path)
+        parse_artifact(path, "task")
 
 
 # ---------------------------------------------------------------------------
@@ -577,7 +569,7 @@ created: 2026-05-10
 Body.
 """
     path = write_file(tmp_path, "T-001-order.md", content)
-    model = parse_task(path)
+    model = parse_artifact(path, "task")
     dumped = dump_frontmatter(model, "Body.\n")
 
     # Extract the frontmatter section from the dumped output.
@@ -595,7 +587,7 @@ def test_dump_frontmatter_task_optional_field_omitted_when_none(tmp_path):
     so the round-tripped file stays clean.
     """
     path = write_file(tmp_path, "T-001-task.md", VALID_TASK_CONTENT)
-    model = parse_task(path)
+    model = parse_artifact(path, "task")
     assert model.spec is None
     dumped = dump_frontmatter(model, "Task body here.\n")
     assert "spec:" not in dumped
@@ -606,7 +598,7 @@ def test_dump_frontmatter_adr_optional_field_omitted_when_none(tmp_path):
     dump_frontmatter does not emit the optional 'supersedes' key when it is None.
     """
     path = write_file(tmp_path, "ADR-001.md", VALID_ADR_CONTENT)
-    model = parse_adr(path)
+    model = parse_artifact(path, "adr")
     assert model.supersedes is None
     dumped = dump_frontmatter(model, "# ADR-001: Use ruamel.yaml\n")
     assert "supersedes:" not in dumped
@@ -618,7 +610,7 @@ def test_dump_frontmatter_task_optional_field_present_when_set(tmp_path):
     so the round-tripped file contains the field.
     """
     path = write_file(tmp_path, "T-002-task.md", VALID_TASK_WITH_SPEC_CONTENT)
-    model = parse_task(path)
+    model = parse_artifact(path, "task")
     dumped = dump_frontmatter(model, "Body.\n")
     assert "spec:" in dumped
 
@@ -627,9 +619,10 @@ def test_dump_frontmatter_spec_optional_id_present_when_set(tmp_path):
     """
     dump_frontmatter emits the optional 'id' key for a hand-built Spec, so a
     spec model carrying an S-NNN identifier survives serialisation even when
-    it did not come from parse_spec (and therefore has no source map).
+    it did not come from parse_artifact (and therefore has no source map).
     """
-    model = Spec(
+    model = new_artifact(
+        "spec",
         title="ai-team Python CLI",
         version="0.1",
         status="approved",
@@ -641,7 +634,7 @@ def test_dump_frontmatter_spec_optional_id_present_when_set(tmp_path):
     assert "id: S-002" in dumped
 
     roundtrip_path = write_file(tmp_path, "S-002-spec.md", dumped)
-    assert parse_spec(roundtrip_path).id == "S-002"
+    assert parse_artifact(roundtrip_path, "spec").id == "S-002"
 
 
 def test_dump_frontmatter_spec_optional_id_omitted_when_none(tmp_path):
@@ -650,7 +643,7 @@ def test_dump_frontmatter_spec_optional_id_omitted_when_none(tmp_path):
     whose frontmatter never carried one.
     """
     path = write_file(tmp_path, "spec.md", VALID_SPEC_CONTENT)
-    model = parse_spec(path)
+    model = parse_artifact(path, "spec")
     assert model.id is None
     dumped = dump_frontmatter(model, "# ai-team Python CLI\n")
     assert "id:" not in dumped
@@ -673,7 +666,7 @@ created: 2026-05-10
 Body.
 """
     path = write_file(tmp_path, "T-010-comment.md", content)
-    model = parse_task(path)
+    model = parse_artifact(path, "task")
     dumped = dump_frontmatter(model, "Body.\n")
     assert "# workflow state" in dumped
 
@@ -681,7 +674,7 @@ Body.
 def test_dump_frontmatter_preserves_change_request_key_order(tmp_path):
     """dump_frontmatter preserves key order for change-request artifacts."""
     path = write_file(tmp_path, "CR-001-change.md", VALID_CHANGE_REQUEST_CONTENT)
-    model = parse_change_request(path)
+    model = parse_artifact(path, "change-request")
     dumped = dump_frontmatter(model, "# Tighten task wording\n")
 
     fm_block = dumped.split("---")[1]
@@ -693,15 +686,15 @@ def test_dump_frontmatter_preserves_change_request_key_order(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# B-004 regression: parse_bug must accept legacy artifacts without 'created'
+# B-004 regression: parse_artifact must accept legacy artifacts without 'created'
 # ---------------------------------------------------------------------------
 
 
 def test_parse_bug_accepts_missing_created(tmp_path):
-    """parse_bug does not raise FrontmatterError when 'created' is absent.
+    """parse_artifact does not raise FrontmatterError when 'created' is absent.
 
     Legacy resolved-bug artifacts (e.g. B-001) were written before 'created'
-    became a field requirement. parse_bug must return a Bug whose 'created' is
+    became a field requirement. parse_artifact must return a Bug whose 'created' is
     None rather than aborting with a FrontmatterError.
     """
     content = """\
@@ -715,8 +708,8 @@ status: resolved
 # Legacy resolved bug
 """
     path = write_file(tmp_path, "B-001-legacy.md", content)
-    bug = parse_bug(path)
-    assert isinstance(bug, Bug)
+    bug = parse_artifact(path, "bug")
+    assert bug.kind == "bug"
     assert bug.created is None
     assert bug.id == "B-001"
     assert bug.title == "Legacy resolved bug"
@@ -744,7 +737,9 @@ def _frontmatter_lines(text: str) -> list[str]:
 
 def test_dump_frontmatter_keeps_long_title_on_one_line(tmp_path):
     """A title longer than 80 characters is written on a single title: line."""
-    model = Bug(id="B-100", title=LONG_BUG_TITLE, severity="low", status="open")
+    model = new_artifact(
+        "bug", id="B-100", title=LONG_BUG_TITLE, severity="low", status="open"
+    )
 
     dumped = dump_frontmatter(model, "# Body\n")
 
@@ -753,7 +748,9 @@ def test_dump_frontmatter_keeps_long_title_on_one_line(tmp_path):
 
 def test_dump_frontmatter_leaves_no_frontmatter_line_ending_in_whitespace(tmp_path):
     """No frontmatter line ends in a space, so editors and linters stay quiet."""
-    model = Bug(id="B-100", title=LONG_BUG_TITLE, severity="low", status="open")
+    model = new_artifact(
+        "bug", id="B-100", title=LONG_BUG_TITLE, severity="low", status="open"
+    )
 
     dumped = dump_frontmatter(model, "# Body\n")
 
@@ -763,11 +760,13 @@ def test_dump_frontmatter_leaves_no_frontmatter_line_ending_in_whitespace(tmp_pa
 
 def test_dump_frontmatter_long_title_round_trips_and_is_stable(tmp_path):
     """A long title parses back unchanged, and dumping the result again is identical."""
-    model = Bug(id="B-100", title=LONG_BUG_TITLE, severity="low", status="open")
+    model = new_artifact(
+        "bug", id="B-100", title=LONG_BUG_TITLE, severity="low", status="open"
+    )
     first_dump = dump_frontmatter(model, "# Body\n")
 
     roundtrip_path = write_file(tmp_path, "B-100-roundtrip.md", first_dump)
-    restored = parse_bug(roundtrip_path)
+    restored = parse_artifact(roundtrip_path, "bug")
     second_dump = dump_frontmatter(restored, "# Body\n")
 
     assert restored.title == LONG_BUG_TITLE

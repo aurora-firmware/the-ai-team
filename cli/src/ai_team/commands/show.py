@@ -3,34 +3,16 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 from typing import Literal
 
-import typer
-from rich.markdown import Markdown
-from typer.core import TyperGroup
-
+from ai_team.cli import CliError
 from ai_team.commands._shared import artifact_object, project_root
 from ai_team.core.fs import read_artifact
 from ai_team.core.locator import ProjectRoot
 from ai_team.core.tracker import iter_items
-from ai_team.render import console, print_json
-
-NAME = "show"
-
-
-class _ShowGroup(TyperGroup):
-    """Allow options after positional args for callback-style default command."""
-
-    allow_interspersed_args = True
-
-
-app = typer.Typer(
-    help="Show an artifact by identifier.",
-    invoke_without_command=True,
-    cls=_ShowGroup,
-)
-
+from ai_team.render import print_json
 
 Kind = Literal["task", "bug", "change-request", "spec", "adr"]
 
@@ -79,11 +61,11 @@ def _matches_identifier(identifier: str, kind: Kind, path: Path) -> bool:
     if kind == "spec":
         return False
 
-    model, _ = read_artifact(path, kind)
-    model_id = getattr(model, "id", None)
-    if model_id is None:
+    try:
+        model, _ = read_artifact(path, kind)
+    except ValueError:  # an unreadable file is not the one asked for
         return False
-    return token == str(model_id).lower()
+    return model.id is not None and token == model.id.lower()
 
 
 def _resolve_matches(
@@ -96,38 +78,28 @@ def _resolve_matches(
     ]
 
 
-@app.callback()
-def default(
-    identifier: str,
-    as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
-) -> None:
+def default(args) -> int | None:
     """Show an artifact file by ID or slug fragment."""
-    groups = _needed_groups(identifier)
+    groups = _needed_groups(args.identifier)
     root = project_root(*groups)
     search_roots = _search_roots(root, groups)
-    matches = _resolve_matches(identifier, search_roots)
+    matches = _resolve_matches(args.identifier, search_roots)
     if not matches:
         searched = ", ".join(str(folder) for _, folder in search_roots)
-        typer.echo(
-            f"Artifact '{identifier}' not found. Searched roots: {searched}",
-            err=True,
+        raise CliError(
+            f"Artifact '{args.identifier}' not found. Searched roots: {searched}"
         )
-        raise typer.Exit(code=1)
 
     if len(matches) > 1:
-        typer.echo(
-            f"Multiple artifacts matched '{identifier}':",
-            err=True,
+        raise CliError(
+            f"Multiple artifacts matched '{args.identifier}':\n"
+            + "\n".join(f"- {match}" for _, match in matches)
         )
-        for _, match in matches:
-            typer.echo(f"- {match}", err=True)
-        raise typer.Exit(code=1)
 
     kind, selected = matches[0]
-    if as_json:
+    if args.as_json:
         model, body = read_artifact(selected, kind)
         print_json({**artifact_object(model, selected), "body": body})
         return
 
-    # AC-1 requires rendering markdown output through Rich.
-    console.print(Markdown(selected.read_text(encoding="utf-8")))
+    sys.stdout.write(selected.read_text(encoding="utf-8"))

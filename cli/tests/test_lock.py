@@ -24,7 +24,7 @@ from pathlib import Path
 import pytest
 
 from ai_team.core.lock import LockTimeout, allocation_lock, create_artifact_with_lock
-from ai_team.core.models import Task
+from ai_team.core.models import Artifact, new_artifact
 from tests.project_fixtures import make_project
 
 # ---------------------------------------------------------------------------
@@ -150,9 +150,10 @@ def test_allocation_lock_raises_lock_timeout_when_already_held(tmp_path):
 
 
 def _build_task(dest_dir: Path, title: str):
-    def build(task_id: str) -> tuple[Path, Task, str]:
+    def build(task_id: str) -> tuple[Path, Artifact, str]:
         dest = dest_dir / f"{task_id}-{title.lower()}.md"
-        model = Task(
+        model = new_artifact(
+            "task",
             id=task_id,
             title=title,
             status="pending",

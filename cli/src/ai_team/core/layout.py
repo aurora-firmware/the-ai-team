@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-import subprocess
 import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -17,6 +16,7 @@ from ai_team.core.config import (
     read_marker,
     required_setting,
 )
+from ai_team.core.git import git
 from ai_team.core.locator import ProjectRoot
 from ai_team.core.tracker import is_inside, resolve_tracker_dir
 from ai_team.core.validate import Finding as ArtifactFinding
@@ -211,24 +211,11 @@ def _tracker_findings(contract: LayoutContract) -> list[LayoutFinding]:
     tracker = resolve_tracker_dir(contract.repo, _tracker_value(contract))
     if is_inside(tracker, contract.repo):
         display_path = tracker.relative_to(contract.repo).as_posix()
-        try:
-            # The trailing slash makes git test a folder that does not exist yet
-            # as a directory, so a directory-only rule such as '/dir/' matches.
-            completed = subprocess.run(
-                [
-                    "git",
-                    "-C",
-                    str(contract.repo),
-                    "check-ignore",
-                    "-q",
-                    f"{display_path}/",
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-        except OSError:
-            completed = None
-        if completed is not None and completed.returncode == 1:
+        # The trailing slash makes git test a folder that does not exist yet
+        # as a directory, so a directory-only rule such as '/dir/' matches.
+        # Exit code 1 is git's "not ignored"; any other failure reports nothing.
+        code, _ = git(contract.repo, "check-ignore", "-q", f"{display_path}/")
+        if code == 1:
             findings.append(
                 _finding(
                     1,

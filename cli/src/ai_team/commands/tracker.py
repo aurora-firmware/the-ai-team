@@ -2,22 +2,14 @@
 
 from __future__ import annotations
 
-import typer
-
 from ai_team.commands._shared import project_root
 from ai_team.render import print_json
 
-NAME = "tracker"
-app = typer.Typer(help="Inspect the local work-item tracker.")
 
-
-@app.command("path")
-def tracker_path(
-    as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
-) -> None:
+def tracker_path(args) -> int | None:
     """Print the absolute tracker folder shared by every worktree of this repository."""
     root = project_root("tracker")
-    if as_json:
+    if args.as_json:
         print_json(
             {
                 "tracker": str(root.tracker),
@@ -27,4 +19,4 @@ def tracker_path(
             }
         )
         return
-    typer.echo(str(root.tracker))
+    print(str(root.tracker))

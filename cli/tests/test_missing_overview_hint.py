@@ -3,10 +3,10 @@
 import json
 
 import pytest
-from typer.testing import CliRunner
 
 from ai_team.commands._shared import OVERVIEW_HINT, hint_missing_overview
 from ai_team.core.locator import find_project_root
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 
@@ -50,9 +50,9 @@ def test_hint_missing_overview_writes_nothing_when_s_000_exists(project, capsys)
 
 
 def test_validate_prints_hint_to_stderr_and_keeps_json_stdout_clean(project):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
-    result = CliRunner().invoke(app, ["validate", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert result.exit_code == 0
     assert OVERVIEW_HINT in result.stderr
@@ -61,34 +61,34 @@ def test_validate_prints_hint_to_stderr_and_keeps_json_stdout_clean(project):
 
 
 def test_validate_prints_no_hint_when_s_000_exists(project):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _add_overview(project)
 
-    result = CliRunner().invoke(app, ["validate", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert OVERVIEW_HINT not in result.stderr
 
 
 def test_validate_keeps_error_exit_code_when_hint_is_printed(project):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     (project / "ai-team" / "specs" / "S-001-bad.md").write_text(
         "not frontmatter", encoding="utf-8"
     )
 
-    result = CliRunner().invoke(app, ["validate", "--specs", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--specs", "--json"])
 
     assert OVERVIEW_HINT in result.stderr
     assert result.exit_code == 1
 
 
 def test_report_prints_hint_to_stderr_and_stdout_is_only_the_path(project):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     out = project / "report.md"
 
-    result = CliRunner().invoke(app, ["report", "--out", str(out)])
+    result = CliRunner().invoke(main, ["report", "--out", str(out)])
 
     assert result.exit_code == 0
     assert OVERVIEW_HINT in result.stderr
@@ -97,19 +97,19 @@ def test_report_prints_hint_to_stderr_and_stdout_is_only_the_path(project):
 
 
 def test_report_prints_no_hint_when_s_000_exists(project):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _add_overview(project)
 
-    result = CliRunner().invoke(app, ["report", "--out", str(project / "r.md")])
+    result = CliRunner().invoke(main, ["report", "--out", str(project / "r.md")])
 
     assert OVERVIEW_HINT not in result.stderr
 
 
 def test_hint_is_printed_even_when_config_file_is_present(project):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
-    result = CliRunner().invoke(app, ["validate", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert OVERVIEW_HINT in result.stderr
 
@@ -144,14 +144,14 @@ def test_hint_missing_overview_swallows_existence_check_errors(
 def test_validate_keeps_stdout_and_exit_code_when_existence_check_raises(
     project, monkeypatch
 ):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
-    baseline = CliRunner().invoke(app, ["validate", "--json"])
+    baseline = CliRunner().invoke(main, ["validate", "--json"])
     monkeypatch.setattr(
         "ai_team.commands._shared.overview_exists", _raise(PermissionError("denied"))
     )
 
-    result = CliRunner().invoke(app, ["validate", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert result.exit_code == baseline.exit_code == 0
     assert result.stdout == baseline.stdout
@@ -169,9 +169,9 @@ def test_hint_missing_overview_does_not_raise_for_undecodable_spec_file(
 
 
 def test_spec_new_prints_hint_to_stderr_and_stdout_is_only_the_path(project):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
-    result = CliRunner().invoke(app, ["spec", "new", "Billing"])
+    result = CliRunner().invoke(main, ["spec", "new", "Billing"])
 
     assert result.exit_code == 0
     assert OVERVIEW_HINT in result.stderr
@@ -180,9 +180,9 @@ def test_spec_new_prints_hint_to_stderr_and_stdout_is_only_the_path(project):
 
 
 def test_spec_new_json_stdout_stays_clean_when_hint_is_printed(project):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
-    result = CliRunner().invoke(app, ["spec", "new", "Billing", "--json"])
+    result = CliRunner().invoke(main, ["spec", "new", "Billing", "--json"])
 
     assert result.exit_code == 0
     assert OVERVIEW_HINT in result.stderr
@@ -190,29 +190,29 @@ def test_spec_new_json_stdout_stays_clean_when_hint_is_printed(project):
 
 
 def test_spec_new_overview_prints_no_hint(project):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
-    result = CliRunner().invoke(app, ["spec", "new", "--overview"])
+    result = CliRunner().invoke(main, ["spec", "new", "--overview"])
 
     assert result.exit_code == 0
     assert OVERVIEW_HINT not in result.stderr
 
 
 def test_spec_new_prints_no_hint_when_s_000_exists(project):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _add_overview(project)
 
-    result = CliRunner().invoke(app, ["spec", "new", "Billing"])
+    result = CliRunner().invoke(main, ["spec", "new", "Billing"])
 
     assert result.exit_code == 0
     assert OVERVIEW_HINT not in result.stderr
 
 
 def test_adr_new_prints_hint_to_stderr_and_stdout_is_only_the_path(project):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
-    result = CliRunner().invoke(app, ["adr", "new", "Use queues"])
+    result = CliRunner().invoke(main, ["adr", "new", "Use queues"])
 
     assert result.exit_code == 0
     assert OVERVIEW_HINT in result.stderr
@@ -221,20 +221,20 @@ def test_adr_new_prints_hint_to_stderr_and_stdout_is_only_the_path(project):
 
 
 def test_adr_new_prints_no_hint_when_s_000_exists(project):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _add_overview(project)
 
-    result = CliRunner().invoke(app, ["adr", "new", "Use queues"])
+    result = CliRunner().invoke(main, ["adr", "new", "Use queues"])
 
     assert result.exit_code == 0
     assert OVERVIEW_HINT not in result.stderr
 
 
 def test_status_prints_hint_to_stderr_and_keeps_json_stdout_clean(project):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
-    result = CliRunner().invoke(app, ["status", "--json"])
+    result = CliRunner().invoke(main, ["status", "--json"])
 
     assert result.exit_code == 0
     assert OVERVIEW_HINT in result.stderr
@@ -243,11 +243,11 @@ def test_status_prints_hint_to_stderr_and_keeps_json_stdout_clean(project):
 
 
 def test_status_prints_no_hint_when_s_000_exists(project):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _add_overview(project)
 
-    result = CliRunner().invoke(app, ["status", "--json"])
+    result = CliRunner().invoke(main, ["status", "--json"])
 
     assert result.exit_code == 0
     assert OVERVIEW_HINT not in result.stderr
@@ -262,9 +262,9 @@ _TRACKER_COMMANDS = [
 
 @pytest.mark.parametrize("args", _TRACKER_COMMANDS)
 def test_tracker_new_commands_print_hint_to_stderr_when_no_s_000(project, args):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
-    result = CliRunner().invoke(app, [*args, "--json"])
+    result = CliRunner().invoke(main, [*args, "--json"])
 
     assert result.exit_code == 0
     assert OVERVIEW_HINT in result.stderr
@@ -274,11 +274,11 @@ def test_tracker_new_commands_print_hint_to_stderr_when_no_s_000(project, args):
 
 @pytest.mark.parametrize("args", _TRACKER_COMMANDS)
 def test_tracker_new_commands_print_no_hint_when_s_000_exists(project, args):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _add_overview(project)
 
-    result = CliRunner().invoke(app, args)
+    result = CliRunner().invoke(main, args)
 
     assert result.exit_code == 0
     assert OVERVIEW_HINT not in result.stderr
@@ -287,10 +287,10 @@ def test_tracker_new_commands_print_no_hint_when_s_000_exists(project, args):
 def test_task_new_for_s_000_succeeds_and_still_prints_hint_when_s_000_is_missing(
     project,
 ):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     result = CliRunner().invoke(
-        app, ["task", "new", "Do thing", "--spec", "S-000", "--json"]
+        main, ["task", "new", "Do thing", "--spec", "S-000", "--json"]
     )
 
     assert result.exit_code == 0

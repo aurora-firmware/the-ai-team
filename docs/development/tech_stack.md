@@ -130,22 +130,26 @@ The design is in [`architecture.md`](architecture.md#the-launcher-fetches-uv-whe
 
 ## Command reference generation
 
-- **Generator.** `cli/scripts/gen_docs.sh` wraps Typer's built-in `utils docs`
-  command (from `typer-cli`, in the `dev` dependency group) and adds the
-  generated-file header. A custom generator was rejected, to avoid maintaining
-  generation code.
-- **Invocation.** `utils docs` runs against the module path `ai_team.cli`, not the
-  installed `ai-team` console script, so generation does not depend on an installed
-  script (CR-003).
+- **Generator.** `cli/scripts/gen_docs.sh` adds the generated-file header and runs
+  `cli/scripts/commands_md.py`, a script of this repository. It imports
+  `build_parser()` from `ai_team.cli` and writes, for the program and then each command
+  group and command in the parser's order, a heading with the full command and the
+  parser's `format_help()` in a `text` block. It replaced `typer-cli` when the CLI moved
+  to `argparse` (CR-017, ADR-007).
+- **Same output everywhere.** The script sets `COLUMNS=100` before it formats, so the
+  width does not depend on the terminal. `argparse` help is the same for one Python
+  minor version; the CI container and `mise.toml` both use 3.14.
+- **Invocation.** The script imports the module `ai_team.cli`, not the installed
+  `ai-team` console script, so generation does not depend on an installed script
+  (CR-003).
 
 ## The CLI on the standard library (CR-017; ADR-007)
 
 The design is in [`architecture.md`](architecture.md#the-cli-on-the-standard-library-cr-017).
-When CR-017 is built, the CLI's wheel declares no runtime dependency: `argparse` for the
-command line, plain text output, and modules of its own for frontmatter and file names.
-`typer-cli` leaves the `dev` group, and `gen_docs.sh` runs a script of this repository
-that writes the reference from the `argparse` parser. The sections above that name Typer
-change with the tasks that build it.
+The CLI's wheel declares no runtime dependency: `argparse` for the command line, plain
+text output, and modules of its own for frontmatter (`core/frontmatter.py`) and file
+names (`core/slug.py`). The `dev` dependency group holds pytest and Ruff only. The tests
+drive the CLI in-process through `cli/tests/cli_runner.py`, a runner of their own.
 
 ## Internal documentation
 

@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 
@@ -48,17 +48,6 @@ status: {status}
 created: 2026-05-10
 author: planner
 id: "{id}"
----
-
-Body.
-"""
-
-ADR_TEMPLATE = """\
----
-id: "{id}"
-title: "{title}"
-status: {status}
-created: 2026-05-10
 ---
 
 Body.
@@ -123,14 +112,6 @@ def _spec(title: str, version: str, status: str, spec_id: str = "S-001") -> str:
     )
 
 
-def _adr(id: str, title: str, status: str) -> str:
-    return ADR_TEMPLATE.format(
-        id=id,
-        title=title,
-        status=status,
-    )
-
-
 def _change_request(id: str, title: str, status: str) -> str:
     return CHANGE_REQUEST_TEMPLATE.format(
         id=id,
@@ -143,7 +124,7 @@ def test_list_tasks_displays_all_states_in_rich_table_and_skips_templates(
     monkeypatch, tmp_path
 ):
     """`ai-team list tasks` prints non-template tasks from every state."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / ".ai-team" / "tracker" / "tasks" / "T-001.md",
@@ -164,7 +145,7 @@ def test_list_tasks_displays_all_states_in_rich_table_and_skips_templates(
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["list", "tasks"])
+    result = CliRunner().invoke(main, ["list", "tasks"])
 
     assert result.exit_code == 0
     assert "ID" in result.stdout
@@ -181,7 +162,7 @@ def test_list_tasks_displays_all_states_in_rich_table_and_skips_templates(
 
 def test_list_tasks_state_filter_only_includes_matching_folder(monkeypatch, tmp_path):
     """`--state` filters tasks by task state folder name."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / ".ai-team" / "tracker" / "tasks" / "T-001.md",
@@ -193,7 +174,7 @@ def test_list_tasks_state_filter_only_includes_matching_folder(monkeypatch, tmp_
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["list", "tasks", "--state", "pending"])
+    result = CliRunner().invoke(main, ["list", "tasks", "--state", "pending"])
 
     assert result.exit_code == 0
     assert "T-001" in result.stdout
@@ -204,7 +185,7 @@ def test_list_tasks_state_filter_only_includes_matching_folder(monkeypatch, tmp_
 
 def test_list_tasks_json_outputs_plain_list_without_rich_table(monkeypatch, tmp_path):
     """`--json` emits a JSON list with task fields and no table title/header."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / ".ai-team" / "tracker" / "tasks" / "T-001.md",
@@ -212,7 +193,7 @@ def test_list_tasks_json_outputs_plain_list_without_rich_table(monkeypatch, tmp_
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["list", "tasks", "--json"])
+    result = CliRunner().invoke(main, ["list", "tasks", "--json"])
 
     assert result.exit_code == 0
     parsed = json.loads(result.stdout)
@@ -231,7 +212,7 @@ def test_list_tasks_json_outputs_plain_list_without_rich_table(monkeypatch, tmp_
 
 def test_list_bugs_renders_table_and_json_and_skips_templates(monkeypatch, tmp_path):
     """`list bugs` shows id/title/state/severity and supports JSON output."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / ".ai-team" / "tracker" / "bugs" / "B-001.md",
@@ -249,7 +230,7 @@ def test_list_bugs_renders_table_and_json_and_skips_templates(monkeypatch, tmp_p
 
     monkeypatch.chdir(tmp_path)
 
-    table_result = CliRunner().invoke(app, ["list", "bugs"])
+    table_result = CliRunner().invoke(main, ["list", "bugs"])
     assert table_result.exit_code == 0
     assert "ID" in table_result.stdout
     assert "Title" in table_result.stdout
@@ -259,7 +240,7 @@ def test_list_bugs_renders_table_and_json_and_skips_templates(monkeypatch, tmp_p
     assert "B-002" in table_result.stdout
     assert "Template bug" not in table_result.stdout
 
-    json_result = CliRunner().invoke(app, ["list", "bugs", "--json"])
+    json_result = CliRunner().invoke(main, ["list", "bugs", "--json"])
     assert json_result.exit_code == 0
     parsed = json.loads(json_result.stdout)
     assert _fields_of(parsed, "id", "title", "status", "severity") == [
@@ -279,9 +260,9 @@ def test_list_bugs_renders_table_and_json_and_skips_templates(monkeypatch, tmp_p
     assert "Bugs" not in json_result.stdout
 
 
-def test_list_specs_and_adrs_include_expected_columns_and_fields(monkeypatch, tmp_path):
-    """`list specs` and `list adrs` expose required columns and JSON fields."""
-    from ai_team.cli import app
+def test_list_specs_includes_expected_columns_and_fields(monkeypatch, tmp_path):
+    """`list specs` exposes required columns and JSON fields."""
+    from ai_team.cli import main
 
     _write(
         tmp_path / "ai-team" / "specs" / "ai-team-cli.md",
@@ -291,18 +272,10 @@ def test_list_specs_and_adrs_include_expected_columns_and_fields(monkeypatch, tm
         tmp_path / "ai-team" / "specs" / "TEMPLATE-spec.md",
         _spec("Template spec", "0.0", "draft"),
     )
-    _write(
-        tmp_path / "ai-team" / "decisions" / "ADR-001.md",
-        _adr("ADR-001", "Use Rich tables", "accepted"),
-    )
-    _write(
-        tmp_path / "ai-team" / "decisions" / "TEMPLATE-adr.md",
-        _adr("ADR-000", "Template adr", "proposed"),
-    )
 
     monkeypatch.chdir(tmp_path)
 
-    specs_table = CliRunner().invoke(app, ["list", "specs"])
+    specs_table = CliRunner().invoke(main, ["list", "specs"])
     assert specs_table.exit_code == 0
     assert "ID" in specs_table.stdout
     assert "Title" in specs_table.stdout
@@ -312,7 +285,7 @@ def test_list_specs_and_adrs_include_expected_columns_and_fields(monkeypatch, tm
     assert "CLI Spec" in specs_table.stdout
     assert "Template spec" not in specs_table.stdout
 
-    specs_json = CliRunner().invoke(app, ["list", "specs", "--json"])
+    specs_json = CliRunner().invoke(main, ["list", "specs", "--json"])
     assert specs_json.exit_code == 0
     assert _fields_of(
         json.loads(specs_json.stdout), "id", "title", "status", "version"
@@ -325,30 +298,12 @@ def test_list_specs_and_adrs_include_expected_columns_and_fields(monkeypatch, tm
         }
     ]
 
-    adrs_table = CliRunner().invoke(app, ["list", "adrs"])
-    assert adrs_table.exit_code == 0
-    assert "ID" in adrs_table.stdout
-    assert "Title" in adrs_table.stdout
-    assert "Status" in adrs_table.stdout
-    assert "ADR-001" in adrs_table.stdout
-    assert "Template adr" not in adrs_table.stdout
-
-    adrs_json = CliRunner().invoke(app, ["list", "adrs", "--json"])
-    assert adrs_json.exit_code == 0
-    assert _fields_of(json.loads(adrs_json.stdout), "id", "title", "status") == [
-        {
-            "id": "ADR-001",
-            "title": "Use Rich tables",
-            "status": "accepted",
-        }
-    ]
-
 
 def test_list_change_requests_displays_id_title_state_in_rich_table(
     monkeypatch, tmp_path
 ):
     """`list change-requests` shows ID, Title, and Status columns in a table."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path
@@ -376,7 +331,7 @@ def test_list_change_requests_displays_id_title_state_in_rich_table(
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["list", "change-requests"])
+    result = CliRunner().invoke(main, ["list", "change-requests"])
 
     assert result.exit_code == 0
     assert "ID" in result.stdout
@@ -392,7 +347,7 @@ def test_list_change_requests_displays_id_title_state_in_rich_table(
 
 def test_list_change_requests_json_outputs_machine_readable_rows(monkeypatch, tmp_path):
     """`list change-requests --json` emits JSON rows without table formatting."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path
@@ -404,7 +359,7 @@ def test_list_change_requests_json_outputs_machine_readable_rows(monkeypatch, tm
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["list", "change-requests", "--json"])
+    result = CliRunner().invoke(main, ["list", "change-requests", "--json"])
 
     assert result.exit_code == 0
     parsed = json.loads(result.stdout)
@@ -423,14 +378,14 @@ def test_list_change_requests_returns_empty_list_when_no_change_requests_exist(
     monkeypatch, tmp_path
 ):
     """`list change-requests` returns an empty list without error when folder is empty."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     (tmp_path / ".ai-team" / "tracker" / "change-requests").mkdir(
         parents=True, exist_ok=True
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["list", "change-requests", "--json"])
+    result = CliRunner().invoke(main, ["list", "change-requests", "--json"])
 
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -440,7 +395,7 @@ def test_list_specs_reports_frontmatter_id_not_filename_stem_for_prefixed_filena
     monkeypatch, tmp_path
 ):
     """`list specs` ID column shows frontmatter id, not the filename stem."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     # New-style filename: S-NNN-slug.md — stem is "S-007-my-spec", frontmatter id is "S-007"
     _write(
@@ -449,7 +404,7 @@ def test_list_specs_reports_frontmatter_id_not_filename_stem_for_prefixed_filena
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["list", "specs", "--json"])
+    result = CliRunner().invoke(main, ["list", "specs", "--json"])
 
     assert result.exit_code == 0
     parsed = json.loads(result.stdout)
@@ -463,9 +418,9 @@ def test_list_specs_reports_frontmatter_id_not_filename_stem_for_prefixed_filena
     ]
 
 
-def test_list_specs_and_adrs_state_filter_keeps_matching_status(monkeypatch, tmp_path):
-    """`list specs --state` and `list adrs --state` keep only matching statuses."""
-    from ai_team.cli import app
+def test_list_specs_state_filter_keeps_matching_status(monkeypatch, tmp_path):
+    """`list specs --state` keeps only matching statuses."""
+    from ai_team.cli import main
 
     _write(
         tmp_path / "ai-team" / "specs" / "S-001-a.md",
@@ -475,31 +430,19 @@ def test_list_specs_and_adrs_state_filter_keeps_matching_status(monkeypatch, tmp
         tmp_path / "ai-team" / "specs" / "S-002-b.md",
         _spec("Draft spec", "0.1", "draft", spec_id="S-002"),
     )
-    _write(
-        tmp_path / "ai-team" / "decisions" / "ADR-001.md",
-        _adr("ADR-001", "Accepted adr", "accepted"),
-    )
-    _write(
-        tmp_path / "ai-team" / "decisions" / "ADR-002.md",
-        _adr("ADR-002", "Proposed adr", "proposed"),
-    )
 
     monkeypatch.chdir(tmp_path)
 
-    specs = CliRunner().invoke(app, ["list", "specs", "--state", "draft", "--json"])
+    specs = CliRunner().invoke(main, ["list", "specs", "--state", "draft", "--json"])
     assert specs.exit_code == 0
     assert [row["id"] for row in json.loads(specs.stdout)] == ["S-002"]
-
-    adrs = CliRunner().invoke(app, ["list", "adrs", "--state", "accepted", "--json"])
-    assert adrs.exit_code == 0
-    assert [row["id"] for row in json.loads(adrs.stdout)] == ["ADR-001"]
 
 
 def test_list_tasks_keeps_a_long_title_on_one_line_when_output_is_not_a_terminal(
     monkeypatch, tmp_path
 ):
     """Piped output must not wrap table cells at 80 columns (B-052)."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     title = "A very long task title that would not fit in an eighty column table"
     _write(
@@ -509,7 +452,7 @@ def test_list_tasks_keeps_a_long_title_on_one_line_when_output_is_not_a_terminal
 
     monkeypatch.delenv("COLUMNS", raising=False)
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["list", "tasks"])
+    result = CliRunner().invoke(main, ["list", "tasks"])
 
     assert result.exit_code == 0
     row = next(line for line in result.stdout.splitlines() if "T-001" in line)
