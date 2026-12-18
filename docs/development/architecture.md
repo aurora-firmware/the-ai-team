@@ -770,9 +770,7 @@ REQ-021, progress by spec, the list of what waits for the product owner and the 
 stay deferred. Checked in pi 1.10.0's source on 2026-12-18: how the editor gets keys, how
 shortcuts and raw input are dispatched, that a session replacement removes extension
 overlays, and that session_start runs before pi fills the prompt history. Tried the same
-day: the extension's module, and what it holds, is the same after two new conversations,
-and `git check-ignore --stdin` reports ignored folders by name and exits 128 outside a
-repository.
+day: the extension's module, and what it holds, is the same after two new conversations.
 
 **Modules.** `/open`, `/edit` and `open_file` keep their behaviour.
 
@@ -780,7 +778,7 @@ repository.
 |---|---|
 | `extension/board.ts` (new) | `/board`, the Left key, the view (layout, keys, rendering), reopening it after a conversation change, and its refreshes |
 | `extension/now.ts` (new) | What Now shows: the CLI calls, and the rows built from their results |
-| `extension/browse.ts` (new) | The entries of a folder, with git's ignore rules and the tracker exception; what the preview of a file is |
+| `extension/browse.ts` (new) | The entries of a folder; what the preview of a file is |
 | `extension/files.ts` | Exports what the board shares with `/open` and `/edit`: whether a path is Markdown or HTML, `openInBrowser`, and editing a file, with the editor run on pi's terminal taken out of `/edit` into a function given pi's screen |
 | `extension/cli.ts` | Exports a call of the launcher that returns standard output, or fails with the last non-empty line the CLI wrote on standard error |
 | `extension/index.ts` | Sets the role of the status entry and of Now from one value, at session start and before each run |
@@ -844,13 +842,8 @@ has the keyboard, so only the agent's conversation operations replace the sessio
 - The root is `ctx.cwd`. A folder is read with `readdirSync`. A link is listed as what it
   points to, and an entry that cannot be read as a file. `.git` is always left out.
   Folders come first, then files, each in code-unit order of the name.
-- Ignored entries: one `git check-ignore -z --stdin` per folder listed, run in that folder,
-  with the names on standard input. Exit 0 or 1 gives the ignored names; any other exit
-  (128 outside a repository), or no `git` to run, leaves nothing out. Tracked files are never reported, as git
-  does.
-- Tracker exception: an entry is listed, ignored or not, when its path is the tracker
-  folder, a folder above it under the root, or inside it. The path is the one
-  `ai-team tracker path` gave; when that call failed there is no exception.
+- What git ignores is listed like any other entry, by the product owner's decision after
+  trying the board: git is not asked.
 - Right or Enter on a folder lists it with the first entry selected. Left lists the folder
   above with the folder left behind selected, and at the root closes the board.
 
@@ -921,5 +914,5 @@ They would add rows to `now.ts` and nothing to how the board opens.
 - Refreshing only after the agent's tool calls: it misses a change made outside pi.
 - Reading the tracker's files directly: the CLI owns their format (S-006), and the
   extension already reaches the work items only through it.
-- Reading `.gitignore` files in the extension: git's rules (nested files, global excludes,
-  negations) would be written a second time.
+- Leaving out what git ignores, with an exception for the tracker folder: built first, and
+  removed because the product owner wants to see those files.
