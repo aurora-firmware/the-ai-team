@@ -3,8 +3,84 @@
 #
 # Claude Code puts the plugin's bin/ folder on the Bash tool's PATH after the
 # user's own entries, so an ai-team the user installed (pipx, mise) runs instead.
-# uvx downloads the release wheel once and caches it.
+# uvx downloads the release wheel once and caches it. With no uvx on the PATH,
+# the launcher first downloads the uv pinned below into the user's cache, once.
+#
+# macOS runs this with bash 3.2: no associative arrays, mapfile or case conversion.
 set -euo pipefail
+
+# The pinned uv. The archive of a target is
+#   https://github.com/astral-sh/uv/releases/download/<uv_version>/uv-<target>.tar.gz
+# and its checksum is in the .sha256 file published beside it. To update the pin,
+# edit the version and the four checksums by hand.
+uv_version="0.14.0"
+
+# Sets uv_target and uv_sha256 for a platform ("$(uname -s) $(uname -m)").
+pin_for_platform() {
+  case "$1" in
+    "Linux x86_64")
+      uv_target="x86_64-unknown-linux-musl"
+      uv_sha256="faea6f7a44be208b108a0356a889cad02491e558920276c8622cf8c9d2caca08" ;;
+    "Linux aarch64" | "Linux arm64")
+      uv_target="aarch64-unknown-linux-musl"
+      uv_sha256="b2e6fd5c9810c7a510850c23d53b673c46c38cbdf88c20c20a4e2f2fcc6c699c" ;;
+    "Darwin x86_64")
+      uv_target="x86_64-apple-darwin"
+      uv_sha256="07fdb9ee2c47f75a690aa112499a47795d16f4d4c6003e1fb039d129a7f75f45" ;;
+    "Darwin arm64")
+      uv_target="aarch64-apple-darwin"
+      uv_sha256="9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1" ;;
+    *)
+      return 1 ;;
+  esac
+}
+
+# One line, because the callers show the last line of stderr when a command fails.
+download_failed() {
+  echo "ai-team plugin: cannot download uv ${uv_version}: $1. Install uv (https://docs.astral.sh/uv/) to run ai-team without the download." >&2
+  exit 127
+}
+
+# Downloads the pinned uv to $uv_copy. The archive is checked before anything is
+# extracted from it, and the copy is put in place by one rename, so another run
+# sees no copy or a whole one.
+download_uv() {
+  local platform archive output checksum
+  command -v curl >/dev/null 2>&1 || download_failed "curl is not installed"
+  platform="$(uname -s) $(uname -m)"
+  pin_for_platform "$platform" || download_failed "the launcher has no pinned uv for this platform ($platform)"
+
+  mkdir -p "$uv_folder" 2>/dev/null || download_failed "the folder $uv_folder cannot be made"
+  download_folder="$(mktemp -d "$uv_folder/.download-XXXXXX" 2>/dev/null)" \
+    || download_failed "the folder $uv_folder cannot be written"
+  trap 'rm -rf "$download_folder"' EXIT
+
+  echo "ai-team plugin: uv is not on the PATH; downloading uv ${uv_version} into ${uv_copy%/*}, once." >&2
+  archive="$download_folder/uv.tar.gz"
+  # The last line curl printed is its error; the failure message stays one line.
+  output="$(curl --fail --silent --show-error --location --proto '=https' --output "$archive" \
+    "https://github.com/astral-sh/uv/releases/download/${uv_version}/uv-${uv_target}.tar.gz" 2>&1)" \
+    || { output="${output##*$'\n'}"; download_failed "${output:-curl failed}"; }
+
+  if command -v sha256sum >/dev/null 2>&1; then
+    checksum="$(sha256sum "$archive")" || checksum=""
+  elif command -v shasum >/dev/null 2>&1; then
+    checksum="$(shasum -a 256 "$archive")" || checksum=""
+  else
+    download_failed "neither sha256sum nor shasum is installed"
+  fi
+  [[ "${checksum%% *}" == "$uv_sha256" ]] \
+    || download_failed "the checksum of uv-${uv_target}.tar.gz does not match the pinned one"
+
+  tar -xzf "$archive" -C "$download_folder" "uv-${uv_target}/uv" 2>/dev/null \
+    || download_failed "the archive uv-${uv_target}.tar.gz does not extract"
+  { mkdir -p "${uv_copy%/*}" && mv -f "$download_folder/uv-${uv_target}/uv" "$uv_copy"; } 2>/dev/null \
+    || download_failed "the folder $uv_folder cannot be written"
+
+  # exec runs no EXIT trap, so the private folder is removed here.
+  rm -rf "$download_folder"
+  trap - EXIT
+}
 
 plugin_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 manifest="$plugin_root/.claude-plugin/plugin.json"
@@ -15,13 +91,24 @@ if [[ -z "$version" ]]; then
   exit 1
 fi
 
-if ! command -v uvx >/dev/null 2>&1; then
-  echo "ai-team plugin: uv is required to run the ai-team CLI (https://docs.astral.sh/uv/)." >&2
-  exit 127
-fi
-
 # A tag `1.2.3-label` is built as the PEP 440 local version `1.2.3+label`.
 wheel_version="${version/-/+}"
 wheel_url="https://github.com/aurora-firmware/the-ai-team/releases/download/${version}/ai_team-${wheel_version}-py3-none-any.whl"
 
-exec uvx --quiet --from "$wheel_url" ai-team "$@"
+if command -v uvx >/dev/null 2>&1; then
+  exec uvx --quiet --from "$wheel_url" ai-team "$@"
+fi
+
+# The cache folder, as uv finds it: a relative XDG_CACHE_HOME is ignored.
+if [[ "${XDG_CACHE_HOME:-}" == /* ]]; then
+  cache="$XDG_CACHE_HOME"
+elif [[ -n "${HOME:-}" ]]; then
+  cache="$HOME/.cache"
+else
+  download_failed "neither XDG_CACHE_HOME nor HOME names a folder for the cache"
+fi
+uv_folder="$cache/ai-team/uv"
+uv_copy="$uv_folder/$uv_version/uv"
+
+[[ -x "$uv_copy" ]] || download_uv
+exec "$uv_copy" tool run --quiet --from "$wheel_url" ai-team "$@"
