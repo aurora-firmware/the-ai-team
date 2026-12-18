@@ -267,7 +267,7 @@ See `guides/setup_guide.md` for the complete file list, AGENTS.md starter templa
 │   ├── specs/           Feature specifications (with archive/ for superseded versions)
 │   ├── decisions/       Architecture Decision Records
 │   └── docs/reports/    On-demand status reports (git-ignored)
-├── .ai-team/tracker/    Local, git-ignored work-item tracker: tasks, bugs, and change-requests
+├── .ai-team/            Local, git-ignored work-item tracker: tasks, bugs, and change-requests
 │                        (state is each file's status field; see `ai-team tracker path`)
 ├── guides/              Adopter setup and customization guides, and the authoring contracts
 ├── plugin/              The Claude Code plugin: the agents and skills (plugin/agents/,

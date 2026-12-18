@@ -5,7 +5,7 @@ dir = "docs/ai-team"
 framework_version = "1.5.0"
 
 [tracker]
-dir = ".ai-team/tracker"
+dir = ".ai-team"
 
 [git]
 integration_branch = "dev-agent"
