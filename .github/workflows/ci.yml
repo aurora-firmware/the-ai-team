@@ -59,8 +59,8 @@ jobs:
     runs-on: [self-hosted, docker]
     container: ghcr.io/astral-sh/uv:python3.14-trixie-slim
     steps:
-      - name: Install git and tmux
-        run: apt-get update && apt-get install -y --no-install-recommends git tmux
+      - name: Install git, tmux and less
+        run: apt-get update && apt-get install -y --no-install-recommends git tmux less
       - uses: actions/checkout@v6
       - name: Sync dependencies
         working-directory: cli

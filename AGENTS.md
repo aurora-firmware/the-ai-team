@@ -45,7 +45,7 @@ npm test && (cd cli && uv run pytest)
 ```
 
 For one suite, run `npm test` from the repository root, or `uv run pytest` from `cli/`.
-The extension's tests need `git`, `tmux`, `uv` and a synced `cli/` environment
+The extension's tests need `git`, `tmux`, `less`, `uv` and a synced `cli/` environment
 (`uv sync`).
 
 Use the repo-level checks before reporting work complete. If `uv` cannot write to

@@ -1,6 +1,9 @@
 import { spawn, spawnSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
-import { extname, resolve } from "node:path";
+import { existsSync, readFileSync, statSync, watch } from "node:fs";
+import { rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { extname, join, resolve } from "node:path";
+import { randomUUID } from "node:crypto";
 import {
   type ExtensionAPI,
   type ExtensionCommandContext,
@@ -9,6 +12,7 @@ import {
   type Theme,
 } from "@earendil-works/pi-coding-agent";
 import { type Component, Key, Markdown, matchesKey, truncateToWidth, type TUI } from "@earendil-works/pi-tui";
+import { Type } from "typebox";
 import { isOnPath } from "./cli.ts";
 
 export type OpenDecision = { kind: "markdown" } | { kind: "html" } | { kind: "refusal"; message: string };
@@ -17,6 +21,15 @@ const MARKDOWN_EXTENSIONS = [".md", ".markdown"];
 const HTML_EXTENSIONS = [".html", ".htm"];
 const DEFAULT_EDITOR = "nano";
 const CLEAR_SCREEN = "\x1b[2J\x1b[H";
+const TERMINAL = "x-terminal-emulator";
+/** What the pane or window runs: `$1` is the rendered document, which is open once it is deleted. `LESS` is emptied because a user's `-F` would close a short document at once. */
+const PAGER_SCRIPT = 'exec < "$1" && rm -- "$1" && LESS= less -R';
+/** The usual width of a new terminal window, which `x-terminal-emulator` has no option to set. */
+const WINDOW_COLUMNS = 80;
+/** A guard against a terminal that never opens the document, not the time it is expected to take. */
+const WINDOW_LIMIT_MS = 10_000;
+/** A guard: an opener still running after this counts as having opened the file, and is not waited for. */
+const OPENER_LIMIT_MS = 5_000;
 const VIEW_HINT = "Up Down PgUp PgDn Home End scroll, Esc or q closes";
 /** The lines of the view that are not the document: its title and its hint. */
 const VIEW_FRAME_ROWS = 2;
@@ -45,14 +58,33 @@ export function editorCommand(env: { VISUAL?: string | undefined; EDITOR?: strin
 
 export function registerFiles(pi: ExtensionAPI): void {
   pi.registerCommand("open", {
-    description: "Show a Markdown file in pi, or open an HTML file in the browser",
+    description: "Show a Markdown file beside pi, or open an HTML file in the browser",
     handler: async (args, ctx) => {
       const file = resolveFile(args, ctx);
       if (file === undefined) return;
       const decision = decideOpen(file, isFile(file));
       if (decision.kind === "refusal") ctx.ui.notify(decision.message, "error");
-      else if (decision.kind === "html") openInBrowser(file, ctx);
-      else await showMarkdown(file, ctx);
+      else if (decision.kind === "html") await openInBrowser(file).catch((error: Error) => ctx.ui.notify(error.message, "error"));
+      else await showMarkdownBeside(file, ctx);
+    },
+  });
+
+  pi.registerTool({
+    name: "open_file",
+    label: "open file",
+    description:
+      "Opens a Markdown or HTML file for the user: Markdown in a tmux pane or terminal window beside pi, HTML in the browser. " +
+      "The file is not added to the conversation.",
+    parameters: Type.Object({
+      path: Type.String({ description: "The path of the file, relative to the project folder or absolute." }),
+    }),
+    async execute(_id, params, _signal, _onUpdate, ctx) {
+      const file = resolve(ctx.cwd, params.path);
+      const decision = decideOpen(file, isFile(file));
+      if (decision.kind === "refusal") throw new Error(decision.message);
+      if (decision.kind === "html") await openInBrowser(file);
+      else await openMarkdownBeside(file, params.path, ctx.mode);
+      return { content: [{ type: "text", text: `Opened ${file}.` }], details: undefined };
     },
   });
 
@@ -93,11 +125,152 @@ function canRun(editor: string): boolean {
   return isOnPath(program, process.env.PATH ?? "");
 }
 
-function openInBrowser(file: string, ctx: ExtensionCommandContext): void {
+/**
+ * Starts the opener and waits for the first of: it ends, it cannot be started, or the limit passes.
+ * An error, a non-zero status or a signal rejects with the file's name; after the limit the file
+ * counts as opened, and how the opener ends later is ignored.
+ */
+function openInBrowser(file: string): Promise<void> {
   const opener = process.platform === "darwin" ? "open" : "xdg-open";
-  const child = spawn(opener, [file], { detached: true, stdio: "ignore" });
-  child.on("error", (error) => ctx.ui.notify(`${file}: ${opener} did not start: ${error.message}`, "error"));
-  child.unref();
+  return new Promise((resolveOpen, reject) => {
+    const child = spawn(opener, [file], { detached: true, stdio: "ignore" });
+    const limit = setTimeout(settle, OPENER_LIMIT_MS);
+    function settle(error?: Error): void {
+      clearTimeout(limit);
+      if (error) reject(error);
+      else resolveOpen();
+    }
+    child.on("error", (error) => settle(new Error(`${file}: ${opener} did not start: ${error.message}`)));
+    child.on("exit", (code, signal) => {
+      settle(code === 0 ? undefined : new Error(`${file}: ${opener} ended with ${signal ?? `status ${code}`}.`));
+    });
+    child.unref();
+  });
+}
+
+/** Where Markdown opens: a pane or a window beside pi, else the view inside pi. */
+export type Place = "pane" | "window" | "inside";
+
+/** The place for a Markdown document, from pi's mode, the platform, and the environment of pi's process. */
+export function choosePlace(
+  mode: string,
+  platform: string,
+  env: { PATH?: string | undefined; TMUX?: string | undefined; DISPLAY?: string | undefined; WAYLAND_DISPLAY?: string | undefined },
+): Place {
+  const path = env.PATH ?? "";
+  if (mode !== "tui" || !isOnPath("less", path)) return "inside";
+  if (env.TMUX) return "pane";
+  const hasDisplay = Boolean(env.DISPLAY || env.WAYLAND_DISPLAY);
+  return platform === "linux" && hasDisplay && isOnPath(TERMINAL, path) ? "window" : "inside";
+}
+
+/**
+ * Renders the Markdown `file` and opens it in a tmux pane or a new terminal window.
+ * The new pane has the keyboard unless `hasKeyboard` is false. Rejects with the reason when it did not
+ * open; the caller decides what follows.
+ */
+export async function openBeside(file: string, place: Place, { hasKeyboard = true } = {}): Promise<void> {
+  if (place === "inside") throw new Error(`${file}: there is no pane or window beside pi to open it in.`);
+  const width = place === "pane" ? paneWidth() : WINDOW_COLUMNS;
+  const text = readFileSync(file, "utf8");
+  const lines = new Markdown(text, 1, 0, getMarkdownTheme()).render(width);
+  // Mode 0600 and a name that must be free: no one else reads the document or has put a file there.
+  const document = join(tmpdir(), `ai-team-open-${randomUUID()}.txt`);
+  await writeFile(document, `${lines.join("\n")}\n`, { flag: "wx", mode: 0o600 });
+  try {
+    if (place === "pane") openPane(document, width, hasKeyboard);
+    else await openWindow(document);
+  } catch (error) {
+    await rm(document, { force: true });
+    throw error;
+  }
+}
+
+/** Half of pi's pane, less the divider. */
+function paneWidth(): number {
+  const pane = requireTmuxPane();
+  const result = spawnSync("tmux", ["display-message", "-p", "-t", pane, "#{pane_width}"], { encoding: "utf8" });
+  const width = Number(result.stdout);
+  if (result.status !== 0 || !Number.isInteger(width)) {
+    throw new Error(`tmux did not give the width of pi's pane: ${result.stderr || result.error?.message}`);
+  }
+  return Math.floor((width - 1) / 2);
+}
+
+function requireTmuxPane(): string {
+  const pane = process.env.TMUX_PANE;
+  if (!pane) throw new Error("TMUX_PANE is not set, so pi's pane is not known.");
+  return pane;
+}
+
+/** The new pane has the keyboard, and gives it back to pi's pane when it closes; with `-d` pi keeps it. */
+function openPane(document: string, width: number, hasKeyboard: boolean): void {
+  const detach = hasKeyboard ? [] : ["-d"];
+  const args = ["split-window", ...detach, "-h", "-l", String(width), "-t", requireTmuxPane(), ...pagerCommand(document)];
+  const result = spawnSync("tmux", args, { encoding: "utf8" });
+  if (result.status !== 0) {
+    throw new Error(`tmux did not open a pane: ${result.stderr || result.error?.message}`);
+  }
+}
+
+/**
+ * Starts the terminal, which outlives pi, and waits for the first of: the document is deleted (it
+ * opened it), the terminal cannot start or ends with an error, or the limit passes. A terminal that
+ * ends with status 0 decides nothing: some hand the window to a running process and end.
+ */
+function openWindow(document: string): Promise<void> {
+  return new Promise((resolveOpen, reject) => {
+    const child = spawn(TERMINAL, ["-e", ...pagerCommand(document)], { detached: true, stdio: "ignore" });
+    const watcher = watch(document, () => {
+      if (!existsSync(document)) settle();
+    });
+    const limit = setTimeout(() => settle(new Error(`${TERMINAL} did not open the document in time.`)), WINDOW_LIMIT_MS);
+    let isSettled = false;
+    function settle(error?: Error): void {
+      if (isSettled) return;
+      isSettled = true;
+      clearTimeout(limit);
+      watcher.close();
+      if (error) reject(error);
+      else resolveOpen();
+    }
+    child.on("error", (error) => settle(new Error(`${TERMINAL} did not start: ${error.message}`)));
+    child.on("exit", (code, signal) => {
+      if (code !== 0) settle(new Error(`${TERMINAL} ended with ${signal ?? `status ${code}`}.`));
+    });
+    child.unref();
+    if (!existsSync(document)) settle();
+  });
+}
+
+/** The program and arguments that show `document`; the path is an argument of its own, never shell code. */
+function pagerCommand(document: string): string[] {
+  return ["sh", "-c", PAGER_SCRIPT, "sh", document];
+}
+
+/** Beside pi when a place is there, and inside it when not or when the place failed. */
+async function showMarkdownBeside(file: string, ctx: ExtensionCommandContext): Promise<void> {
+  const place = choosePlace(ctx.mode, process.platform, process.env);
+  if (place !== "inside") {
+    try {
+      return await openBeside(file, place);
+    } catch {
+      // The view inside pi follows: the document is shown, and no notice is added to what AC-018.3 asks.
+    }
+  }
+  await showMarkdown(file, ctx);
+}
+
+/** For the agent there is no view inside pi: a place that is missing or fails ends in a message that names what the user can do. */
+async function openMarkdownBeside(file: string, path: string, mode: string): Promise<void> {
+  const place = choosePlace(mode, process.platform, process.env);
+  const askForOpen = `Opened nothing. Ask the product owner to type /open ${path}`;
+  if (place === "inside") throw new Error(`${file}: there is no pane or window beside pi to open it in. ${askForOpen}`);
+  try {
+    await openBeside(file, place, { hasKeyboard: false });
+  } catch (error) {
+    throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)} ${askForOpen}`);
+  }
 }
 
 async function showMarkdown(file: string, ctx: ExtensionCommandContext): Promise<void> {
