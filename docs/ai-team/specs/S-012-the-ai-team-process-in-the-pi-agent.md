@@ -1,7 +1,7 @@
 ---
 id: S-012
 title: The ai-team process in the pi agent
-version: '0.4'
+version: '0.5'
 status: approved  # draft | review | approved | superseded | withdrawn
 created: '2026-12-17'
 author: planner
@@ -27,7 +27,7 @@ release sign-off, with the conversation and the agent's role changing at each st
 | Product owner working in pi | Run the ai-team process from a request to the release sign-off | P1 | The agents plan, build, review and integrate in pi, one work item at a time, and stop where the product owner decides | REQ-001, REQ-003–REQ-012, REQ-014, REQ-015, REQ-024 |
 | AI agent in pi | Start, continue and end a role's step, and change work items, without guessing | P1 | One tool moves the conversation; another runs the framework's commands | REQ-004–REQ-010, REQ-012, REQ-013 |
 | Product owner choosing models | Use their own models for cheap, standard and demanding work | P1 | Each tier runs on the model chosen in pi | REQ-016, REQ-017 |
-| Product owner reading and correcting files | Read a spec rendered, see an HTML page, and edit any text file without leaving pi | P2 | Each file opens from a pi command | REQ-018–REQ-020 |
+| Product owner reading and correcting files | Read a spec rendered while talking to the agent, see an HTML page, and edit any text file without leaving pi | P2 | Each file opens from a pi command, and the agent can open one when asked | REQ-018–REQ-020, REQ-023 |
 | Maintainer changing a role or skill | Change it once for both agent tools | P1 | Both tools read the same file | REQ-002, REQ-022 |
 
 ## Exclusions
@@ -70,7 +70,7 @@ user; adding `@<release tag>` installs that release. The extension's own files a
 |---|---|
 | `/ai-team:<skill> [arguments]` | Runs a skill, under the name it has in Claude Code |
 | `/ai-models` | Chooses the model and thinking level of each tier |
-| `/open <file>` | Shows a Markdown file rendered in pi, or opens an HTML file in the default browser |
+| `/open <file>` | Shows a Markdown file rendered beside the conversation, or inside pi where that is not possible, or opens an HTML file in the default browser |
 | `/edit <file>` | Opens any text file in the user's editor |
 
 **Exposed — conversation operations (REQ-005–REQ-010).** The agent asks for one through
@@ -91,6 +91,10 @@ The roles are `planner`, `architect`, `developer` and `reviewer`; the tiers are 
 **Exposed — work-item and document tool (REQ-012).** Gives the agent the `ai-team`
 commands that create, list, show, validate and change specs, ADRs, tasks, bugs and
 change-requests. Its results and errors are those of the CLI (S-006, S-011).
+
+**Exposed — file tool (REQ-023).** **Contract:** the agent opens a file with the tool
+`open_file`, which takes one input, `path`. It opens what `/open` opens and refuses what
+`/open` refuses, with the same reasons.
 
 **Consumed.**
 - The roles in `plugin/agents/` and the skills in `plugin/skills/` (S-011 REQ-001).
@@ -502,16 +506,24 @@ Returning SHALL give the main conversation its own model back.
 
 ### REQ-018 — Reading Markdown
 
-`/open` with a Markdown file SHALL show it rendered and scrollable in pi and, when closed,
-leave the conversation as it was. A missing file, or one that is neither Markdown nor
-HTML, SHALL be refused with a message.
+`/open` with a Markdown file SHALL show it rendered and scrollable beside the conversation,
+with pi usable meanwhile: in a tmux pane when pi runs in tmux, else in a new terminal window
+on a Linux desktop that has a default terminal command, else inside pi. WHEN the pane or
+window cannot be opened, or a program it needs is missing, the document SHALL be shown
+inside pi. In tmux, `/open` SHALL give the document the keyboard, and closing it SHALL give
+the keyboard back to pi. Closing the document SHALL leave the conversation as it was. A
+missing file, or one that is neither Markdown nor HTML, SHALL be refused with a message.
 
 #### AC-018.1 — A long document
 
-- **Given:** a Markdown file longer than the screen, with a heading and a table
-- **When:** the user opens it, moves to the end and closes it
-- **Then:** the heading and table are shown rendered, the last line is reached, and
-  nothing was added to the conversation
+- **Given:** a Markdown file longer than the screen, with a heading and a table, and pi run
+  in tmux, outside tmux on a Linux desktop that has a default terminal command, and where
+  neither is available
+- **When:** in each, the user opens the file, moves to the end and closes it
+- **Then:** in each, the heading and table are shown rendered, the last line is reached, and
+  nothing was added to the conversation; in tmux and in a new window, pi also accepts input
+  while the document is open; in tmux, the document has the keyboard once it is open, and pi
+  has it again once the document is closed
 
 **Verification:** Test (integration).
 
@@ -523,16 +535,33 @@ HTML, SHALL be refused with a message.
 
 **Verification:** Test (unit).
 
+#### AC-018.3 — A terminal that fails
+
+- **Given:** a terminal that ends with an error
+- **When:** the user opens a Markdown file
+- **Then:** it is shown inside pi
+
+**Verification:** Test (integration).
+
 ### REQ-019 — Viewing HTML
 
 `/open` with an HTML file SHALL open it in the system's default browser, without stopping
-pi.
+pi. WHEN the system's opener ends with an error, the extension SHALL tell the user, naming
+the file. An opener still running after 5 seconds SHALL count as having opened the file.
 
 #### AC-019.1 — Handed to the browser
 
 - **Given:** an HTML file and a stand-in browser opener
 - **When:** the user opens the file
 - **Then:** the opener receives the file's path and pi accepts input
+
+**Verification:** Test (integration).
+
+#### AC-019.2 — An opener that fails
+
+- **Given:** an HTML file and an opener that ends with an error
+- **When:** the user opens the file with `/open`, and the agent with `open_file`
+- **Then:** pi shows a notice and the tool fails, each naming the file
 
 **Verification:** Test (integration).
 
@@ -563,6 +592,41 @@ a role or a skill the extension uses, the next run SHALL use the changed text.
 
 **Deferred:** pi shows the progress of the work, what waits for the product owner and
 each change of state, as the Claude Code plugin does.
+
+### REQ-023 — The agent opens a file
+
+The extension SHALL give the agent a tool, `open_file`, that opens a file under the rules of
+REQ-018 and REQ-019, and never with the view inside pi. In tmux, the tool SHALL leave the
+keyboard with pi. WHEN Markdown can only be shown inside pi, or the pane or window cannot be
+opened, the tool SHALL open nothing and tell the agent to ask the product owner to type
+`/open <file>`.
+
+#### AC-023.1 — Opened by the agent
+
+- **Given:** an HTML file with a stand-in browser opener, and a Markdown file with pi running
+  in tmux
+- **When:** the agent opens each with `open_file`
+- **Then:** the HTML file reaches the opener, and the Markdown file opens in a tmux pane while
+  pi keeps the keyboard
+
+**Verification:** Test (integration), with the stand-in model.
+
+#### AC-023.2 — Nowhere to show it beside the conversation
+
+- **Given:** a Markdown file, and pi run with no tmux and no terminal to start, and with a
+  terminal that ends with an error
+- **When:** the agent opens the file with `open_file` in each
+- **Then:** the tool opens nothing and its result names `/open`
+
+**Verification:** Test (integration), with the stand-in model.
+
+#### AC-023.3 — A refused file
+
+- **Given:** a path with no file, and a file that is neither Markdown nor HTML
+- **When:** the agent opens each with `open_file`
+- **Then:** the tool's result gives the reason `/open` gives
+
+**Verification:** Test (integration), with the stand-in model.
 
 ### REQ-024 — Pointing to setup
 
@@ -641,6 +705,9 @@ existing plugin tests.
   real model, from a feature request to the status report, was made on pi 1.10.0 on
   2026-12-17 (REQ-014, T-237).
 - **The extension is used in pi's terminal interface.** The product owner answers there.
+- **`less`, and tmux or a default terminal command** (`x-terminal-emulator`, as on Debian and
+  Ubuntu), for showing Markdown beside the conversation. Without them, `/open` shows it
+  inside pi (REQ-018).
 - **uv and network access**, for the CLI release, as for the plugin.
 - **The extension and the plugin are released together**, under one version. If that stops,
   REQ-013 no longer follows from the install.
@@ -681,3 +748,4 @@ None.
 | 2026-12-17 | spec-truth reconciliation — FAIL | re-run on 0.2: the first corrections hold; REQ-009 lacks one refusal and a scenario, and AC-008.3's verification names one of its two tests; amend the spec, no follow-up tasks | none |
 | 2026-12-17 | REQ-009 statement: a start or `resume` that names no role is refused too. AC-009.3 added: the refusals that depend on the request. AC-008.3 Verification names the two tests that prove it together. Version bumped to 0.3. Driven by spec-truth reconciliation, re-run on 0.2. No scope change | The built work is right: the extension already refuses these requests and its tests show it (T-231, T-232), but the spec left out one refusal and had no scenario for three | none |
 | 2026-12-18 | REQ-024, AC-024.1 and AC-024.2 added: pi points to `/ai-team:setup` when it starts in a git repository with no ai-team project. Users and Journeys (Product owner working in pi) and Workflow, step 1 of "From a request to the release sign-off", follow. REQ-023 is left free for CR-014. Version bumped to 0.4. Driven by CR-015, which the product owner approved: "When a user starts pi in a git repository, with no `.ai-team.toml` in the folder pi starts in or above it, the extension shows one short notice: 'No ai-team project here. Run `/ai-team:setup` to start one.' It is shown to the user only. It is not added to the conversation and starts no agent run. It is shown once, when pi starts, and not again when the conversation changes. Outside a git repository, in a project that has `.ai-team.toml`, and in a subfolder of one, nothing is shown. No file is written. Out of scope: an `init` command or another second name for setup, and any check of the settings inside `.ai-team.toml`." | Nothing pointed a new user to setup: the product owner, using release 3.1.0, did not find how to start a project in pi | none |
+| 2026-12-18 | REQ-018 statement and AC-018.1 changed: Markdown is shown beside the conversation, in a tmux pane or a new terminal window, else inside pi. AC-018.3 added: a terminal that fails. REQ-019 statement changed and AC-019.2 added: an opener that ends with an error is reported. REQ-023 and AC-023.1 to AC-023.3 added: the agent opens a file with `open_file`. Users and Journeys (reading and correcting files), Interfaces (`/open`, `open_file`) and Assumptions (`less`, and tmux or a default terminal command) follow. Version bumped to 0.5. Driven by CR-014, which the product owner approved: "`/open` shows Markdown beside the conversation. pi stays usable while the document is open. Where it opens depends on where pi runs: in tmux, in a pane beside pi, in the same window; `/open` gives the document the keyboard, and closing it gives the keyboard back to pi; outside tmux, on a Linux desktop that has a default terminal command (`x-terminal-emulator`, as on Debian and Ubuntu), in a new terminal window; anywhere else (no desktop, such as SSH without tmux; macOS outside tmux; or a program this needs is missing), and when the pane or window cannot be opened, inside pi, as today. The document is rendered as it is today, with headings and tables, and can be scrolled, searched and closed with `q`. Closing it leaves the conversation as it was. The agent can open a file. A new tool, `open_file`, takes a path and does what `/open` does, so that 'open the report' works. It opens HTML in the browser and Markdown beside the conversation. In tmux it leaves the keyboard with pi, so that what the user is typing does not go to the document. Where Markdown can only be shown inside pi, or the pane or window cannot be opened, the tool opens nothing and tells the agent to ask the product owner to type `/open <file>`: a view that fills the screen must not appear in the middle of a run. It refuses the files `/open` refuses, with the same reasons. A browser that does not open is reported. When the system's opener ends with an error, `/open` tells the user and `open_file` tells the agent, naming the file. An opener still running after 5 seconds counts as having opened the file. Today only an opener that cannot be started is reported. Accepted limits: in tmux the document is laid out for the width of the pane, and in a new window for 80 columns, and it is not wrapped again on a resize; it shows the file as it was when opened, so a changed file is opened again. Out of scope: `/edit`, and a side panel inside pi." | The product owner wants to read a document and talk to the agent about it at the same time; the agent had no tool to open a file; and a browser that failed after its start was not reported | none |
