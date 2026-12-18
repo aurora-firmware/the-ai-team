@@ -39,12 +39,18 @@ export function noFile(file: string): string {
   return `${file}: there is no file at this path.`;
 }
 
+/** What a file is by its extension, in any case. */
+export function fileKind(file: string): "markdown" | "html" | "other" {
+  const extension = extname(file).toLowerCase();
+  if (MARKDOWN_EXTENSIONS.includes(extension)) return "markdown";
+  return HTML_EXTENSIONS.includes(extension) ? "html" : "other";
+}
+
 /** How `/open` shows the file at `file`, or why it does not. */
 export function decideOpen(file: string, isFile: boolean): OpenDecision {
   if (!isFile) return { kind: "refusal", message: noFile(file) };
-  const extension = extname(file).toLowerCase();
-  if (MARKDOWN_EXTENSIONS.includes(extension)) return { kind: "markdown" };
-  if (HTML_EXTENSIONS.includes(extension)) return { kind: "html" };
+  const kind = fileKind(file);
+  if (kind !== "other") return { kind };
   return {
     kind: "refusal",
     message: `${file}: it is neither Markdown nor HTML, so /open cannot show it. Use /edit to change it.`,
@@ -93,15 +99,32 @@ export function registerFiles(pi: ExtensionAPI): void {
     handler: async (args, ctx) => {
       const file = resolveFile(args, ctx);
       if (file === undefined) return;
-      if (!isFile(file)) return ctx.ui.notify(noFile(file), "error");
-      const editor = editorCommand(process.env);
-      if (!canRun(editor)) {
-        return ctx.ui.notify(`There is no editor to run (${editor}): set EDITOR to the one you use.`, "error");
-      }
-      if (process.env.TMUX) editInTmuxWindow(editor, file, ctx);
-      else await editInTerminal(editor, file, ctx);
+      const found = findEditor(file);
+      if ("failure" in found) return ctx.ui.notify(found.failure, "error");
+      if (process.env.TMUX) {
+        const failure = editInTmuxWindow(found.editor, file);
+        if (failure !== undefined) ctx.ui.notify(failure, "error");
+      } else await editInTerminal(found.editor, file, ctx);
     },
   });
+}
+
+/** The editor that can edit the file, or why there is none. */
+function findEditor(file: string): { editor: string } | { failure: string } {
+  if (!isFile(file)) return { failure: noFile(file) };
+  const editor = editorCommand(process.env);
+  if (canRun(editor)) return { editor };
+  return { failure: `There is no editor to run (${editor}): set EDITOR to the one you use.` };
+}
+
+/**
+ * Edits the file as `/edit` does, for a caller that has pi's screen: in tmux in a window of its
+ * own, else on the screen until the editor ends. Returns why it failed, or nothing.
+ */
+export function editFile(file: string, tui: TUI): string | undefined {
+  const found = findEditor(file);
+  if ("failure" in found) return found.failure;
+  return process.env.TMUX ? editInTmuxWindow(found.editor, file) : editOnScreen(found.editor, file, tui);
 }
 
 /** The file the command names: relative to the project folder, spaces included. */
@@ -130,7 +153,7 @@ function canRun(editor: string): boolean {
  * An error, a non-zero status or a signal rejects with the file's name; after the limit the file
  * counts as opened, and how the opener ends later is ignored.
  */
-function openInBrowser(file: string): Promise<void> {
+export function openInBrowser(file: string): Promise<void> {
   const opener = process.platform === "darwin" ? "open" : "xdg-open";
   return new Promise((resolveOpen, reject) => {
     const child = spawn(opener, [file], { detached: true, stdio: "ignore" });
@@ -328,30 +351,34 @@ function markdownView({ text, title, tui, theme, keybindings, done }: MarkdownVi
   };
 }
 
-/** In tmux the editor gets a window of its own and pi stays usable. */
-function editInTmuxWindow(editor: string, file: string, ctx: ExtensionCommandContext): void {
+/** In tmux the editor gets a window of its own and pi stays usable. Returns why none opened, or nothing. */
+function editInTmuxWindow(editor: string, file: string): string | undefined {
   const result = spawnSync("tmux", ["new-window", "-n", "edit", ...editorArguments(editor, file)], {
     encoding: "utf8",
   });
-  if (result.status !== 0) {
-    ctx.ui.notify(`${file}: tmux did not open a window for the editor: ${result.stderr || result.error?.message}`, "error");
-  }
+  if (result.status === 0) return undefined;
+  return `${file}: tmux did not open a window for the editor: ${result.stderr || result.error?.message}`;
 }
 
 /** Outside tmux pi's screen stops until the editor ends, and is then drawn again. */
 async function editInTerminal(editor: string, file: string, ctx: ExtensionCommandContext): Promise<void> {
   if (ctx.mode !== "tui") return ctx.ui.notify(`${file}: the editor needs pi's terminal screen.`, "error");
-  const status = await ctx.ui.custom<number | null>((tui, _theme, _keybindings, done) => {
-    tui.stop();
-    process.stdout.write(CLEAR_SCREEN);
-    const [program = "sh", ...rest] = editorArguments(editor, file);
-    const result = spawnSync(program, rest, { stdio: "inherit" });
-    tui.start();
-    tui.requestRender(true);
-    done(result.status);
+  const failure = await ctx.ui.custom<string | undefined>((tui, _theme, _keybindings, done) => {
+    done(editOnScreen(editor, file, tui));
     return { render: () => [], invalidate() {} };
   });
-  if (status !== 0) ctx.ui.notify(`${file}: the editor ended with status ${status ?? "none"}.`, "error");
+  if (failure !== undefined) ctx.ui.notify(failure, "error");
+}
+
+/** Gives the editor pi's terminal until it ends. Returns the message of a status other than 0, or nothing. */
+function editOnScreen(editor: string, file: string, tui: TUI): string | undefined {
+  tui.stop();
+  process.stdout.write(CLEAR_SCREEN);
+  const [program = "sh", ...rest] = editorArguments(editor, file);
+  const { status } = spawnSync(program, rest, { stdio: "inherit" });
+  tui.start();
+  tui.requestRender(true);
+  return status === 0 ? undefined : `${file}: the editor ended with status ${status ?? "none"}.`;
 }
 
 /** `sh` runs the editor, which is shell code, with the file as an argument of its own: a file name is never shell code. */

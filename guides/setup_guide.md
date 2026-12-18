@@ -43,7 +43,7 @@ It is not on your own terminal's PATH either, so ask pi's agent to run the comma
 It offers the skills as `/ai-team:<name>` commands (`/ai-team:dev-loop`), and runs each role in a conversation of its own; nothing is copied into your project.
 When a session starts in an ai-team project and uv is missing, pi tells you.
 It has no work board.
-The commands `/ai-models`, `/open` and `/edit`, and updating, are in [`cli/docs/usage.md`](../cli/docs/usage.md#with-the-pi-extension).
+The commands `/ai-models`, `/open`, `/edit` and `/board`, and updating, are in [`cli/docs/usage.md`](../cli/docs/usage.md#with-the-pi-extension).
 
 **A standalone install** gives you the `ai-team` command in your own terminal.
 The agents and skills still come from the plugin or the extension.
