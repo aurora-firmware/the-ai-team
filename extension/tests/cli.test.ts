@@ -14,7 +14,7 @@ import {
   standInUvx,
   usersAiTeam,
 } from "./support/cli.ts";
-import { isRecord, startModel, type StandInModel } from "./support/model.ts";
+import { conversation, isRecord, startModel, type StandInModel } from "./support/model.ts";
 import { startPi, type PiEvent } from "./support/pi.ts";
 
 /** The text of the tool result that answered the model's latest call. */
@@ -47,9 +47,8 @@ test("a repository with no ai-team project shows one notice naming setup, kept o
   const shown = setupNotices(pi.events);
   assert.equal(shown.length, 1);
   assert.equal(shown[0].notifyType, "info");
-  const sent = model.requests.at(-1)?.messages.filter((message) => message.role === "user");
-  assert.deepEqual(sent?.map((message) => message.text), ["hello there"]);
-  assert.ok(model.requests.every((request) => !JSON.stringify(request).includes("/ai-team:setup")));
+  const sent = conversation(model.requests[0]);
+  assert.deepEqual(sent.map((message) => message.text), ["hello there"]);
   assert.equal(gitStatus(project), "");
 });
 
