@@ -27,6 +27,15 @@ export interface PiScreen {
   tmux(...words: string[]): string;
   /** Types one line in pi's editor and sends it with Enter. */
   enter(line: string): Promise<void>;
+  /** The pane that holds the document `/open` showed beside pi, in a pane or in a window: the one that is not pi's. */
+  readonly document: {
+    /** The text on the document's screen; empty while there is none. */
+    visible(): string;
+    /** Sends one key to the document's pane. */
+    press(key: string): void;
+  };
+  /** The id of the pane that has the keyboard. */
+  activePane(): string;
 }
 
 /**
@@ -45,7 +54,8 @@ export async function startPiScreen(options: PiOptions, { isOutsideTmux = false 
     "tmux",
     [...server, "-u", "-C", "new-session", "-x", "150", "-y", "50", "-c", project]
       .concat("env", ...removed, ...variables, command, ...args),
-    { env: { PATH: process.env.PATH, TERM: "xterm-256color" } },
+    // The server passes its environment to the panes it opens. A `less` there draws box characters as UTF-8 whatever the host's locale.
+    { env: { PATH: process.env.PATH, TERM: "xterm-256color", LESSCHARSET: "utf-8" } },
   );
   const changes = new Recording<string>();
   client.stdout.setEncoding("utf8").on("data", (text: string) => changes.add(text));
@@ -65,6 +75,9 @@ export async function startPiScreen(options: PiOptions, { isOutsideTmux = false 
     }
   };
   const waitForText = (text: string) => waitUntil(() => read().includes(text));
+
+  const documentPane = () =>
+    tmux("list-panes", "-a", "-F", "#{pane_id}").trim().split("\n").find((id) => id !== "" && id !== paneId());
 
   // Each pane's program leads a process group: pi's holds an editor that has its terminal, and
   // an editor in a window of its own has another.
@@ -95,6 +108,18 @@ export async function startPiScreen(options: PiOptions, { isOutsideTmux = false 
       return paneId();
     },
     tmux,
+    document: {
+      visible: () => {
+        const id = documentPane();
+        return id === undefined ? "" : tmux("capture-pane", "-p", "-J", "-t", id);
+      },
+      press: (key) => {
+        const id = documentPane();
+        if (id === undefined) throw new Error("No document is open beside pi.");
+        tmux("send-keys", "-t", id, key);
+      },
+    },
+    activePane: () => tmux("display-message", "-p", "#{pane_id}").trim(),
     press: (key) => void tmux("send-keys", "-t", paneId(), key),
     enter: async (line) => {
       tmux("send-keys", "-t", paneId(), "-l", line);
