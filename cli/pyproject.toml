@@ -5,7 +5,6 @@ description = "AI-team CLI: manage specs, tasks, bugs, and ADRs from the termina
 requires-python = ">=3.14"
 dependencies = [
     "typer>=0.12",
-    "rich>=13",
 ]
 
 [project.scripts]

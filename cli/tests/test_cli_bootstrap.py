@@ -245,3 +245,19 @@ def test_missing_project_root_prints_clean_error_and_exits_1(monkeypatch, tmp_pa
     assert result.exception is None or isinstance(result.exception, SystemExit)
     assert ".ai-team.toml" in result.stderr
     assert "/ai-team:setup" in result.stderr
+
+
+def test_print_table_pads_each_column_to_its_widest_cell(capsys):
+    """render.print_table writes aligned columns and cuts nothing."""
+    from ai_team.render import print_table
+
+    long_title = "A title that is longer than any terminal is wide " * 3
+    print_table(
+        ["ID", "Title", "Status"],
+        [["T-001", "Short", "pending"], ["T-002", long_title, ""]],
+    )
+
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "ID     Title" + " " * (len(long_title) - 5) + "  Status"
+    assert lines[1] == "T-001  Short" + " " * (len(long_title) - 5) + "  pending"
+    assert lines[2] == "T-002  " + long_title.rstrip()

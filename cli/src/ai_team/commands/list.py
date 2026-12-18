@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import typer
-from rich.table import Table
 
 from ai_team.commands._shared import artifact_object, project_root
 from ai_team.core.models import parse_artifact
@@ -52,7 +51,6 @@ def _collect_by_status(
 
 
 def _emit(
-    title: str,
     columns: list[str],
     objects: list[dict[str, object]],
     as_json: bool,
@@ -61,12 +59,10 @@ def _emit(
     if as_json:
         print_json(objects)
         return
-    table = Table(title=title)
-    for name in columns:
-        table.add_column(name)
-    for obj in objects:
-        table.add_row(*(str(obj.get(column.lower(), "")) for column in columns))
-    print_table(table)
+    print_table(
+        columns,
+        [[str(obj.get(column.lower(), "")) for column in columns] for obj in objects],
+    )
 
 
 @app.command()
@@ -86,7 +82,6 @@ def tasks(
         if plan_aliases is None or obj.get("plan") in plan_aliases
     ]
     _emit(
-        "Tasks",
         ["ID", "Title", "Status", "Priority", "Assigned-Role"],
         objects,
         as_json,
@@ -100,7 +95,7 @@ def bugs(
 ) -> None:
     """List bugs from the tracker."""
     objects = _collect_by_status(project_root("tracker").bugs, state, "bug")
-    _emit("Bugs", ["ID", "Title", "Status", "Severity"], objects, as_json)
+    _emit(["ID", "Title", "Status", "Severity"], objects, as_json)
 
 
 @app.command()
@@ -110,7 +105,7 @@ def specs(
 ) -> None:
     """List specs from the project specs folder."""
     objects = _collect_markdown_files(project_root("project_dir").specs, state, "spec")
-    _emit("Specs", ["ID", "Title", "Status", "Version"], objects, as_json)
+    _emit(["ID", "Title", "Status", "Version"], objects, as_json)
 
 
 @app.command("change-requests")
@@ -124,4 +119,4 @@ def change_requests(
     objects = _collect_by_status(
         project_root("tracker").change_requests, state, "change-request"
     )
-    _emit("Change Requests", ["ID", "Title", "Status"], objects, as_json)
+    _emit(["ID", "Title", "Status"], objects, as_json)

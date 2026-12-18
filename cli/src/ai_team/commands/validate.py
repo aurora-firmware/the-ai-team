@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import typer
-from rich.table import Table
 
 from ai_team.commands._shared import hint_missing_overview, project_root
 from ai_team.core.plan_checks import validate_plan
@@ -18,19 +17,10 @@ app = typer.Typer(
 
 
 def _render_findings_table(findings: list[dict[str, str]]) -> None:
-    table = Table(title="Validation Findings")
-    table.add_column("Path")
-    table.add_column("Level")
-    table.add_column("Code")
-    table.add_column("Message")
-    for finding in findings:
-        table.add_row(
-            finding["path"],
-            finding["level"],
-            finding["code"],
-            finding["message"],
-        )
-    print_table(table)
+    columns = ["Path", "Level", "Code", "Message"]
+    print_table(
+        columns, [[finding[name.lower()] for name in columns] for finding in findings]
+    )
 
 
 def _report(payload: list[dict[str, str]], as_json: bool) -> None:

@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 from typing import Literal
 
 import typer
-from rich.markdown import Markdown
 from typer.core import TyperGroup
 
 from ai_team.commands._shared import artifact_object, project_root
 from ai_team.core.fs import read_artifact
 from ai_team.core.locator import ProjectRoot
 from ai_team.core.tracker import iter_items
-from ai_team.render import console, print_json
+from ai_team.render import print_json
 
 NAME = "show"
 
@@ -129,5 +129,4 @@ def default(
         print_json({**artifact_object(model, selected), "body": body})
         return
 
-    # AC-1 requires rendering markdown output through Rich.
-    console.print(Markdown(selected.read_text(encoding="utf-8")))
+    sys.stdout.write(selected.read_text(encoding="utf-8"))

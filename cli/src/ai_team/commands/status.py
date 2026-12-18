@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 import typer
-from rich.markdown import Markdown
 
 from ai_team.commands._shared import hint_missing_overview, project_root
 from ai_team.core.config import baseline_test_command, release_branch
@@ -16,7 +16,7 @@ from ai_team.core.locator import ProjectRoot
 from ai_team.core.models import Artifact, parse_artifact
 from ai_team.core.tracker import iter_items
 from ai_team.core.workitems import product_phase
-from ai_team.render import console, print_json
+from ai_team.render import print_json
 
 NAME = "status"
 app = typer.Typer(help="Show a Gate 5 status summary.", invoke_without_command=True)
@@ -301,4 +301,4 @@ def default(
         return
     for entry in _INVALID:
         typer.echo(f"Skipped {entry['path']}: {entry['reason']}", err=True)
-    console.print(Markdown(_to_markdown(payload)))
+    sys.stdout.write(_to_markdown(payload))
