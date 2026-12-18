@@ -109,6 +109,8 @@ The design is in [`architecture.md`](architecture.md#the-pi-extension-s-012).
 - **Programs for reading beside the conversation (CR-014).** `less`, with `tmux` or
   `x-terminal-emulator`, all found on the user's `PATH`; with none of them `/open` shows the document
   inside pi. The tests need `less` too, so the `test` job installs it beside `tmux`.
+- **Programs for the board (S-012 REQ-027, pending amendment).** `git`, on the user's
+  `PATH`, tells which entries git ignores; without it, nothing is left out but `.git`.
 - **Rejected.** A third CI job: S-010 names two checks and makes a release wait for those
   two. A container with both Node and uv: one more image to build and keep. Debian's
   `nodejs` package: too old for pi. Vitest: a dependency for what Node already does.
