@@ -1,6 +1,6 @@
 ---
 title: GitHub Actions CI for CLI tests and Ruff formatting checks
-version: '0.4'
+version: '0.5'
 status: approved  # draft | review | approved | superseded
 created: '2026-05-14'
 author: planner
@@ -410,7 +410,7 @@ is set here.
 - **The self-hosted runner has Docker and outbound network access.** Confirmed in
   CR-003: every job pulls its container from `ghcr.io` and installs git with
   `apt-get`. Without either, no job starts. `lint` and `test` also download Node 24 and
-  the npm packages, and `test` installs `tmux`.
+  the npm packages, and `test` installs `tmux` and `less`.
 - **The `ghcr.io/astral-sh/uv:python3.14-trixie-slim` image** provides `uv` and
   Python 3.14. If it is withdrawn or changes Python version, every job fails at
   container start or at `uv sync`.
@@ -460,3 +460,4 @@ runner's network access is confirmed there too.
 | 2026-12-17 | REQ-004 statement, AC-004.1 and AC-004.2: `test` also runs the pi extension's tests, and a failure there does not keep the CLI suite from running. REQ-006 statement: both test suites pass in a shallow checkout. REQ-010 and AC-010.1 added: `lint` type-checks the extension and checks the plugin's files. REQ-008 statement, AC-008.1 and AC-008.2: a tag that differs from the plugin version publishes nothing. Purpose, Users and Journeys, Interfaces (Consumed), Workflow, Assumptions and Success Criterion 1 follow. Version bumped to 0.3. Driven by spec-truth reconciliation. No scope change | The workflow is right and the spec was stale: T-228 added the extension's checks for S-012 (`f2ab6cdb`), and the plugin checks of 2026-12-01 (`3c3797a6`), which S-011 relies on, were never described here | none |
 | 2026-12-17 | spec-truth reconciliation — FAIL | re-run on 0.3: the first corrections hold; the plugin-version condition is missing from four summaries and from the scenarios, and AC-010.1 omits faulty scripts; amend the spec; pull-request checks still wait for the product owner | none |
 | 2026-12-17 | Purpose, Users and Journeys (cutting a release), Workflow and Success Criterion 3: a version tag publishes a Release only when it also equals the plugin version, as REQ-008 says. AC-008.3 added: a tag that differs from the plugin version. AC-010.1 Given: also a faulty plugin launcher or session-start script. Version bumped to 0.4. Driven by spec-truth reconciliation, re-run on 0.3. No scope change | The workflow is right: it has made both checks since 2026-12-01 (`3c3797a6`), but the summaries and the scenarios did not follow REQ-008 and REQ-010 | none |
+| 2026-12-18 | Assumptions and Dependencies: `test` installs `tmux` and `less` (was: `tmux`). No REQ or AC is added, changed or retired. Version bumped to 0.5. Driven by CR-014, which the product owner approved: "'`test` installs `tmux`' becomes '`test` installs `tmux` and `less`'. No requirement or criterion changes." | The pi extension's tests also need `less`, to show Markdown beside the conversation (S-012 REQ-018) | none |
