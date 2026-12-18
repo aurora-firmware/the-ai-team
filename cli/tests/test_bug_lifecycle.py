@@ -8,10 +8,10 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
 from ai_team.core.fs import read_artifact, update_status
 from ai_team.core.models import parse_bug
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 BUG_TEMPLATE = """\
@@ -53,12 +53,12 @@ def test_bug_transition_updates_status_in_place(
     monkeypatch, tmp_path, command, from_status, to_status
 ):
     """Bug transitions set the status field and leave the file where it is."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     path = _write_bug(tmp_path, "B-007", from_status)
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["bug", command, "B-007"])
+    result = CliRunner().invoke(main, ["bug", command, "B-007"])
 
     assert result.exit_code == 0, result.output
     assert path.exists()
@@ -67,7 +67,7 @@ def test_bug_transition_updates_status_in_place(
 
 def test_bug_block_sets_blocked_and_appends_reason(monkeypatch, tmp_path):
     """`bug block --reason` sets blocked status and logs a dated reason entry."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     path = _write_bug(tmp_path, "B-012", "in-progress")
     with path.open("a", encoding="utf-8") as fh:
@@ -75,7 +75,7 @@ def test_bug_block_sets_blocked_and_appends_reason(monkeypatch, tmp_path):
 
     monkeypatch.chdir(tmp_path)
     reason = "deferred by the product owner"
-    result = CliRunner().invoke(app, ["bug", "block", "B-012", "--reason", reason])
+    result = CliRunner().invoke(main, ["bug", "block", "B-012", "--reason", reason])
 
     assert result.exit_code == 0, result.output
     assert parse_bug(path).status == "blocked"
@@ -87,13 +87,13 @@ def test_bug_block_sets_blocked_and_appends_reason(monkeypatch, tmp_path):
 
 def test_bug_block_accepts_resolved_bug(monkeypatch, tmp_path):
     """`bug block` can block a bug from any status."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     path = _write_bug(tmp_path, "B-013", "resolved")
 
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(
-        app, ["bug", "block", "B-013", "--reason", "regressed, waiting on upstream"]
+        main, ["bug", "block", "B-013", "--reason", "regressed, waiting on upstream"]
     )
 
     assert result.exit_code == 0, result.output
@@ -113,13 +113,13 @@ def test_bug_lifecycle_command_is_idempotent_when_already_in_destination_status(
     monkeypatch, tmp_path, command, status, extra_args
 ):
     """A bug already in the target status is left byte-for-byte unchanged."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     path = _write_bug(tmp_path, "B-009", status)
     before_bytes = path.read_bytes()
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["bug", command, "B-009", *extra_args])
+    result = CliRunner().invoke(main, ["bug", command, "B-009", *extra_args])
 
     assert result.exit_code == 0
     assert f"already in {status}" in result.output
@@ -139,13 +139,13 @@ def test_bug_lifecycle_command_rejects_unexpected_source_status(
     monkeypatch, tmp_path, command, status
 ):
     """A shortcut command refuses a bug that is not in its expected source status."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     path = _write_bug(tmp_path, "B-010", status)
     before_bytes = path.read_bytes()
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["bug", command, "B-010"])
+    result = CliRunner().invoke(main, ["bug", command, "B-010"])
 
     assert result.exit_code != 0
     assert f"is '{status}'" in result.stderr
@@ -165,12 +165,12 @@ def test_bug_lifecycle_command_reports_not_found_and_names_tracker_folder(
     monkeypatch, tmp_path, command, extra_args
 ):
     """A missing bug ID returns non-zero and names the tracker bugs folder."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["bug", command, "B-999", *extra_args])
+    result = CliRunner().invoke(main, ["bug", command, "B-999", *extra_args])
 
     assert result.exit_code != 0
     assert "not found" in result.stderr.lower()
@@ -215,16 +215,16 @@ def test_bug_unblock_restores_the_status_held_before_block(
     monkeypatch, tmp_path, before
 ):
     """A bug deferred while open comes back open, not in-progress."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     path = _write_bug(tmp_path, "B-020", before)
     monkeypatch.chdir(tmp_path)
 
-    result = CliRunner().invoke(app, ["bug", "block", "B-020", "--reason", "defer"])
+    result = CliRunner().invoke(main, ["bug", "block", "B-020", "--reason", "defer"])
     assert result.exit_code == 0, result.output
     assert parse_bug(path).blocked_from == before
 
-    result = CliRunner().invoke(app, ["bug", "unblock", "B-020"])
+    result = CliRunner().invoke(main, ["bug", "unblock", "B-020"])
     assert result.exit_code == 0, result.output
     bug = parse_bug(path)
     assert bug.status == before
@@ -234,13 +234,13 @@ def test_bug_unblock_restores_the_status_held_before_block(
 
 def test_bug_unblock_leaves_a_bug_that_is_not_blocked_unchanged(monkeypatch, tmp_path):
     """`bug unblock` on a bug that is not blocked changes nothing."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     path = _write_bug(tmp_path, "B-021", "open")
     before_bytes = path.read_bytes()
     monkeypatch.chdir(tmp_path)
 
-    result = CliRunner().invoke(app, ["bug", "unblock", "B-021"])
+    result = CliRunner().invoke(main, ["bug", "unblock", "B-021"])
 
     assert result.exit_code == 0
     assert "not blocked" in result.output

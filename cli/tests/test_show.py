@@ -3,8 +3,8 @@
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 
@@ -94,7 +94,7 @@ def _adr(id: str, title: str, body: str) -> str:
 
 def test_show_exact_id_single_match_prints_markdown(monkeypatch, tmp_path):
     """`ai-team show T-001` prints markdown when exactly one file matches."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     task_path = (
         tmp_path / ".ai-team" / "tracker" / "tasks" / "T-001-initial-scaffold.md"
@@ -102,7 +102,7 @@ def test_show_exact_id_single_match_prints_markdown(monkeypatch, tmp_path):
     _write(task_path, _task("T-001", "Initial scaffold", "Task body line."))
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["show", "T-001"])
+    result = CliRunner().invoke(main, ["show", "T-001"])
 
     assert result.exit_code == 0
     assert "Initial scaffold" in result.stdout
@@ -113,13 +113,13 @@ def test_show_json_returns_flat_fields_path_and_body(monkeypatch, tmp_path):
     """`--json` emits one JSON object and no Rich output."""
     import json
 
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     task_path = tmp_path / ".ai-team" / "tracker" / "tasks" / "T-002-json-case.md"
     _write(task_path, _task("T-002", "JSON case", "Body for json."))
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["show", "T-002", "--json"])
+    result = CliRunner().invoke(main, ["show", "T-002", "--json"])
 
     assert result.exit_code == 0
     payload = json.loads(result.stdout)
@@ -169,7 +169,7 @@ def test_show_resolves_ids_across_artifact_types_and_states(
     monkeypatch, tmp_path, artifact_path, identifier, expected_text
 ):
     """IDs resolve across tasks/bugs/specs/decisions and state folders."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     if artifact_path[0] == "tasks":
         path = tmp_path / ".ai-team" / "tracker" / "tasks" / artifact_path[2]
@@ -187,7 +187,7 @@ def test_show_resolves_ids_across_artifact_types_and_states(
     _write(path, content)
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["show", identifier])
+    result = CliRunner().invoke(main, ["show", identifier])
 
     assert result.exit_code == 0
     assert expected_text in result.stdout
@@ -197,7 +197,7 @@ def test_show_multiple_matches_prints_candidates_to_stderr_and_exits_non_zero(
     monkeypatch, tmp_path
 ):
     """Ambiguous identifiers print candidate paths to stderr and exit non-zero."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     first = tmp_path / ".ai-team" / "tracker" / "tasks" / "T-100-shared-slug.md"
     second = tmp_path / ".ai-team" / "tracker" / "tasks" / "T-101-shared-slug.md"
@@ -205,7 +205,7 @@ def test_show_multiple_matches_prints_candidates_to_stderr_and_exits_non_zero(
     _write(second, _task("T-101", "Shared slug two", "Body two."))
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["show", "shared-slug"])
+    result = CliRunner().invoke(main, ["show", "shared-slug"])
 
     assert result.exit_code != 0
     assert str(first) in result.stderr
@@ -217,13 +217,13 @@ def test_show_no_match_prints_not_found_with_searched_roots_and_exits_non_zero(
     monkeypatch, tmp_path
 ):
     """No matches print a not-found message naming searched roots and exit non-zero."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     (tmp_path / ".ai-team" / "tracker" / "tasks").mkdir(parents=True)
     (tmp_path / ".ai-team" / "tracker" / "bugs").mkdir(parents=True)
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["show", "T-999"])
+    result = CliRunner().invoke(main, ["show", "T-999"])
 
     assert result.exit_code != 0
     stderr = result.stderr

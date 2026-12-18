@@ -8,11 +8,11 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
-from ai_team.cli import app
+from ai_team.cli import main
 from ai_team.commands._shared import project_root
 from ai_team.core.config import SettingMissing
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 runner = CliRunner()
@@ -60,7 +60,7 @@ def test_project_root_ignores_a_group_it_does_not_declare_ac_021_1(
 def test_status_json_without_release_branch_writes_nothing_ac_1(tmp_path, monkeypatch):
     _committed_project(tmp_path, "git.release_branch")
     monkeypatch.chdir(tmp_path)
-    result = runner.invoke(app, ["status", "--json"])
+    result = runner.invoke(main, ["status", "--json"])
     assert result.exit_code == 1
     assert result.stdout == ""
     assert _git(tmp_path, "status", "--porcelain") == ""
@@ -70,7 +70,7 @@ def test_spec_new_json_without_project_dir_creates_no_file_ac_2(tmp_path, monkey
     make_project(tmp_path, omit=["project.dir"])
     before = _files(tmp_path)
     monkeypatch.chdir(tmp_path)
-    result = runner.invoke(app, ["spec", "new", "X", "--json"])
+    result = runner.invoke(main, ["spec", "new", "X", "--json"])
     assert result.exit_code == 1
     assert result.stdout == ""
     assert _files(tmp_path) == before
@@ -79,7 +79,7 @@ def test_spec_new_json_without_project_dir_creates_no_file_ac_2(tmp_path, monkey
 def test_validate_without_tracker_dir_names_the_key_ac_3(tmp_path, monkeypatch):
     make_project(tmp_path, omit=["tracker.dir"])
     monkeypatch.chdir(tmp_path)
-    result = runner.invoke(app, ["validate"])
+    result = runner.invoke(main, ["validate"])
     assert result.exit_code == 1
     assert "[tracker] dir" in result.stderr
     assert result.stdout == ""
@@ -89,7 +89,7 @@ def test_report_without_release_branch_writes_no_file_req_021(tmp_path, monkeypa
     make_project(tmp_path, omit=["git.release_branch"])
     before = _files(tmp_path)
     monkeypatch.chdir(tmp_path)
-    result = runner.invoke(app, ["report"])
+    result = runner.invoke(main, ["report"])
     assert result.exit_code == 1
     assert result.stdout == ""
     assert _files(tmp_path) == before
@@ -98,14 +98,14 @@ def test_report_without_release_branch_writes_no_file_req_021(tmp_path, monkeypa
 def test_list_specs_does_not_need_the_tracker_req_021(tmp_path, monkeypatch):
     make_project(tmp_path, omit=["tracker.dir"])
     monkeypatch.chdir(tmp_path)
-    result = runner.invoke(app, ["list", "specs", "--json"])
+    result = runner.invoke(main, ["list", "specs", "--json"])
     assert result.exit_code == 0
 
 
 def test_list_tasks_without_tracker_dir_writes_nothing_req_021(tmp_path, monkeypatch):
     make_project(tmp_path, omit=["tracker.dir"])
     monkeypatch.chdir(tmp_path)
-    result = runner.invoke(app, ["list", "tasks", "--json"])
+    result = runner.invoke(main, ["list", "tasks", "--json"])
     assert result.exit_code == 1
     assert result.stdout == ""
 
@@ -118,14 +118,14 @@ def test_show_spec_id_does_not_need_the_tracker_req_021(tmp_path, monkeypatch):
         encoding="utf-8",
     )
     monkeypatch.chdir(tmp_path)
-    result = runner.invoke(app, ["show", "S-001", "--json"])
+    result = runner.invoke(main, ["show", "S-001", "--json"])
     assert result.exit_code == 0
 
 
 def test_show_task_id_without_tracker_dir_writes_nothing_req_021(tmp_path, monkeypatch):
     make_project(tmp_path, omit=["tracker.dir"])
     monkeypatch.chdir(tmp_path)
-    result = runner.invoke(app, ["show", "T-001", "--json"])
+    result = runner.invoke(main, ["show", "T-001", "--json"])
     assert result.exit_code == 1
     assert result.stdout == ""
 
@@ -140,7 +140,7 @@ def test_show_slug_fragment_with_an_id_prefix_searches_every_folder_req_021(
         encoding="utf-8",
     )
     monkeypatch.chdir(tmp_path)
-    result = runner.invoke(app, ["show", "b-tree", "--json"])
+    result = runner.invoke(main, ["show", "b-tree", "--json"])
     assert result.exit_code == 0
 
 
@@ -149,13 +149,13 @@ def test_task_start_without_integration_branch_changes_nothing_ac_1(
 ):
     _committed_project(tmp_path, "git.integration_branch")
     monkeypatch.chdir(tmp_path)
-    created = runner.invoke(app, ["task", "new", "X", "--status", "pending", "--json"])
+    created = runner.invoke(main, ["task", "new", "X", "--status", "pending", "--json"])
     assert created.exit_code == 0, created.stderr
     path = Path(json.loads(created.stdout)["path"])
     before = path.read_text(encoding="utf-8")
     branches = _git(tmp_path, "branch", "--list")
     task_id = json.loads(created.stdout)["id"]
-    result = runner.invoke(app, ["task", "start", task_id])
+    result = runner.invoke(main, ["task", "start", task_id])
     assert result.exit_code == 1
     assert "[git] integration_branch" in result.stderr
     assert _git(tmp_path, "branch", "--list") == branches
@@ -166,7 +166,7 @@ def test_task_new_json_without_tracker_dir_creates_no_file_ac_2(tmp_path, monkey
     make_project(tmp_path, omit=["tracker.dir"])
     before = _files(tmp_path)
     monkeypatch.chdir(tmp_path)
-    result = runner.invoke(app, ["task", "new", "X", "--json"])
+    result = runner.invoke(main, ["task", "new", "X", "--json"])
     assert result.exit_code == 1
     assert result.stdout == ""
     assert _files(tmp_path) == before
@@ -175,7 +175,7 @@ def test_task_new_json_without_tracker_dir_creates_no_file_ac_2(tmp_path, monkey
 def test_tracker_path_without_tracker_dir_names_the_key_ac_3(tmp_path, monkeypatch):
     make_project(tmp_path, omit=["tracker.dir"])
     monkeypatch.chdir(tmp_path)
-    result = runner.invoke(app, ["tracker", "path"])
+    result = runner.invoke(main, ["tracker", "path"])
     assert result.exit_code == 1
     assert "[tracker] dir" in result.stderr
     assert result.stdout == ""
@@ -204,7 +204,7 @@ def test_tracker_new_does_not_need_project_dir_req_013(
         encoding="utf-8",
     )
     monkeypatch.chdir(tmp_path)
-    result = runner.invoke(app, command)
+    result = runner.invoke(main, command)
     assert result.exit_code == 0, result.stderr
     assert Path(json.loads(result.stdout)["path"]).is_file()
     assert "[project] dir" not in result.stderr
@@ -224,7 +224,7 @@ def test_unparsable_marker_is_reported_as_invalid_not_missing_req_013(
     )
     before = _files(tmp_path)
     monkeypatch.chdir(tmp_path)
-    result = runner.invoke(app, command)
+    result = runner.invoke(main, command)
     assert result.exit_code == 1
     assert result.stdout == ""
     assert ".ai-team.toml is invalid" in result.stderr

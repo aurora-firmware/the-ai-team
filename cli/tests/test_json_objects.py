@@ -7,8 +7,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 
@@ -17,9 +17,9 @@ def _git(cwd: Path, *args: str) -> None:
 
 
 def _invoke_json(*args: str) -> object:
-    from ai_team.cli import app
+    from ai_team.cli import main
 
-    result = CliRunner().invoke(app, [*args, "--json"])
+    result = CliRunner().invoke(main, [*args, "--json"])
     assert result.exit_code == 0, result.output
     return json.loads(result.stdout)
 

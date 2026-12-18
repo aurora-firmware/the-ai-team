@@ -52,7 +52,7 @@ def _version_callback(value: bool) -> None:
 
 
 @app.callback()
-def main(
+def _root(
     version: Annotated[
         Optional[bool],
         typer.Option(
@@ -65,3 +65,12 @@ def main(
     ] = None,
 ) -> None:
     """ai-team — AI-team artifact management CLI."""
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the CLI on *argv* (``sys.argv[1:]`` when None) and return its exit code."""
+    try:
+        app(args=argv, prog_name="ai-team")
+    except SystemExit as exc:
+        return exc.code if isinstance(exc.code, int) else int(exc.code is not None)
+    return 0

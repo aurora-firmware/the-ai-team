@@ -4,10 +4,10 @@ import json
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
-from ai_team.cli import app
+from ai_team.cli import main
 from ai_team.core.models import parse_spec
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 from tests.spec_fixtures import EXPORT_REQUIREMENT, SPEC_SECTIONS, feature_spec_body
 
@@ -29,7 +29,7 @@ def _write_spec(
 
 def _validate(monkeypatch, root: Path) -> tuple[int, list[dict[str, str]]]:
     monkeypatch.chdir(root)
-    result = CliRunner().invoke(app, ["validate", "--specs", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--specs", "--json"])
     assert result.exception is None or isinstance(result.exception, SystemExit), (
         result.output
     )
@@ -40,8 +40,8 @@ def test_cli_generates_feature_spec_and_system_overview(monkeypatch, tmp_path):
     make_project(tmp_path)
     monkeypatch.chdir(tmp_path)
     runner = CliRunner()
-    feature = runner.invoke(app, ["spec", "new", "Export", "--json"])
-    overview = runner.invoke(app, ["spec", "new", "--overview", "--json"])
+    feature = runner.invoke(main, ["spec", "new", "Export", "--json"])
+    overview = runner.invoke(main, ["spec", "new", "--overview", "--json"])
     assert feature.exit_code == overview.exit_code == 0
     content = Path(json.loads(feature.stdout)["path"]).read_text()
     assert set(parse_spec(Path(json.loads(feature.stdout)["path"]))._source_map) == {

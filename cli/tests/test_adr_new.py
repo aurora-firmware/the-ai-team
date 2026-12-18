@@ -4,9 +4,8 @@ import json
 from datetime import date
 from pathlib import Path
 
-from typer.testing import CliRunner
-
 from ai_team.core.models import parse_adr
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 
@@ -14,12 +13,12 @@ def test_adr_new_creates_decision_with_defaults_and_prints_absolute_path(
     monkeypatch, tmp_path
 ):
     """`ai-team adr new` creates one decision file and echoes its absolute path."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["adr", "new", "Use event bus"])
+    result = CliRunner().invoke(main, ["adr", "new", "Use event bus"])
 
     expected = tmp_path / "ai-team" / "decisions" / "ADR-001-use-event-bus.md"
 
@@ -39,13 +38,13 @@ def test_adr_new_creates_decision_with_defaults_and_prints_absolute_path(
 
 def test_adr_new_supports_custom_flags_and_json_output(monkeypatch, tmp_path):
     """`adr new --json` emits id/path and writes frontmatter from supplied flags."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(
-        app,
+        main,
         [
             "adr",
             "new",
@@ -77,7 +76,7 @@ def test_adr_new_supports_custom_flags_and_json_output(monkeypatch, tmp_path):
 
 def test_adr_new_refuses_to_overwrite_when_allocated_path_exists(monkeypatch, tmp_path):
     """Existing output path causes non-zero exit and preserves file bytes."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     decisions = tmp_path / "ai-team" / "decisions"
     make_project(tmp_path)
@@ -87,7 +86,7 @@ def test_adr_new_refuses_to_overwrite_when_allocated_path_exists(monkeypatch, tm
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("ai_team.commands.adr.next_adr_id", lambda _root: "ADR-001")
-    result = CliRunner().invoke(app, ["adr", "new", "Use event bus"])
+    result = CliRunner().invoke(main, ["adr", "new", "Use event bus"])
 
     assert result.exit_code != 0
     assert "already exists" in result.stderr.lower()
@@ -96,12 +95,12 @@ def test_adr_new_refuses_to_overwrite_when_allocated_path_exists(monkeypatch, tm
 
 def test_adr_new_fills_the_heading_with_id_and_title(monkeypatch, tmp_path):
     """`adr new` replaces the template heading placeholder with the ADR id and title."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["adr", "new", "Use event bus"])
+    result = CliRunner().invoke(main, ["adr", "new", "Use event bus"])
 
     assert result.exit_code == 0
     text = Path(result.stdout.strip()).read_text(encoding="utf-8")

@@ -7,12 +7,12 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
 from ai_team.core.config import SettingMissing
 from ai_team.core.locator import find_project_root
 from ai_team.core.models import parse_change_request
 from ai_team.core.tracker import resolve_tracker_dir
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 
@@ -31,9 +31,9 @@ def _git_repo(path: Path) -> Path:
 
 
 def _invoke(*args: str):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
-    return CliRunner().invoke(app, list(args))
+    return CliRunner().invoke(main, list(args))
 
 
 @pytest.fixture

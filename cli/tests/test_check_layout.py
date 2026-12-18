@@ -2,10 +2,9 @@
 
 from pathlib import Path
 
-from typer.testing import CliRunner
-
-from ai_team.cli import app
+from ai_team.cli import main
 from ai_team.core.layout import LayoutFinding
+from tests.cli_runner import CliRunner
 
 
 def test_check_layout_reports_all_findings_in_level_and_path_order(
@@ -31,7 +30,7 @@ def test_check_layout_reports_all_findings_in_level_and_path_order(
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(command, "run_layout_checks", fake_check_layout)
 
-    result = CliRunner().invoke(app, ["check-layout"])
+    result = CliRunner().invoke(main, ["check-layout"])
 
     assert result.exit_code == 1
     assert received_repositories == [tmp_path]
@@ -61,7 +60,7 @@ def test_check_layout_reports_an_unambiguous_clean_result(monkeypatch, tmp_path)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(command, "run_layout_checks", lambda repo: [])
 
-    result = CliRunner().invoke(app, ["check-layout"])
+    result = CliRunner().invoke(main, ["check-layout"])
 
     assert result.exit_code == 0
     assert result.stdout.strip() == "Layout check passed: no findings."
@@ -88,7 +87,7 @@ def test_check_layout_reports_malformed_prerequisite_without_mutating_repository
     before = snapshot()
     monkeypatch.chdir(tmp_path)
 
-    result = CliRunner().invoke(app, ["check-layout"])
+    result = CliRunner().invoke(main, ["check-layout"])
 
     assert result.exit_code == 1
     assert "Path: .ai-team.toml" in result.stdout
@@ -116,7 +115,7 @@ def test_check_layout_resolves_repository_root_from_nested_directory(
     monkeypatch.chdir(nested)
     monkeypatch.setattr(command, "run_layout_checks", fake_check_layout)
 
-    result = CliRunner().invoke(app, ["check-layout"])
+    result = CliRunner().invoke(main, ["check-layout"])
 
     assert result.exit_code == 0
     assert received_repositories == [tmp_path]

@@ -5,10 +5,9 @@ import threading
 from datetime import date
 from pathlib import Path
 
-from typer.testing import CliRunner
-
 from ai_team.core.models import parse_spec
 from ai_team.core.templates import load_template
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 
@@ -20,12 +19,12 @@ def test_spec_new_creates_spec_with_defaults_and_prints_absolute_path(
     monkeypatch, tmp_path
 ):
     """`ai-team spec new` creates one spec file at S-NNN-<slug>.md with default values."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["spec", "new", "Launch Plan"])
+    result = CliRunner().invoke(main, ["spec", "new", "Launch Plan"])
 
     expected = tmp_path / "ai-team" / "specs" / "S-001-launch-plan.md"
 
@@ -48,13 +47,13 @@ def test_spec_new_creates_spec_with_defaults_and_prints_absolute_path(
 
 def test_spec_new_supports_custom_flags_and_json_output(monkeypatch, tmp_path):
     """`spec new --json` emits id/path at S-NNN-<slug>.md from supplied flags."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(
-        app,
+        main,
         [
             "spec",
             "new",
@@ -92,7 +91,7 @@ def test_spec_new_refuses_to_overwrite_when_allocated_path_exists(
 ):
     """Existing output path causes non-zero exit and preserves file bytes."""
     import ai_team.commands.spec as spec_mod
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     specs = tmp_path / "ai-team" / "specs"
     make_project(tmp_path)
@@ -104,7 +103,7 @@ def test_spec_new_refuses_to_overwrite_when_allocated_path_exists(
     existing.write_text("existing bytes\n", encoding="utf-8")
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["spec", "new", "Launch Plan"])
+    result = CliRunner().invoke(main, ["spec", "new", "Launch Plan"])
 
     assert result.exit_code != 0
     assert "already exists" in result.stderr.lower()
@@ -113,12 +112,12 @@ def test_spec_new_refuses_to_overwrite_when_allocated_path_exists(
 
 def test_spec_new_substitutes_body_h1_with_provided_title(monkeypatch, tmp_path):
     """`spec new` replaces the body H1 placeholder with the provided title."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     make_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["spec", "new", "My New Spec"])
+    result = CliRunner().invoke(main, ["spec", "new", "My New Spec"])
 
     assert result.exit_code == 0
 
@@ -133,7 +132,7 @@ def test_spec_new_allocates_next_id_from_existing_spec_frontmatter(
     monkeypatch, tmp_path
 ):
     """Allocator should use existing spec frontmatter IDs, not filename patterns."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     specs_dir = tmp_path / "ai-team" / "specs"
     make_project(tmp_path)
@@ -167,7 +166,7 @@ author: planner
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["spec", "new", "Verification Spec", "--json"])
+    result = CliRunner().invoke(main, ["spec", "new", "Verification Spec", "--json"])
 
     expected = specs_dir / "S-003-verification-spec.md"
     payload = json.loads(result.stdout)
@@ -265,11 +264,11 @@ def _specs_dir(tmp_path: Path) -> Path:
 def test_spec_new_overview_creates_s_000_from_system_overview_template(
     monkeypatch, tmp_path
 ):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     specs = _specs_dir(tmp_path)
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["spec", "new", "--overview", "Acme Overview"])
+    result = CliRunner().invoke(main, ["spec", "new", "--overview", "Acme Overview"])
 
     expected = specs / "S-000-acme-overview.md"
     assert result.exit_code == 0
@@ -283,11 +282,11 @@ def test_spec_new_overview_creates_s_000_from_system_overview_template(
 
 
 def test_spec_new_overview_json_emits_the_spec_object(monkeypatch, tmp_path):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     specs = _specs_dir(tmp_path)
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["spec", "new", "--overview", "--json"])
+    result = CliRunner().invoke(main, ["spec", "new", "--overview", "--json"])
 
     assert result.exit_code == 0
     payload = json.loads(result.stdout)
@@ -297,11 +296,11 @@ def test_spec_new_overview_json_emits_the_spec_object(monkeypatch, tmp_path):
 
 
 def test_spec_new_overview_defaults_title_to_system_overview(monkeypatch, tmp_path):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     specs = _specs_dir(tmp_path)
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["spec", "new", "--overview"])
+    result = CliRunner().invoke(main, ["spec", "new", "--overview"])
 
     assert result.exit_code == 0
     spec = parse_spec(specs / "S-000-system-overview.md")
@@ -309,12 +308,12 @@ def test_spec_new_overview_defaults_title_to_system_overview(monkeypatch, tmp_pa
 
 
 def test_spec_new_overview_refuses_when_s_000_exists_in_specs(monkeypatch, tmp_path):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     specs = _specs_dir(tmp_path)
     (specs / "S-000-existing.md").write_text("", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["spec", "new", "--overview"])
+    result = CliRunner().invoke(main, ["spec", "new", "--overview"])
 
     assert result.exit_code == 1
     assert "S-000" in result.stderr
@@ -322,13 +321,13 @@ def test_spec_new_overview_refuses_when_s_000_exists_in_specs(monkeypatch, tmp_p
 
 
 def test_spec_new_overview_refuses_when_s_000_exists_in_archive(monkeypatch, tmp_path):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     specs = _specs_dir(tmp_path)
     _mkdir(specs / "archive")
     (specs / "archive" / "old.md").write_text("---\nid: S-000\n---\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["spec", "new", "--overview"])
+    result = CliRunner().invoke(main, ["spec", "new", "--overview"])
 
     assert result.exit_code == 1
     assert "S-000" in result.stderr
@@ -336,23 +335,23 @@ def test_spec_new_overview_refuses_when_s_000_exists_in_archive(monkeypatch, tmp
 
 
 def test_spec_new_without_title_and_without_overview_fails(monkeypatch, tmp_path):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     specs = _specs_dir(tmp_path)
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["spec", "new"])
+    result = CliRunner().invoke(main, ["spec", "new"])
 
     assert result.exit_code != 0
     assert list(specs.glob("*.md")) == []
 
 
 def test_spec_new_allocates_s_001_when_s_000_is_the_only_spec(monkeypatch, tmp_path):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     specs = _specs_dir(tmp_path)
     monkeypatch.chdir(tmp_path)
-    CliRunner().invoke(app, ["spec", "new", "--overview"])
-    result = CliRunner().invoke(app, ["spec", "new", "Feature"])
+    CliRunner().invoke(main, ["spec", "new", "--overview"])
+    result = CliRunner().invoke(main, ["spec", "new", "Feature"])
 
     assert result.exit_code == 0
     assert result.stdout.strip() == str(specs / "S-001-feature.md")
@@ -363,13 +362,13 @@ def test_spec_new_bootstrap_creates_a_review_ready_bootstrap_spec(
 ):
     """`spec new --bootstrap` writes the fixed bootstrap contract, which names no
     technology and passes validation as a review-ready spec."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     make_project(tmp_path)
     monkeypatch.chdir(tmp_path)
 
     result = CliRunner().invoke(
-        app, ["spec", "new", "--bootstrap", "--status", "review"]
+        main, ["spec", "new", "--bootstrap", "--status", "review"]
     )
 
     expected = tmp_path / "ai-team" / "specs" / "S-001-project-bootstrap.md"
@@ -383,16 +382,16 @@ def test_spec_new_bootstrap_creates_a_review_ready_bootstrap_spec(
     )
     assert "[TODO]" not in expected.read_text(encoding="utf-8")
 
-    validated = CliRunner().invoke(app, ["validate", "--specs", "--json"])
+    validated = CliRunner().invoke(main, ["validate", "--specs", "--json"])
     assert json.loads(validated.stdout) == []
 
 
 def test_spec_new_rejects_overview_with_bootstrap(monkeypatch, tmp_path):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     make_project(tmp_path)
     monkeypatch.chdir(tmp_path)
 
-    result = CliRunner().invoke(app, ["spec", "new", "--overview", "--bootstrap"])
+    result = CliRunner().invoke(main, ["spec", "new", "--overview", "--bootstrap"])
 
     assert result.exit_code == 2

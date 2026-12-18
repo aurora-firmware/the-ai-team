@@ -6,9 +6,9 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
 from ai_team.core.models import parse_bug
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 
@@ -26,12 +26,12 @@ def test_bug_new_creates_open_bug_with_defaults_and_prints_absolute_path(
     monkeypatch, tmp_path
 ):
     """`ai-team bug new` creates one open bug file and echoes its absolute path."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _mkdir(tmp_path / ".ai-team" / "tracker" / "bugs")
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["bug", "new", "Crash on launch"])
+    result = CliRunner().invoke(main, ["bug", "new", "Crash on launch"])
 
     expected = tmp_path / ".ai-team" / "tracker" / "bugs" / "B-001-crash-on-launch.md"
 
@@ -52,13 +52,13 @@ def test_bug_new_creates_open_bug_with_defaults_and_prints_absolute_path(
 
 def test_bug_new_supports_custom_flags_and_json_output(monkeypatch, tmp_path):
     """`bug new --json` emits id/path and writes frontmatter from supplied flags."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _mkdir(tmp_path / ".ai-team" / "tracker" / "bugs")
 
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(
-        app,
+        main,
         [
             "bug",
             "new",
@@ -92,7 +92,7 @@ def test_bug_new_supports_custom_flags_and_json_output(monkeypatch, tmp_path):
 
 def test_bug_new_refuses_to_overwrite_when_allocated_path_exists(monkeypatch, tmp_path):
     """Existing output path causes non-zero exit and preserves file bytes."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     open_folder = tmp_path / ".ai-team" / "tracker" / "bugs"
     _mkdir(open_folder)
@@ -102,7 +102,7 @@ def test_bug_new_refuses_to_overwrite_when_allocated_path_exists(monkeypatch, tm
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("ai_team.commands.bug.next_bug_id", lambda _root: "B-001")
-    result = CliRunner().invoke(app, ["bug", "new", "Crash on launch"])
+    result = CliRunner().invoke(main, ["bug", "new", "Crash on launch"])
 
     assert result.exit_code != 0
     assert "already exists" in result.stderr.lower()
@@ -111,12 +111,12 @@ def test_bug_new_refuses_to_overwrite_when_allocated_path_exists(monkeypatch, tm
 
 def test_bug_new_substitutes_body_h1_with_provided_title(monkeypatch, tmp_path):
     """`bug new` replaces the `# [Bug Title]` body placeholder with the given title."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _mkdir(tmp_path / ".ai-team" / "tracker" / "bugs")
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["bug", "new", "Crash on startup"])
+    result = CliRunner().invoke(main, ["bug", "new", "Crash on startup"])
 
     assert result.exit_code == 0
 

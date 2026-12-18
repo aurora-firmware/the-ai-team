@@ -17,8 +17,8 @@ import socket
 import types
 
 import pytest
-from typer.testing import CliRunner
 
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 DEVELOPMENT_WARNING = (
@@ -33,10 +33,10 @@ DEVELOPMENT_WARNING = (
 
 def test_version_output_matches_package_metadata():
     """--version prints the version string declared in pyproject.toml."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     runner = CliRunner()
-    result = runner.invoke(app, ["--version"])
+    result = runner.invoke(main, ["--version"])
     assert result.exit_code == 0
     expected_version = importlib.metadata.version("ai-team")
     assert expected_version in result.output
@@ -63,12 +63,12 @@ def test_every_invocation_emits_development_warning_once(
     args, expected_exit_code, monkeypatch, tmp_path
 ):
     """Help, version, success, and errors each emit one stderr warning."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     monkeypatch.chdir(tmp_path)
     make_project(tmp_path)
 
-    result = CliRunner().invoke(app, args)
+    result = CliRunner().invoke(main, args)
 
     assert result.exit_code == expected_exit_code
     assert result.stderr.count(DEVELOPMENT_WARNING) == 1
@@ -76,12 +76,12 @@ def test_every_invocation_emits_development_warning_once(
 
 def test_json_command_keeps_warning_out_of_stdout(monkeypatch, tmp_path):
     """JSON output remains parseable because the warning is stderr-only."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     monkeypatch.chdir(tmp_path)
     make_project(tmp_path)
 
-    result = CliRunner().invoke(app, ["list", "tasks", "--json"])
+    result = CliRunner().invoke(main, ["list", "tasks", "--json"])
 
     assert result.exit_code == 0
     assert isinstance(json.loads(result.stdout), list)
@@ -91,14 +91,14 @@ def test_json_command_keeps_warning_out_of_stdout(monkeypatch, tmp_path):
 
 def test_leftover_framework_version_is_read_by_nothing_ac_016_1(monkeypatch, tmp_path):
     """A leftover [init] table adds no warning: stderr holds only the development warning."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     monkeypatch.chdir(tmp_path)
     make_project(tmp_path)
     with (tmp_path / ".ai-team.toml").open("a", encoding="utf-8") as marker:
         marker.write('\n[init]\nframework_version = "0.1.0"\n')
 
-    result = CliRunner().invoke(app, ["list", "specs"])
+    result = CliRunner().invoke(main, ["list", "specs"])
 
     assert result.exit_code == 0
     assert result.stderr.strip() == DEVELOPMENT_WARNING
@@ -106,14 +106,14 @@ def test_leftover_framework_version_is_read_by_nothing_ac_016_1(monkeypatch, tmp
 
 def test_development_warning_does_not_make_a_network_request(monkeypatch):
     """Displaying the warning performs no network connection."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     def reject_network_request(*args, **kwargs):
         pytest.fail("the development warning attempted a network request")
 
     monkeypatch.setattr(socket, "create_connection", reject_network_request)
 
-    result = CliRunner().invoke(app, ["--help"])
+    result = CliRunner().invoke(main, ["--help"])
 
     assert result.exit_code == 0
     assert result.stderr.count(DEVELOPMENT_WARNING) == 1
@@ -169,7 +169,7 @@ def test_auto_discovery_registers_subcommand_from_module(tmp_path, monkeypatch):
     discover_and_mount(parent_app, [mod])
 
     runner = CliRunner()
-    result = runner.invoke(parent_app, ["greet", "hello"])
+    result = runner.invoke(lambda argv: parent_app(args=argv), ["greet", "hello"])
     assert result.exit_code == 0
     assert "hello from greet" in result.output
 
@@ -235,11 +235,11 @@ def test_package_data_dirs_are_importable_as_packages():
 
 def test_missing_project_root_prints_clean_error_and_exits_1(monkeypatch, tmp_path):
     """A command run outside any project reports the locator error, not a traceback."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     monkeypatch.delenv("AI_TEAM_ROOT", raising=False)
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["list", "tasks"])
+    result = CliRunner().invoke(main, ["list", "tasks"])
 
     assert result.exit_code == 1
     assert result.exception is None or isinstance(result.exception, SystemExit)

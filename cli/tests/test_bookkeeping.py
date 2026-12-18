@@ -12,11 +12,11 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
-from ai_team.cli import app
+from ai_team.cli import main
 from ai_team.core.models import parse_bug, parse_task
 from ai_team.core.workitems import field
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 TASK = """\
@@ -122,7 +122,7 @@ def _bug(
 
 
 def _run(*args: str, input: str | None = None):
-    return CliRunner().invoke(app, list(args), input=input)
+    return CliRunner().invoke(main, list(args), input=input)
 
 
 def _json(*args: str):

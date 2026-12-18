@@ -6,9 +6,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
-from ai_team.cli import app
+from ai_team.cli import main
 from ai_team.core.config import (
     SettingMissing,
     integration_branch,
@@ -19,6 +18,7 @@ from ai_team.core.config import (
 )
 from ai_team.core.layout import check_level_2, resolve_layout
 from ai_team.core.locator import find_project_root
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 
@@ -103,7 +103,7 @@ def _git_project(tmp_path: Path, **settings) -> Path:
 
 def _run_in(repo: Path, monkeypatch, *args: str):
     monkeypatch.chdir(repo)
-    return CliRunner().invoke(app, list(args))
+    return CliRunner().invoke(main, list(args))
 
 
 def test_status_names_a_missing_release_branch_while_list_specs_works_ac_1(

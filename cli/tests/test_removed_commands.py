@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from typer.testing import CliRunner
 
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 
@@ -24,11 +24,11 @@ from tests.project_fixtures import make_project
     ],
 )
 def test_a_removed_command_or_flag_is_a_usage_error(monkeypatch, tmp_path, args):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     make_project(tmp_path)
     monkeypatch.chdir(tmp_path)
 
-    result = CliRunner().invoke(app, args, input="text\n")
+    result = CliRunner().invoke(main, args, input="text\n")
 
     assert result.exit_code == 2, result.output

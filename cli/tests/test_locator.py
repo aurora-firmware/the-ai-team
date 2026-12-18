@@ -12,11 +12,11 @@ Covers S-011 REQ-014 and REQ-015 (T-212):
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
-from ai_team.cli import app
+from ai_team.cli import main
 from ai_team.core.config import MarkerNotFound, ProjectFolderMissing
 from ai_team.core.locator import find_project_root
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 # ---------------------------------------------------------------------------
@@ -79,7 +79,7 @@ def test_list_specs_fails_beside_a_folder_named_ai_team_ac_1(tmp_path, monkeypat
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("AI_TEAM_ROOT", raising=False)
 
-    result = CliRunner().invoke(app, ["list", "specs"])
+    result = CliRunner().invoke(main, ["list", "specs"])
 
     assert result.exit_code == 1
     assert ".ai-team.toml" in result.stderr
@@ -96,7 +96,7 @@ def test_version_and_help_succeed_without_a_marker_ac_2(tmp_path, monkeypatch, f
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("AI_TEAM_ROOT", raising=False)
 
-    result = CliRunner().invoke(app, [flag])
+    result = CliRunner().invoke(main, [flag])
 
     assert result.exit_code == 0
 
@@ -136,7 +136,7 @@ def test_list_specs_names_the_missing_folder_and_lists_nothing_ac_3(
     monkeypatch.chdir(child)
     monkeypatch.delenv("AI_TEAM_ROOT", raising=False)
 
-    result = CliRunner().invoke(app, ["list", "specs"])
+    result = CliRunner().invoke(main, ["list", "specs"])
 
     assert result.exit_code == 1
     assert "docs/ai-team" in result.stderr
