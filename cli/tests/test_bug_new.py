@@ -1,5 +1,6 @@
 """Tests for T-011: ai-team bug new command."""
 
+import argparse
 import json
 import threading
 from datetime import date
@@ -173,10 +174,9 @@ def test_bug_new_allocates_distinct_ids_for_two_concurrent_callers(
     def worker(title: str) -> None:
         try:
             bug_cmd.new_bug(
-                title=title,
-                severity="medium",
-                task=None,
-                as_json=False,
+                argparse.Namespace(
+                    title=title, severity="medium", task=None, as_json=False
+                )
             )
         except BaseException as exc:  # noqa: BLE001 - surfaced via `errors`
             errors.append(exc)

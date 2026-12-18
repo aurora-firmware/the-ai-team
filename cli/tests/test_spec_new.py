@@ -1,5 +1,6 @@
 """Tests for T-012: ai-team spec new command."""
 
+import argparse
 import json
 import threading
 from datetime import date
@@ -222,11 +223,14 @@ def test_spec_new_allocates_distinct_ids_for_two_concurrent_callers(
     def worker(title: str) -> None:
         try:
             spec_cmd.new_spec(
-                title=title,
-                author="planner",
-                status="draft",
-                overview=False,
-                as_json=False,
+                argparse.Namespace(
+                    title=title,
+                    author="planner",
+                    status="draft",
+                    overview=False,
+                    bootstrap=False,
+                    as_json=False,
+                )
             )
         except BaseException as exc:  # noqa: BLE001 - surfaced via `errors`
             errors.append(exc)

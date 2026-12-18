@@ -6,16 +6,11 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-import typer
-
 from ai_team.commands._shared import hint_missing_overview, project_root
 from ai_team.commands.status import _payload
 from ai_team.core.models import parse_artifact
 from ai_team.core.templates import load_template
 from ai_team.core.tracker import iter_items
-
-NAME = "report"
-app = typer.Typer(help="Write a Gate 5 progress report.", invoke_without_command=True)
 
 
 def _summary_line(payload: dict[str, object]) -> str:
@@ -227,21 +222,14 @@ def _render_report(
     return report
 
 
-@app.callback()
-def default(
-    out: Path | None = typer.Option(
-        None,
-        "--out",
-        help="Override destination path.",
-    ),
-) -> None:
+def default(args) -> int | None:
     """Write the bundled progress-report template to disk."""
     root = project_root("project_dir", "tracker", "release_branch")
     hint_missing_overview(root)
     report_date = date.today().isoformat()
     payload: dict[str, Any] = _payload(root)
 
-    destination = out
+    destination = Path(args.out) if args.out else None
     if destination is None:
         destination = root.docs / "reports" / f"progress-report-{report_date}.md"
 
@@ -251,4 +239,4 @@ def default(
         _render_report(template, payload, report_date, root),
         encoding="utf-8",
     )
-    typer.echo(str(destination.resolve()))
+    print(str(destination.resolve()))

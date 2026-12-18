@@ -20,7 +20,7 @@ Provides:
   - ``integration_branch(repo)`` — the configured integration branch.
   - ``release_branch(repo)`` — the configured release branch.
 
-This module has no Typer dependency and imports nothing else from ai_team.
+This module imports nothing else from ai_team.
 """
 
 from __future__ import annotations

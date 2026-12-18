@@ -1,5 +1,6 @@
 """Tests for T-010: ai-team task new command."""
 
+import argparse
 import json
 import threading
 from datetime import date
@@ -179,15 +180,17 @@ def test_task_new_allocates_distinct_ids_for_two_concurrent_callers(
     def worker(title: str) -> None:
         try:
             task_cmd.new_task(
-                title=title,
-                priority="medium",
-                assigned_role="unassigned",
-                spec=None,
-                plan=None,
-                status="pending",
-                depends_on=None,
-                tier=None,
-                as_json=False,
+                argparse.Namespace(
+                    title=title,
+                    priority="medium",
+                    assigned_role="unassigned",
+                    spec=None,
+                    plan=None,
+                    status="pending",
+                    depends_on=None,
+                    tier=None,
+                    as_json=False,
+                )
             )
         except BaseException as exc:  # noqa: BLE001 - surfaced via `errors`
             errors.append(exc)

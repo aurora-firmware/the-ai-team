@@ -1,13 +1,13 @@
-"""Helpers shared by tracker-aware commands (not a command module: no ``NAME``)."""
+"""Helpers shared by the commands (not a command module)."""
 
 from __future__ import annotations
 
 import re
+import sys
 from datetime import date
 from pathlib import Path
 
-import typer
-
+from ai_team.cli import CliError
 from ai_team.core import frontmatter
 from ai_team.core.config import ProjectSettingError, integration_branch
 from ai_team.core.fs import (
@@ -50,8 +50,7 @@ def find_work_item(root: ProjectRoot, item_id: str) -> tuple[str, Path]:
         path = find_item(folder, item_id)
         if path is not None:
             return kind, path
-    typer.echo(f"No task or bug '{item_id}' in {root.tracker}", err=True)
-    raise typer.Exit(code=1)
+    raise CliError(f"No task or bug '{item_id}' in {root.tracker}")
 
 
 def claim_branch(
@@ -68,8 +67,7 @@ def claim_branch(
     try:
         branch = choose_branch(root, path, kind, model)
     except ValueError as exc:
-        typer.echo(str(exc), err=True)
-        raise typer.Exit(code=1) from exc
+        raise CliError(str(exc)) from exc
 
     base_branch = integration_branch(root.repo)
     if branch.startswith("feature/") and branch_exists(root.repo, branch):
@@ -81,8 +79,7 @@ def claim_branch(
         base = out.strip()
         code, out = git(root.repo, *checkout)
     if code != 0:
-        typer.echo(f"Cannot check out {branch}: {out.strip()}", err=True)
-        raise typer.Exit(code=1)
+        raise CliError(f"Cannot check out {branch}: {out.strip()}")
     return {"branch": branch, "base-commit": base}
 
 
@@ -113,7 +110,7 @@ def hint_missing_overview(root: ProjectRoot) -> None:
         # must a [project] dir that a tracker-only command does not need.
         return
     if not has_overview:
-        typer.echo(OVERVIEW_HINT, err=True)
+        print(OVERVIEW_HINT, file=sys.stderr)
 
 
 def template_body(template: str, label: str) -> str:
@@ -175,29 +172,24 @@ def transition(
     folder = root.tasks if kind == "task" else root.bugs
     path = find_item(folder, item_id)
     if path is None:
-        typer.echo(f"{label} '{item_id}' not found in {folder}", err=True)
-        raise typer.Exit(code=1)
+        raise CliError(f"{label} '{item_id}' not found in {folder}")
 
     item, _ = read_artifact(path, kind)
     if new_status is None:  # unblock: restore the status held before `block`
         if item.status != "blocked":
-            typer.echo(
-                f"{label} {item_id} already in {item.status}; it is not blocked."
-            )
+            print(f"{label} {item_id} already in {item.status}; it is not blocked.")
             return
         new_status = item.blocked_from or "in-progress"
 
     if item.status == new_status:
-        typer.echo(f"{label} {item_id} already in {new_status}.")
+        print(f"{label} {item_id} already in {new_status}.")
         return
 
     if allowed_from is not None and item.status not in allowed_from:
-        typer.echo(
+        raise CliError(
             f"{label} {item_id} is '{item.status}'; '{command}' expects one of: "
-            + ", ".join(allowed_from),
-            err=True,
+            + ", ".join(allowed_from)
         )
-        raise typer.Exit(code=1)
 
     if branch:
         fields = claim_branch(root, path, kind, item)
@@ -206,4 +198,4 @@ def transition(
     if work_log_text is not None:
         append_work_log_entry(path, kind, work_log_text)
     update_status(path, new_status, kind=kind)
-    typer.echo(str(path.resolve()))
+    print(str(path.resolve()))

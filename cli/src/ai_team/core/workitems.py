@@ -6,7 +6,7 @@ prose that agents write freely: this module appends to it and never reads a
 decision from it. A file that cannot be read costs one item, never the run:
 ``load_items`` returns it in an ``invalid`` list instead of raising.
 
-This module has no Typer dependency.
+This module imports no command.
 """
 
 from __future__ import annotations

@@ -5,7 +5,7 @@ These checks read task bodies, which agents write freely. What a check cannot
 parse becomes a finding on that task; it never raises and never hides the
 findings of the other tasks.
 
-This module has no Typer dependency.
+This module imports no command.
 """
 
 from __future__ import annotations

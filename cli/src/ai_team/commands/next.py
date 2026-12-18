@@ -2,14 +2,11 @@
 
 from __future__ import annotations
 
-import typer
+import sys
 
 from ai_team.commands._shared import artifact_object, project_root
 from ai_team.core.workitems import PRIORITY_ORDER, load_items, select_next
 from ai_team.render import print_json
-
-NAME = "next"
-app = typer.Typer(help="Pick the next work item a loop works on.")
 
 
 def _emit_next(kind: str, as_json: bool) -> None:
@@ -29,19 +26,16 @@ def _emit_next(kind: str, as_json: bool) -> None:
         print_json(payload)
         return
     if selected is None:
-        typer.echo(f"No {kind} can run.")
+        print(f"No {kind} can run.")
     else:
-        typer.echo(f"{action} {selected[1].id} {selected[0].resolve()}")
+        print(f"{action} {selected[1].id} {selected[0].resolve()}")
     for entry in waiting:
-        typer.echo(f"waiting {entry['id']}: {', '.join(entry['waits_for'])}")
+        print(f"waiting {entry['id']}: {', '.join(entry['waits_for'])}")
     for entry in invalid:
-        typer.echo(f"invalid {entry['path']}: {entry['reason']}", err=True)
+        print(f"invalid {entry['path']}: {entry['reason']}", file=sys.stderr)
 
 
-@app.command()
-def items(
-    as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
-) -> None:
+def items(args) -> int | None:
     """Pick the next work item across tasks and bugs: an in-progress one to
     resume, else the one with the highest priority or severity, a bug before a
     task of the same rank, then the oldest."""
@@ -80,30 +74,24 @@ def items(
         ],
         "invalid": [*invalid_tasks, *invalid_bugs],
     }
-    if as_json:
+    if args.as_json:
         print_json(payload)
         return
     if selected is None:
-        typer.echo("No work item can run.")
+        print("No work item can run.")
     else:
-        typer.echo(f"{action} {selected[1].id} {selected[0].resolve()}")
+        print(f"{action} {selected[1].id} {selected[0].resolve()}")
 
 
-@app.command()
-def tasks(
-    as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
-) -> None:
+def tasks(args) -> int | None:
     """Pick the next task: an in-progress one to resume, else the pending task
     with the highest priority, then the oldest, that waits for nothing: its
     depends-on tasks are completed, its plan has no blocked task, and no
     dependency is in another plan that is still open."""
-    _emit_next("task", as_json)
+    _emit_next("task", args.as_json)
 
 
-@app.command()
-def bugs(
-    as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
-) -> None:
+def bugs(args) -> int | None:
     """Pick the next bug: an in-progress one to resume, else the open bug with
     the highest severity, then the oldest."""
-    _emit_next("bug", as_json)
+    _emit_next("bug", args.as_json)

@@ -2,47 +2,25 @@
 
 from __future__ import annotations
 
-import typer
-from typer.core import TyperGroup
-
+from ai_team.cli import CliError
 from ai_team.commands._shared import find_work_item, project_root
 from ai_team.core.fs import read_artifact, set_fields
 from ai_team.core.workitems import STAGES, field
 
-NAME = "stage"
 
-
-class _Group(TyperGroup):
-    allow_interspersed_args = True
-
-
-app = typer.Typer(
-    help="Read or record the review-cycle stage of a task or bug.",
-    invoke_without_command=True,
-    cls=_Group,
-)
-
-
-@app.callback()
-def default(
-    item_id: str = typer.Argument(..., help="Task or bug ID."),
-    stage: str | None = typer.Argument(
-        None, help="Stage to record, one of: " + ", ".join(STAGES)
-    ),
-) -> None:
+def default(args) -> int | None:
     """Print the stage of a work item, or record a new one.
 
     The stage is where a loop re-enters the cycle when it resumes the item.
     """
-    kind, path = find_work_item(project_root("tracker"), item_id)
-    if stage is None:
+    kind, path = find_work_item(project_root("tracker"), args.item_id)
+    if args.stage is None:
         model, _ = read_artifact(path, kind)
-        typer.echo(str(field(model, "stage") or ""))
+        print(str(field(model, "stage") or ""))
         return
-    if stage not in STAGES:
-        typer.echo(
-            f"Unknown stage '{stage}'; use one of: " + ", ".join(STAGES), err=True
+    if args.stage not in STAGES:
+        raise CliError(
+            f"Unknown stage '{args.stage}'; use one of: " + ", ".join(STAGES)
         )
-        raise typer.Exit(code=1)
-    set_fields(path, {"stage": stage})
-    typer.echo(stage)
+    set_fields(path, {"stage": args.stage})
+    print(args.stage)

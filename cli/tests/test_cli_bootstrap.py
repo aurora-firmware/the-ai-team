@@ -1,11 +1,9 @@
 """
-Tests for T-001: Bootstrap cli/ uv project with Typer scaffold and
-command auto-discovery.
+Tests for T-001: Bootstrap cli/ uv project, and for the command table of CR-017.
 
 Covers:
   AC-2: `ai-team --version` prints the package version.
-  AC-3: The console-script entry point resolves to ai_team.cli:app.
-  AC-4: Auto-discovery mounts a module's `app` under its `NAME` as a subcommand.
+  AC-3: The console-script entry point resolves to ai_team.cli:main.
   AC-5: Package data directories are declared in pyproject.toml.
 """
 
@@ -14,7 +12,6 @@ import importlib.metadata
 import importlib.util
 import json
 import socket
-import types
 
 import pytest
 
@@ -42,12 +39,12 @@ def test_version_output_matches_package_metadata():
     assert expected_version in result.output
 
 
-def test_entry_point_resolves_to_cli_app():
-    """The ai-team console-script entry point points at ai_team.cli:app."""
+def test_entry_point_resolves_to_cli_main():
+    """The ai-team console-script entry point points at ai_team.cli:main."""
     entry_points = importlib.metadata.entry_points(group="console_scripts")
     ai_team_ep = next((ep for ep in entry_points if ep.name == "ai-team"), None)
     assert ai_team_ep is not None, "No 'ai-team' entry point found in console_scripts"
-    assert ai_team_ep.value == "ai_team.cli:app"
+    assert ai_team_ep.value == "ai_team.cli:main"
 
 
 @pytest.mark.parametrize(
@@ -120,79 +117,173 @@ def test_development_warning_does_not_make_a_network_request(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# AC-4: auto-discovery of subcommands
+# The command table (CR-017)
 # ---------------------------------------------------------------------------
 
 
-def test_auto_discovery_registers_subcommand_from_module(tmp_path, monkeypatch):
-    """
-    When a module exporting `app` (Typer) and `NAME` (str) is added under
-    ai_team.commands, the auto-discovery in commands/__init__.py registers it
-    as a top-level subcommand without touching cli.py.
-    """
-    import typer
+def _commands(parser, path=()):
+    """Yield ``(command path, parser)`` for every command of the table."""
+    import argparse
 
-    # Build a minimal fake command module in a temporary package directory.
-    fake_module_code = (
-        "import typer\n"
-        "NAME = 'greet'\n"
-        "app = typer.Typer()\n"
-        "\n"
-        "@app.command()\n"
-        "def hello():\n"
-        "    typer.echo('hello from greet')\n"
+    groups = [
+        action
+        for action in parser._actions
+        if isinstance(action, argparse._SubParsersAction)
+    ]
+    if not groups:
+        yield path, parser
+    for group in groups:
+        for name, child in group.choices.items():
+            yield from _commands(child, (*path, name))
+
+
+def test_every_command_of_the_table_names_a_function_that_exists():
+    """Each command's ``run`` is ``<module>:<function>`` of ``ai_team.commands``."""
+    from ai_team.cli import build_parser
+
+    commands = dict(_commands(build_parser()))
+
+    assert len(commands) == 32
+    for path, parser in commands.items():
+        module, function = parser.get_default("run").split(":")
+        loaded = importlib.import_module(f"ai_team.commands.{module}")
+        assert callable(getattr(loaded, function)), path
+
+
+def test_the_table_names_the_values_the_commands_accept():
+    """The values written in the table are the ones the commands check against."""
+    from ai_team.cli import build_parser
+    from ai_team.core.tracker import (
+        BUG_STATUSES,
+        CHANGE_REQUEST_STATUSES,
+        TASK_STATUSES,
     )
-    commands_pkg = tmp_path / "ai_team_test_commands"
-    commands_pkg.mkdir()
-    (commands_pkg / "__init__.py").write_text("")
-    (commands_pkg / "greet.py").write_text(fake_module_code)
+    from ai_team.core.workitems import ENTRY_KINDS, STAGES
 
-    # Inject the fake commands package path into sys.path and temporarily
-    # replace ai_team.commands with a module that lives under it, so that
-    # the discovery function can find it.
-    monkeypatch.syspath_prepend(str(tmp_path))
+    commands = dict(_commands(build_parser()))
 
-    # Dynamically import the fake greet module as if it were a sibling of
-    # ai_team.commands.greet, then call the discovery helper directly.
-    from ai_team.commands import discover_and_mount
+    def choices(path, dest):
+        (action,) = [a for a in commands[path]._actions if a.dest == dest]
+        return action.choices
 
-    parent_app = typer.Typer()
-
-    # Load our fake module.
-    spec = importlib.util.spec_from_file_location(
-        "ai_team_test_commands.greet", str(commands_pkg / "greet.py")
+    assert tuple(choices(("task", "set-status"), "status")) == tuple(TASK_STATUSES)
+    assert tuple(choices(("change-request", "set-status"), "status")) == tuple(
+        CHANGE_REQUEST_STATUSES
     )
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    assert set(choices(("task", "new"), "status")) < set(TASK_STATUSES)
+    assert "open" in BUG_STATUSES
 
-    # discover_and_mount accepts an iterable of already-loaded modules.
-    discover_and_mount(parent_app, [mod])
+    def squeezed(text):
+        return "".join(text.split())
 
+    assert ",".join(ENTRY_KINDS) in squeezed(commands[("log",)].format_help())
+    assert ",".join(STAGES) in squeezed(commands[("stage",)].format_help())
+
+
+@pytest.mark.parametrize(
+    "args", [["tracker", "path"], ["--help"], ["--version"], ["tracker"], ["nope"]]
+)
+def test_a_command_loads_only_its_own_module(tmp_path, args):
+    """``main`` imports the module of the command it runs and no other command."""
+    import subprocess
+    import sys
+
+    make_project(tmp_path)
+    code = (
+        "import sys\n"
+        "from ai_team.cli import main\n"
+        "try:\n"
+        f"    main({args!r})\n"
+        "except SystemExit:\n"
+        "    pass\n"
+        "print(sorted(m for m in sys.modules if m.startswith('ai_team.commands.')))\n"
+    )
+
+    result = subprocess.run(
+        [sys.executable, "-c", code], cwd=tmp_path, capture_output=True, text=True
+    )
+
+    assert result.returncode == 0, result.stderr
+    expected = (
+        ["ai_team.commands._shared", "ai_team.commands.tracker"]
+        if args == ["tracker", "path"]
+        else []
+    )
+    assert result.stdout.splitlines()[-1] == str(expected)
+
+
+def test_a_failing_command_prints_one_line_and_exits_with_its_code(
+    monkeypatch, tmp_path
+):
+    """A ``CliError`` becomes one stderr line and the exit code it carries."""
+    from ai_team.cli import main
+
+    make_project(tmp_path)
+    monkeypatch.chdir(tmp_path)
+
+    missing = CliRunner().invoke(main, ["stage", "T-404"])
+    assert missing.exit_code == 1
+    assert missing.stdout == ""
+    assert missing.stderr.splitlines()[1:] == [
+        f"No task or bug 'T-404' in {tmp_path / '.ai-team' / 'tracker'}"
+    ]
+
+    usage = CliRunner().invoke(main, ["spec", "new", "--overview", "--bootstrap"])
+    assert usage.exit_code == 2
+    assert usage.stderr.splitlines()[1:] == [
+        "Use either --overview or --bootstrap, not both."
+    ]
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        [],
+        ["task"],
+        ["task", "new"],
+        ["task", "new", "A", "--priority", "urgent"],
+        ["task", "set-status", "T-001", "done"],
+        ["task", "block", "T-001"],
+        ["list", "tasks", "--sta", "pending"],
+        ["validate", "--spec"],
+        ["status", "extra"],
+        ["show"],
+        ["log", "T-001"],
+    ],
+)
+def test_a_usage_error_exits_2_and_writes_nothing_to_stdout(
+    monkeypatch, tmp_path, args
+):
+    from ai_team.cli import main
+
+    make_project(tmp_path)
+    monkeypatch.chdir(tmp_path)
+
+    result = CliRunner().invoke(main, args)
+
+    assert result.exit_code == 2
+    assert result.stdout == ""
+    assert result.stderr.splitlines()[0] == DEVELOPMENT_WARNING
+    assert "usage: ai-team" in result.stderr
+
+
+def test_options_are_accepted_after_the_arguments(monkeypatch, tmp_path):
+    from ai_team.cli import main
+
+    make_project(tmp_path)
+    monkeypatch.chdir(tmp_path)
     runner = CliRunner()
-    result = runner.invoke(lambda argv: parent_app(args=argv), ["greet", "hello"])
-    assert result.exit_code == 0
-    assert "hello from greet" in result.output
+    created = runner.invoke(main, ["task", "new", "Order", "--json"])
+    assert created.exit_code == 0, created.output
 
-
-def test_auto_discovery_skips_module_without_name_attribute(tmp_path):
-    """
-    Modules that do not export a NAME attribute are silently skipped;
-    no exception is raised and no subcommand is registered.
-    """
-    import typer
-
-    from ai_team.commands import discover_and_mount
-
-    # A module with `app` but no `NAME`.
-    mod = types.ModuleType("no_name_mod")
-    mod.app = typer.Typer()
-
-    parent_app = typer.Typer()
-    # Should not raise and should not register any subcommand.
-    discover_and_mount(parent_app, [mod])
-
-    # Nothing should have been registered on the parent app.
-    assert len(parent_app.registered_groups) == 0
+    shown = runner.invoke(main, ["show", "T-001", "--json"])
+    assert json.loads(shown.stdout)["id"] == "T-001"
+    text = tmp_path / "entry.md"
+    text.write_text("Looked at it.\n", encoding="utf-8")
+    logged = runner.invoke(main, ["log", "T-001", "note", "--file", str(text)])
+    assert logged.exit_code == 0, logged.output
+    before = runner.invoke(main, ["--file", str(text), "log", "T-001", "note"])
+    assert before.exit_code == 2
 
 
 # ---------------------------------------------------------------------------

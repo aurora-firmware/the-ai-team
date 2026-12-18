@@ -3,12 +3,10 @@ name = "ai-team"
 dynamic = ["version"]
 description = "AI-team CLI: manage specs, tasks, bugs, and ADRs from the terminal."
 requires-python = ">=3.14"
-dependencies = [
-    "typer>=0.12",
-]
+dependencies = []
 
 [project.scripts]
-ai-team = "ai_team.cli:app"
+ai-team = "ai_team.cli:main"
 
 [build-system]
 requires = ["hatchling", "hatch-vcs"]
@@ -43,7 +41,6 @@ include = [
 dev = [
     "pytest>=8",
     "ruff>=0.4",
-    "typer-cli>=0.24.0",
 ]
 
 [tool.ruff]

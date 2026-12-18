@@ -6,8 +6,6 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-import typer
-
 from ai_team.commands._shared import hint_missing_overview, project_root
 from ai_team.core.config import baseline_test_command, release_branch
 from ai_team.core.fs import ArtifactKind, read_artifact
@@ -17,9 +15,6 @@ from ai_team.core.models import Artifact, parse_artifact
 from ai_team.core.tracker import iter_items
 from ai_team.core.workitems import product_phase
 from ai_team.render import print_json
-
-NAME = "status"
-app = typer.Typer(help="Show a Gate 5 status summary.", invoke_without_command=True)
 
 
 @dataclass(frozen=True)
@@ -289,16 +284,13 @@ def _to_markdown(payload: dict[str, object]) -> str:
     )
 
 
-@app.callback()
-def default(
-    as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
-) -> None:
+def default(args) -> int | None:
     root = project_root("project_dir", "tracker", "release_branch")
     hint_missing_overview(root)
     payload = _payload(root)
-    if as_json:
+    if args.as_json:
         print_json(payload)
         return
     for entry in _INVALID:
-        typer.echo(f"Skipped {entry['path']}: {entry['reason']}", err=True)
+        print(f"Skipped {entry['path']}: {entry['reason']}", file=sys.stderr)
     sys.stdout.write(_to_markdown(payload))

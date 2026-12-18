@@ -1,1 +1,1 @@
-# ai_team.core — pure-Python core utilities (no Typer dependency).
+# ai_team.core — what the commands are built on; it imports no command.

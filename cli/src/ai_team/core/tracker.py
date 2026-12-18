@@ -15,7 +15,7 @@ Provides:
   - ``iter_items(folder)`` / ``find_item(folder, item_id)`` — enumerate and
     look up work-item files.
 
-This module has no Typer dependency and does not import the locator; it uses
+This module imports no command and does not import the locator; it uses
 ``core.config`` for the setting error.
 """
 

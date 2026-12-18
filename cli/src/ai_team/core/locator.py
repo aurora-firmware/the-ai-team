@@ -8,7 +8,7 @@ The project is found by its ``.ai-team.toml`` only, in this order:
 The first marker found is the project; no folder name is searched for, and a
 missing project folder never sends the search to a marker above it.
 
-This module has no Typer dependency and may be imported from anywhere.
+This module imports no command and may be imported from anywhere.
 """
 
 from __future__ import annotations
