@@ -387,7 +387,8 @@ test("open_file opens nothing and tells the agent to ask for /open where no pane
   model.answer({ tool: "open_file", arguments: { path: "pond report.md" } }, { text: "Could not open it." });
 
   await screen.enter("Open the pond report.");
-  await screen.waitForText("Could not open it.");
+  // The view inside pi would cover the answer, so the wait is for the model to receive the tool result.
+  await model.waitForRequest(() => true, 1);
 
   assert.match(toolResult(model), /product owner.*\/open pond report\.md/s);
   assert.equal(screen.document.visible(), "");
@@ -407,10 +408,12 @@ test("open_file opens nothing and tells the agent to ask for /open when the term
   model.answer({ tool: "open_file", arguments: { path: "pond report.md" } }, { text: "Could not open it." });
 
   await screen.enter("Open the pond report.");
-  await screen.waitForText("Could not open it.");
+  // The view inside pi would cover the answer, so the wait is for the model to receive the tool result.
+  await model.waitForRequest(() => true, 1);
 
   assert.match(toolResult(model), /product owner.*\/open pond report\.md/s);
   assert.equal(screen.document.visible(), "");
+  assert.ok(!screen.visible().includes("Frog"), "the view inside pi is not opened");
   assert.deepEqual(temporaryFiles(temporary), []);
 });
 
