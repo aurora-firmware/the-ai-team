@@ -303,9 +303,17 @@ function boardView(open: Board, ctx: ExtensionContext, tui: TUI, theme: Theme, k
     return Array.from({ length: height }, (_, index) => fit(lines[index] ?? "", width));
   };
 
+  /** Up and Down go through Now and Files as one list: past the last row of Now is the first entry of Files. */
   const move = (by: number) => {
-    if (open.section === "now") open.nowIndex = Math.max(0, Math.min(open.nowIndex + by, tracked.rows.length - 1));
-    else open.fileIndex = Math.max(0, Math.min(open.fileIndex + by, open.entries.length - 1));
+    const next = (open.section === "now" ? open.nowIndex : open.fileIndex) + by;
+    if (open.section === "now" && next >= tracked.rows.length && open.entries.length > 0) {
+      open.section = "files";
+      open.fileIndex = 0;
+    } else if (open.section === "files" && next < 0 && tracked.rows.length > 0) {
+      open.section = "now";
+      open.nowIndex = tracked.rows.length - 1;
+    } else if (open.section === "now") open.nowIndex = Math.max(0, Math.min(next, tracked.rows.length - 1));
+    else open.fileIndex = Math.max(0, Math.min(next, open.entries.length - 1));
     forgetPreview();
   };
 

@@ -132,7 +132,7 @@ Under 100 columns the board shows one pane, and the preview takes the list's pla
 
 | Key | What it does |
 |---|---|
-| Up, Down | Move the selection, or scroll the preview while it has the keyboard |
+| Up, Down | Move the selection through Now and then Files, or scroll the preview while it has the keyboard |
 | Tab | Switches between Now and Files |
 | Right, Enter | Go into a folder, or give the preview the keyboard. Enter on an HTML file opens it in the browser |
 | PgUp, PgDn, Home, End | Scroll the preview while it has the keyboard |

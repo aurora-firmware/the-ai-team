@@ -278,6 +278,22 @@ test("with no role at work and nothing in progress, Now says so and Files lists 
   for (const name of ["> docs/", "README.md", "package.json"]) assert.ok(screen.visible().includes(name), name);
 });
 
+test("Down goes from Now into Files, and Up comes back to a row of Now (REQ-025)", async () => {
+  const project = await pondProject();
+  await planPond(project);
+  const { screen } = await startInProject(project);
+  await openBoard(screen);
+
+  screen.press("Down");
+  await screen.waitUntil(() => screen.visible().includes("▸ Files") && screen.visible().includes("> .ai-team/"));
+  await runCheckoutCli(project, ["task", "set-status", "T-001", "in-progress"]);
+  await screen.waitUntil(() => screen.visible().includes("S-001 The pond"));
+  screen.press("Up");
+  await screen.waitUntil(() => screen.visible().includes("▸ Now"));
+
+  assert.match(screen.visible(), /> +S-001 The pond/);
+});
+
 test("a tracker that cannot be read is one line of Now, and Files and the preview work (AC-026.4)", async () => {
   const project = await fixtureProject({ projectDir: "docs/ai-team", integrationBranch: "dev", releaseBranch: "main" });
   await writeFile(join(project, "package.json"), PACKAGE);
