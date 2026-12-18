@@ -70,7 +70,7 @@ cli/src/ai_team/templates/ ──> ai-team CLI (release wheel of the plugin's ve
   `commands`.
 - **Artifacts.** Specs and ADRs live in the project folder (`[project] dir`, here
   `docs/ai-team/`) under version control. Tasks, bugs and change-requests live in the
-  local tracker (`[tracker] dir`, here `.ai-team/tracker/`), outside version control
+  local tracker (`[tracker] dir`, here `.ai-team/`), outside version control
   (S-006).
 - **Command reference.** `cli/docs/commands.md` is generated from the CLI by
   `bash cli/scripts/gen_docs.sh`; CI fails when it is stale.
