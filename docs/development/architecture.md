@@ -866,8 +866,11 @@ has the keyboard, so only the agent's conversation operations replace the sessio
   characters shown as U+FFFD, so that a file never sends the terminal a sequence.
 - The file is read when it is selected, never watched. A folder or a row with no file
   leaves the preview empty.
-- With the keyboard, Up and Down scroll by one line, down to the point where the last line
-  is at the bottom.
+- With the keyboard, Up and Down scroll by one line, PgUp and PgDn by the preview's height
+  in lines, Home to the first line and End to the point where the last line is at the
+  bottom, which is also as far as any key scrolls. PgUp and PgDn are matched as the view
+  inside pi of `/open` matches them (`tui.select.pageUp`, `tui.select.pageDown`), and Home
+  and End with `matchesKey`.
 - Enter on an HTML file calls `openInBrowser`. A failure is reported with
   `ctx.ui.notify`, as `/open` reports it. It is also shown on the board's last line until
   the next key, because the board covers the conversation. The board stays open with the
@@ -883,8 +886,8 @@ then a one-column divider, then the preview. Under 100, one pane is shown: the l
 the preview while it has the keyboard. The list shows `Now` and its rows, then `Files`
 with the folder's path from the root, and its entries scrolled to keep the selection in
 view. The selected section's heading is marked. The last line holds the keys, or the
-latest error. Keys are matched with `matchesKey`, as the contract names them, and not
-through pi's remappable keybindings.
+latest error. The other keys are matched with `matchesKey`, as the contract names them, and
+not through pi's remappable keybindings.
 
 **Checks.** Nothing is added to the product for a check. The test support gains one thing:
 `startPiScreen` takes the screen's columns and rows, 150 by 50 when not given, for
@@ -901,7 +904,7 @@ tests, and `hold()` of the stand-in model for a run in progress.
 | AC-026.3 | Integration, private tmux server, the stand-in model and the checkout's CLI: the board opened during a held run; the test sets a task in progress with the CLI, then the model asks for a fresh Developer; the screen shows both, and no key reopened the board |
 | AC-027.1 | Integration, private tmux server |
 | AC-027.2 | Integration: `browse.ts`'s listing called on a fixture git repository, with no pi |
-| AC-028.1–AC-028.3 | Integration, private tmux server; AC-028.2 with the stand-in opener, AC-028.3 with a small PNG and a 1,048,577-byte text file |
+| AC-028.1–AC-028.3 | Integration, private tmux server; AC-028.1 reaches the end with End; AC-028.2 with the stand-in opener, AC-028.3 with a small PNG and a 1,048,577-byte text file |
 | AC-028.4 | Integration, private tmux server with the stand-in editor: its window names the file. A second test outside tmux checks that pi's screen and the board come back once the editor ends, as AC-020.1 does for `/edit` |
 | AC-029.1 | Integration, private tmux server at 99 and at 100 columns |
 | The text test, the size limit and the order of entries | Unit, on `browse.ts` |
