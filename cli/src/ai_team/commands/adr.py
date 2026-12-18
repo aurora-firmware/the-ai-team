@@ -6,7 +6,6 @@ from datetime import date
 from typing import Literal
 
 import typer
-from slugify import slugify
 
 from ai_team.commands._shared import (
     artifact_object_from_file,
@@ -17,6 +16,7 @@ from ai_team.commands._shared import (
 from ai_team.core.fs import ArtifactExists, write_artifact
 from ai_team.core.ids import next_adr_id
 from ai_team.core.models import new_artifact
+from ai_team.core.slug import slugify
 from ai_team.core.templates import load_template
 from ai_team.render import print_json
 
@@ -41,7 +41,7 @@ def new_adr(
     root = project_root("project_dir")
     hint_missing_overview(root)
     adr_id = next_adr_id(root)
-    slug = slugify(title)
+    slug = slugify(title, "adr")
     dest = root.decisions / f"{adr_id}-{slug}.md"
 
     template = load_template("adr")

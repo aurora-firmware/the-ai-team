@@ -205,11 +205,11 @@ def test_spec_new_allocates_distinct_ids_for_two_concurrent_callers(
     first_call_started = threading.Event()
     release_first_call = threading.Event()
 
-    def patched_slugify(title: str) -> str:
+    def patched_slugify(title: str, fallback: str) -> str:
         with count_lock:
             call_count["value"] += 1
             this_call = call_count["value"]
-        result = real_slugify(title)
+        result = real_slugify(title, fallback)
         if this_call == 1:
             first_call_started.set()
             assert release_first_call.wait(timeout=5), "never released"

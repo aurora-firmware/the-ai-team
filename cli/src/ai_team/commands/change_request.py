@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import Literal
 
 import typer
-from slugify import slugify
 
 from ai_team.commands._shared import (
     artifact_object_from_file,
@@ -23,6 +22,7 @@ from ai_team.core.fs import ArtifactExists, read_artifact, update_status
 from ai_team.core.ids import next_change_request_id
 from ai_team.core.lock import LockTimeout, create_artifact_with_lock
 from ai_team.core.models import Artifact, new_artifact
+from ai_team.core.slug import slugify
 from ai_team.core.templates import load_template
 from ai_team.core.tracker import CHANGE_REQUEST_STATUSES, find_item
 from ai_team.render import print_json
@@ -43,7 +43,7 @@ def new_change_request(
     hint_missing_overview(root)
 
     def build(cr_id: str) -> tuple[Path, Artifact, str]:
-        slug = slugify(title)
+        slug = slugify(title, "change-request")
         dest = root.change_requests / f"{cr_id}-{slug}.md"
         dest.parent.mkdir(parents=True, exist_ok=True)
 
