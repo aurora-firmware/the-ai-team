@@ -126,7 +126,7 @@ If you interrupt a run, nothing the agent had asked for runs until you write.
 **The board.**
 `/board`, or Left on an empty prompt, covers the conversation with two sections and a preview; the agent keeps working meanwhile.
 Now names the role at work and lists the tasks and bugs in progress, each task with its plan and its spec.
-Files lists the folder pi runs in, without what git ignores, except the tracker folder.
+Files lists the folder pi runs in, with what git ignores, and without `.git`.
 The preview shows the selected file: Markdown rendered, other text as it is, and a line saying why for a file that is not text or is larger than 1 MB.
 Under 100 columns the board shows one pane, and the preview takes the list's place while it has the keyboard.
 

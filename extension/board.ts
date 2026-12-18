@@ -53,8 +53,6 @@ interface Tracked {
 let board: Board | undefined;
 let role: string | undefined;
 let tracked: Tracked = { rows: [], error: undefined, isRead: false };
-/** The tracker folder, whose entries Files lists although git ignores them. */
-let tracker: string | undefined;
 let watcher: FSWatcher | undefined;
 /** The screen the board is drawn on; none between two conversations. */
 let screen: { tui: TUI; close: () => void } | undefined;
@@ -131,7 +129,7 @@ function openBoard(ctx: ExtensionContext): void {
 function show(ctx: ExtensionContext): void {
   const open = board;
   if (open === undefined) return;
-  open.entries = listFolder(open.folder, tracker);
+  open.entries = listFolder(open.folder);
   void ctx.ui
     .custom<void>(
       (tui, theme, keybindings, done) => {
@@ -169,12 +167,7 @@ async function followTracker(open: Board): Promise<void> {
     (path) => path.trim(),
     () => undefined,
   );
-  if (board !== open) return;
-  tracker = folder;
-  open.entries = listFolder(open.folder, tracker);
-  open.fileIndex = Math.min(open.fileIndex, Math.max(0, open.entries.length - 1));
-  screen?.tui.requestRender();
-  if (folder === undefined) return;
+  if (board !== open || folder === undefined) return;
   let settle: NodeJS.Timeout | undefined;
   try {
     watcher = watch(folder, { recursive: true }, () => {
@@ -230,7 +223,7 @@ function boardView(open: Board, ctx: ExtensionContext, tui: TUI, theme: Theme, k
 
   const list = (folder: string) => {
     open.folder = folder;
-    open.entries = listFolder(folder, tracker);
+    open.entries = listFolder(folder);
     open.fileIndex = 0;
   };
 

@@ -138,33 +138,20 @@ test("Now lists each task with its plan and its spec, then each bug, and names a
   ]);
 });
 
-test("folders are listed before files, without .git and what git ignores, but with the tracker (AC-027.2)", async () => {
+test("folders are listed before files, each by name, with what git ignores and without .git (AC-027.2)", async () => {
   const repository = await bareRepository();
-  const tracker = join(repository, ".ai-team/tracker");
-  await writeFile(join(repository, ".gitignore"), "build/\n.ai-team/tracker/\n");
+  await writeFile(join(repository, ".gitignore"), "build/\n.ai-team/\n");
   await writeFile(join(repository, "README.md"), "# Pond\n");
-  for (const folder of ["src", "build", ".ai-team/tracker/tasks", ".ai-team/cache"]) {
-    await mkdir(join(repository, folder), { recursive: true });
-  }
+  for (const folder of ["src", "build", ".ai-team/tasks"]) await mkdir(join(repository, folder), { recursive: true });
   await writeFile(join(repository, "src/Zebra.ts"), "");
   await writeFile(join(repository, "src/apple.ts"), "");
-  const names = (folder: string, trackerFolder?: string) => listFolder(folder, trackerFolder).map((entry) => entry.name);
+  const names = (folder: string) => listFolder(folder).map((entry) => entry.name);
 
-  assert.deepEqual(names(repository, tracker), [".ai-team", "src", ".gitignore", "README.md"]);
-  assert.deepEqual(names(join(repository, ".ai-team"), tracker), ["cache", "tracker"]);
-  assert.deepEqual(names(tracker, tracker), ["tasks"]);
-  assert.deepEqual(names(join(repository, ".ai-team")), ["cache"], "with no tracker folder known, nothing ignored is listed");
+  assert.deepEqual(names(repository), [".ai-team", "build", "src", ".gitignore", "README.md"]);
+  assert.deepEqual(names(join(repository, ".ai-team")), ["tasks"]);
   assert.deepEqual(names(join(repository, "src")), ["Zebra.ts", "apple.ts"], "by name, in code-unit order");
-  assert.deepEqual(listFolder(repository, tracker).map((entry) => entry.isFolder), [true, true, false, false]);
-});
-
-test("outside a git repository every entry is listed (REQ-027)", async () => {
-  const folder = await mkdtemp(join(tmpdir(), "ai-team-browse-"));
-  atTestEnd(() => rm(folder, { recursive: true, force: true }));
-  await writeFile(join(folder, ".gitignore"), "build/\n");
-  await mkdir(join(folder, "build"));
-
-  assert.deepEqual(listFolder(folder).map((entry) => entry.name), ["build", ".gitignore"]);
+  assert.deepEqual(listFolder(repository).map((entry) => entry.isFolder), [true, true, true, false, false]);
+  assert.deepEqual(names(join(repository, "missing")), []);
 });
 
 test("the board opens on Left and on /board while a run goes on, and adds nothing to the conversation (AC-025.1)", async (t) => {
