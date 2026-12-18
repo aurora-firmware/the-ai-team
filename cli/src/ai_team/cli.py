@@ -53,7 +53,14 @@ def _json(parser) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     """Return the parser of every command, argument and flag of ``ai-team``."""
-    from ai_team._version import __version__
+    try:
+        from ai_team._version import __version__
+    except ImportError:
+        # The build writes _version.py; an editable install that uv took from
+        # its cache has none, and the installed metadata holds the version.
+        from importlib.metadata import version
+
+        __version__ = version("ai-team")
 
     parser = argparse.ArgumentParser(
         prog="ai-team",
