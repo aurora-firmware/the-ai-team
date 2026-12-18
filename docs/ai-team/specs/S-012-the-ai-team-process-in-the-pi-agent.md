@@ -1,7 +1,7 @@
 ---
 id: S-012
 title: The ai-team process in the pi agent
-version: '0.3'
+version: '0.4'
 status: approved  # draft | review | approved | superseded | withdrawn
 created: '2026-12-17'
 author: planner
@@ -24,7 +24,7 @@ release sign-off, with the conversation and the agent's role changing at each st
 
 | Actor | Goal | Priority | Outcome | Requirements |
 |---|---|---|---|---|
-| Product owner working in pi | Run the ai-team process from a request to the release sign-off | P1 | The agents plan, build, review and integrate in pi, one work item at a time, and stop where the product owner decides | REQ-001, REQ-003–REQ-012, REQ-014, REQ-015 |
+| Product owner working in pi | Run the ai-team process from a request to the release sign-off | P1 | The agents plan, build, review and integrate in pi, one work item at a time, and stop where the product owner decides | REQ-001, REQ-003–REQ-012, REQ-014, REQ-015, REQ-024 |
 | AI agent in pi | Start, continue and end a role's step, and change work items, without guessing | P1 | One tool moves the conversation; another runs the framework's commands | REQ-004–REQ-010, REQ-012, REQ-013 |
 | Product owner choosing models | Use their own models for cheap, standard and demanding work | P1 | Each tier runs on the model chosen in pi | REQ-016, REQ-017 |
 | Product owner reading and correcting files | Read a spec rendered, see an HTML page, and edit any text file without leaving pi | P2 | Each file opens from a pi command | REQ-018–REQ-020 |
@@ -103,7 +103,8 @@ change-requests. Its results and errors are those of the CLI (S-006, S-011).
 ### From a request to the release sign-off
 
 1. The product owner installs the extension once (REQ-001) and runs `/ai-team:setup` in a
-   project that has no settings yet (REQ-003).
+   project that has no settings yet (REQ-003). When pi starts in a git repository with no
+   ai-team project, a notice names that command (REQ-024).
 2. The product owner describes a feature. The agent branches into the Planner, which
    knows the discussion so far, asks its questions and writes the spec (REQ-005).
 3. The Planner returns its report. A fresh Architect checks the spec (REQ-005, REQ-006).
@@ -563,6 +564,34 @@ a role or a skill the extension uses, the next run SHALL use the changed text.
 **Deferred:** pi shows the progress of the work, what waits for the product owner and
 each change of state, as the Claude Code plugin does.
 
+### REQ-024 — Pointing to setup
+
+WHEN pi starts in a git repository, with no `.ai-team.toml` in the folder pi starts in or
+above it, the extension SHALL show the user one notice that names `/ai-team:setup`. The
+notice SHALL NOT be added to the conversation, start an agent run, be shown again when the
+conversation changes, or write a file. Outside a git repository, in a project that has
+`.ai-team.toml` and in a subfolder of one, it SHALL NOT be shown.
+
+#### AC-024.1 — A repository with no ai-team project
+
+- **Given:** a git repository, with no `.ai-team.toml` in the folder pi starts in or above
+  it
+- **When:** pi starts, and the user opens a new conversation and sends a message
+- **Then:** one notice naming `/ai-team:setup` has been shown, the model's first request
+  holds only that message of the user and not the notice, and `git status --porcelain`
+  prints nothing
+
+**Verification:** Test (integration), with the recording stand-in model.
+
+#### AC-024.2 — Where there is nothing to point to
+
+- **Given:** a project with `.ai-team.toml`, a subfolder of one, and a folder outside a git
+  repository
+- **When:** pi has started in each and answered a first message
+- **Then:** the notices shown do not include the one of AC-024.1
+
+**Verification:** Test (integration), with the stand-in model.
+
 ## Quality Requirements
 
 ### REQ-022 — Nothing changes in Claude Code
@@ -651,3 +680,4 @@ None.
 | 2026-12-17 | REQ-010 statement: every role, the Planner included, is asked once for a missing report (was: the Developer, the Reviewer and the Architect); a Planner's run whose last answer holds a question mark waits for the product owner. AC-010.3 added. REQ-008 statement: what follows a compaction that fails or is interrupted. AC-008.3 added. REQ-009 statement: a second operation in the same run, and `return` when the file of the starting conversation is gone, are refused too. Failure and boundary paths follow (REQ-008, REQ-010). Assumptions: the full run with a real model was made (T-237), and the `AGENTS.md` row for `extension/` landed after development had started. Version bumped to 0.2. Driven by spec-truth reconciliation. No scope change | The built work is right and the spec was stale: a Planner's report written as text stalled the main conversation (B-058), a failed compaction was not specified (T-232, B-057), and two Assumptions described the time before development (T-228, T-237) | none |
 | 2026-12-17 | spec-truth reconciliation — FAIL | re-run on 0.2: the first corrections hold; REQ-009 lacks one refusal and a scenario, and AC-008.3's verification names one of its two tests; amend the spec, no follow-up tasks | none |
 | 2026-12-17 | REQ-009 statement: a start or `resume` that names no role is refused too. AC-009.3 added: the refusals that depend on the request. AC-008.3 Verification names the two tests that prove it together. Version bumped to 0.3. Driven by spec-truth reconciliation, re-run on 0.2. No scope change | The built work is right: the extension already refuses these requests and its tests show it (T-231, T-232), but the spec left out one refusal and had no scenario for three | none |
+| 2026-12-18 | REQ-024, AC-024.1 and AC-024.2 added: pi points to `/ai-team:setup` when it starts in a git repository with no ai-team project. Users and Journeys (Product owner working in pi) and Workflow, step 1 of "From a request to the release sign-off", follow. REQ-023 is left free for CR-014. Version bumped to 0.4. Driven by CR-015, which the product owner approved: "When a user starts pi in a git repository, with no `.ai-team.toml` in the folder pi starts in or above it, the extension shows one short notice: 'No ai-team project here. Run `/ai-team:setup` to start one.' It is shown to the user only. It is not added to the conversation and starts no agent run. It is shown once, when pi starts, and not again when the conversation changes. Outside a git repository, in a project that has `.ai-team.toml`, and in a subfolder of one, nothing is shown. No file is written. Out of scope: an `init` command or another second name for setup, and any check of the settings inside `.ai-team.toml`." | Nothing pointed a new user to setup: the product owner, using release 3.1.0, did not find how to start a project in pi | none |
