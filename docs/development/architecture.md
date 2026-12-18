@@ -765,7 +765,7 @@ until it is asked for (CR-015, Risks).
 
 ### The board in pi (S-012 0.6 amendment, REQ-025–REQ-029)
 
-How the board of S-012 REQ-025 to REQ-029 is built, while that amendment is pending. Of
+How the board of S-012 REQ-025 to REQ-029 is built. Of
 REQ-021, progress by spec, the list of what waits for the product owner and the notices
 stay deferred. Checked in pi 1.10.0's source on 2026-12-18: how the editor gets keys, how
 shortcuts and raw input are dispatched, that a session replacement removes extension
