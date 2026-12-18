@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import { choosePlace, decideOpen, editorCommand } from "../files.ts";
-import { conversation, startModel } from "./support/model.ts";
+import { conversation, startModel, type StandInModel } from "./support/model.ts";
 import { atTestEnd, startPi } from "./support/pi.ts";
 import { startPiScreen } from "./support/terminal.ts";
 
@@ -265,7 +265,8 @@ test("an HTML file goes to the opener, by its path, and pi goes on taking input 
   const page = join(pi.project, "my page.html");
   await writeFile(page, "<p>The pond.</p>");
 
-  await pi.prompt("/open my page.html");
+  // The command waits for the opener, so the message is sent without waiting for its end.
+  void pi.prompt("/open my page.html");
   const received = await opener.started();
   model.answer({ text: "Still here." });
   await pi.run("Are you there?");
@@ -273,6 +274,144 @@ test("an HTML file goes to the opener, by its path, and pi goes on taking input 
 
   assert.equal(received.trim(), page);
   assert.deepEqual(await pi.send({ type: "get_last_assistant_text" }), { text: "Still here." });
+});
+
+/** The text of the tool result the model received after calling a tool, in the request that follows the call. */
+function toolResult(model: StandInModel, request = 1): string {
+  const messages = model.requests[request]?.messages ?? [];
+  const result = messages.filter((message) => message.role === "tool").at(-1);
+  if (result === undefined) throw new Error(`Request ${request} holds no tool result.`);
+  return result.text;
+}
+
+test("an opener that ends with an error is reported to the user with the file's name (AC-019.2)", async () => {
+  const model = await startModel();
+  const opener = await standIn(OPENER, `printf '%s\\n' "$1"\nexit 1`, { waits: false });
+  const pi = await startPi({ model, path: [opener.folder, process.env.PATH].join(delimiter) });
+  const page = join(pi.project, "my page.html");
+  await writeFile(page, "<p>The pond.</p>");
+
+  void pi.prompt("/open my page.html");
+  await opener.started();
+
+  const notice = await pi.waitForEvent((event) => event.method === "notify");
+  assert.match(String(notice.message), /my page\.html/);
+  assert.equal(notice.notifyType, "error");
+});
+
+test("an opener that cannot be started is reported to the user with the file's name (AC-019.2)", async () => {
+  const model = await startModel();
+  const pi = await startPi({ model, path: await programs() });
+  await writeFile(join(pi.project, "my page.html"), "<p>The pond.</p>");
+
+  await pi.prompt("/open my page.html");
+
+  const notice = await pi.waitForEvent((event) => event.method === "notify");
+  assert.match(String(notice.message), /my page\.html.*did not start/);
+});
+
+test("the agent opens an HTML file with open_file and the opener gets its path (AC-023.1)", async () => {
+  const model = await startModel();
+  const opener = await standIn(OPENER, `printf '%s\\n' "$1"`);
+  const pi = await startPi({ model, path: [opener.folder, process.env.PATH].join(delimiter) });
+  const page = join(pi.project, "my page.html");
+  await writeFile(page, "<p>The pond.</p>");
+  model.answer({ tool: "open_file", arguments: { path: "my page.html" } }, { text: "Opened." });
+
+  const from = pi.events.length;
+  await pi.prompt("Open the page.");
+  const received = await opener.started();
+  await opener.release();
+  await pi.waitForRunEnd(from);
+
+  assert.equal(received.trim(), page);
+  assert.match(toolResult(model), /opened|my page\.html/i);
+});
+
+test("open_file fails with a message that names the file when the opener ends with an error (AC-019.2)", async () => {
+  const model = await startModel();
+  const opener = await standIn(OPENER, `printf '%s\\n' "$1"\nexit 1`, { waits: false });
+  const pi = await startPi({ model, path: [opener.folder, process.env.PATH].join(delimiter) });
+  await writeFile(join(pi.project, "my page.html"), "<p>The pond.</p>");
+  model.answer({ tool: "open_file", arguments: { path: "my page.html" } }, { text: "It failed." });
+
+  const from = pi.events.length;
+  await pi.prompt("Open the page.");
+  await opener.started();
+  await pi.waitForRunEnd(from);
+
+  const failure = pi.events.find((event) => event.type === "tool_execution_end");
+  assert.equal(failure?.isError, true);
+  assert.match(toolResult(model), /my page\.html/);
+});
+
+test("open_file gives the reason /open gives for a path with no file or a file of another kind (AC-023.3)", async (t) => {
+  const model = await startModel();
+  const pi = await startPi({ model });
+  await writeFile(join(pi.project, "data.json"), "{}");
+  const cases = [
+    { path: "missing.md", reason: decideOpen(join(pi.project, "missing.md"), false) },
+    { path: "data.json", reason: decideOpen(join(pi.project, "data.json"), true) },
+  ];
+
+  for (const [index, { path, reason }] of cases.entries()) {
+    await t.test(path, async () => {
+      model.answer({ tool: "open_file", arguments: { path } }, { text: "Refused." });
+      await pi.run(`Open ${path}.`);
+
+      assert.equal(reason.kind, "refusal");
+      assert.ok(toolResult(model, index * 2 + 1).includes(reason.kind === "refusal" ? reason.message : ""));
+    });
+  }
+});
+
+test("the agent opens a Markdown file in a tmux pane and pi keeps the keyboard (AC-023.1)", async () => {
+  const model = await startModel();
+  const screen = await startPiScreen({ model });
+  await writeFile(join(screen.project, "pond report.md"), REPORT);
+  const piPane = screen.pane;
+  model.answer({ tool: "open_file", arguments: { path: "pond report.md" } }, { text: "The report is open." });
+
+  await screen.enter("Open the pond report.");
+  await screen.waitForText("The report is open.");
+  await screen.waitUntil(() => screen.document.visible().includes("Pond report"));
+
+  assert.equal(screen.activePane(), piPane);
+});
+
+test("open_file opens nothing and tells the agent to ask for /open where no pane or window can open (AC-023.2)", async () => {
+  const model = await startModel();
+  const temporary = await temporaryFolder();
+  const screen = await startPiScreen({ model, env: { TMPDIR: temporary } }, { isOutsideTmux: true });
+  await writeFile(join(screen.project, "pond report.md"), REPORT);
+  model.answer({ tool: "open_file", arguments: { path: "pond report.md" } }, { text: "Could not open it." });
+
+  await screen.enter("Open the pond report.");
+  await screen.waitForText("Could not open it.");
+
+  assert.match(toolResult(model), /product owner.*\/open pond report\.md/s);
+  assert.equal(screen.document.visible(), "");
+  assert.ok(!screen.visible().includes("Frog"), "the view inside pi is not opened");
+  assert.deepEqual(temporaryFiles(temporary), []);
+});
+
+test("open_file opens nothing and tells the agent to ask for /open when the terminal ends with an error (AC-023.2)", async () => {
+  const model = await startModel();
+  const temporary = await temporaryFolder();
+  const terminal = await standInTerminal("exit 1");
+  const screen = await startPiScreen(
+    { model, env: { TMPDIR: temporary, DISPLAY: ":99" }, path: [terminal, process.env.PATH].join(delimiter) },
+    { isOutsideTmux: true },
+  );
+  await writeFile(join(screen.project, "pond report.md"), REPORT);
+  model.answer({ tool: "open_file", arguments: { path: "pond report.md" } }, { text: "Could not open it." });
+
+  await screen.enter("Open the pond report.");
+  await screen.waitForText("Could not open it.");
+
+  assert.match(toolResult(model), /product owner.*\/open pond report\.md/s);
+  assert.equal(screen.document.visible(), "");
+  assert.deepEqual(temporaryFiles(temporary), []);
 });
 
 test("/edit refuses a file that does not exist and names it (REQ-020)", async () => {
