@@ -763,6 +763,127 @@ after the start, and opening a new conversation gives the reason `new`.
 **Seams and deferred decisions.** None. A setting that turns the notice off is not built
 until it is asked for (CR-015, Risks).
 
+### The launcher fetches uv when it is missing (CR-016)
+
+How CR-016 is built. The design stays in `plugin/bin/ai-team`, which both agent tools
+run, as a few bash functions with no new file and no new dependency.
+
+- **Order.** With `uvx` on the `PATH` the launcher runs `uvx --quiet --from <wheel url>
+  ai-team <arguments>` as it does today. Otherwise it uses `<cache>/ai-team/uv/<uv
+  version>/uv`, downloading it first when that file is not there, and runs
+  `<that uv> tool run --quiet --from <wheel url> ai-team <arguments>` (`uvx` is that
+  command's short name). Only `uv` is taken from the archive, so one file is the whole copy.
+- **Cache folder.** `<cache>` is `XDG_CACHE_HOME` when it is set to an absolute path,
+  otherwise `$HOME/.cache`, on Linux and macOS alike, as uv itself does. A relative or
+  empty `XDG_CACHE_HOME` is ignored, as the XDG rules say. With neither an absolute
+  `XDG_CACHE_HOME` nor a `HOME`, the download fails with that cause. The version is part of
+  the path, so a new pin downloads its own copy. The launcher leaves the folders of older
+  pins alone: the user can delete the cache.
+- **The pin.** A block at the top of the launcher holds `uv_version` and a `case` on
+  `"$(uname -s) $(uname -m)"` that sets the target and its SHA-256 for each platform:
+  `Linux x86_64` gives `x86_64-unknown-linux-musl`, `Linux aarch64` and `Linux arm64` give
+  `aarch64-unknown-linux-musl`, `Darwin x86_64` gives `x86_64-apple-darwin`, and `Darwin
+  arm64` gives `aarch64-apple-darwin`. Any other platform fails, naming it. The Linux
+  builds are uv's static musl ones, so the launcher needs no check of the C library.
+  A comment above the block says where the values come from: the archive is
+  `https://github.com/astral-sh/uv/releases/download/<uv version>/uv-<target>.tar.gz`
+  and its checksum the `.sha256` file published beside it. Updating the pin means editing
+  the version and the four checksums by hand. The pinned uv must be able to fetch a Python
+  that satisfies the CLI's `requires-python`; the pin is the latest uv release on the day
+  the task makes it.
+- **Bash 3.2.** macOS runs the launcher with its own bash 3.2, so the code uses no
+  associative arrays, `mapfile` or case conversion. That is why the pin is a `case`.
+- **Download and check.** `curl --fail --silent --show-error --location --proto '=https'
+  --output` writes the archive into a private folder made with `mktemp -d
+  "<cache>/ai-team/uv/.download-XXXXXX"`, which is on the same file system as the copy.
+  `sha256sum`, or `shasum -a 256` where there is no `sha256sum` (macOS), gives its
+  checksum. The launcher compares it with the pin before running or extracting anything,
+  then extracts only `uv-<target>/uv` with `tar -xzf`.
+- **Putting it in place.** `mkdir -p` makes the version folder, and `mv -f` renames the
+  extracted `uv` into it. A rename on one file system happens in one step, so a run sees
+  either no copy, and downloads, or a whole verified one. When two runs start at once,
+  each downloads into its own private folder and renames a file with the same contents;
+  whichever rename comes last wins, and both run a whole copy. Nothing is locked.
+- **Clean-up.** A `trap` on `EXIT` removes the private folder when the launcher fails or
+  is interrupted. On success the launcher removes it itself before `exec`, because an
+  `exec` runs no `EXIT` trap. A folder left by a killed run is never read, since only the
+  renamed `uv` counts as a copy.
+- **What is printed.** Before the download, one line on stderr:
+  `ai-team plugin: uv is not on the PATH; downloading uv <version> into <folder>, once.`
+  No command of the download writes to stdout, so stdout is the CLI's own. Every failure
+  goes through one function that prints one line and exits 127:
+  `ai-team plugin: cannot download uv <version>: <cause>. Install uv
+  (https://docs.astral.sh/uv/) to run ai-team without the download.` The causes are: no
+  `curl`; no uv build for the platform; the cache folder cannot be made or written; curl
+  failed, with curl's own message, taken from its stderr; neither `sha256sum` nor `shasum`;
+  a checksum that does not match; and an archive that does not extract. It is one line
+  because the extension's `runCli` and the plugin's board show the last line of stderr
+  when a command fails.
+- **Session checks.** `plugin/hooks/session-start.sh` loses its note about a missing uv;
+  the note about another `ai-team` on the `PATH` and the exported-copies notice stay.
+  In `extension/cli.ts` the `session_start` handler loses its uv warning (`UV_WARNING`
+  and its condition) and keeps the CR-015 notice. `isOnPath` stays: `extension/files.ts`
+  uses it for `less` and the terminal. Nothing else in the extension changes, since it
+  runs the same launcher and already passes stderr on when a command fails. When CR-016 is
+  built, the sentences about uv being needed in the S-011, S-012 and CR-015 sections above
+  no longer hold. Spec-truth reconciliation brings them in line with this section.
+
+**Tests.** They live in `cli/tests/test_launcher.py`, a pytest test beside
+`test_session_start.py`, so the `test` job runs them (S-010). They never reach the network
+or the user's cache.
+
+- Each run gets a `PATH` of stand-ins and links to the system tools it needs (`bash`,
+  `sed`, `dirname`, `mkdir`, `mktemp`, `tar`, `gzip`, `mv`, `rm`, `cut`, `sha256sum`).
+  `HOME` and `XDG_CACHE_HOME` point into the test's own folder.
+- The stand-in `curl` records its arguments in a file, then copies a fixture archive to
+  the `--output` path, or prints a curl-like error and exits 6. The fixture archive is
+  built by the test with `tarfile`, with a stand-in `uv` script that prints its arguments
+  for each of the four targets.
+- Checksums: for the runs that must succeed, the test copies the launcher and
+  `.claude-plugin/plugin.json` into a fixture plugin folder and replaces each 64-digit
+  checksum in the copy with the fixture archive's. It asserts that it replaced four. The
+  mismatch test runs the launcher unchanged, so the real pins fail against the fixture.
+- A stand-in `uname` gives each of the four platforms, and one other, to check the URL
+  asked for and the refusal.
+- Two runs started together: the stand-in `curl` of each run writes a file and waits until
+  the other run's file exists before copying, with a time limit that fails the test. The
+  test then checks that both runs printed the stand-in uv's output and that the version
+  folder holds one `uv` and no private folder is left.
+- `test_session_start.py` drops its stub `uvx`, so AC-017.2 runs with no uv on the `PATH`.
+  The extension's AC-013.2 tests are removed with the criterion. One test is kept with its
+  expectation reversed: in a project with no `uvx` on the `PATH`, pi shows no warning. The
+  `isOnPath` test is relabelled to the CR-014 criterion that relies on it.
+
+**Checks.** The criterion identifiers are those the CR's possible amendments propose. The
+product exposes nothing for a check: the tests set `PATH`, `HOME` and `XDG_CACHE_HOME`,
+and copy the launcher into a fixture plugin folder.
+
+| Criterion | Method and scope |
+|---|---|
+| S-011 AC-022.1 | Integration: stand-in `uvx` and recording `curl`; stdout is the stand-in's, `curl` was not called, and no cache folder exists |
+| S-011 AC-022.2 | Integration: no `uvx`, the patched copy and the fixture archive. The first run exits 0, its stdout is the stand-in uv's alone, it prints one stderr line, and it calls `curl` once with the pinned URL. The second run calls no `curl` and prints nothing on stderr |
+| S-011 AC-022.3 | Integration: a failing `curl`, an unchanged launcher (checksum mismatch), no `curl` on the `PATH`, and an unknown platform. Each exits 127, prints one line naming its cause and the uv install, and leaves no `uv` in the version folder; a run after it with working stand-ins downloads again |
+| S-011 AC-017.2 (changed) | Integration, the existing session-start test with no `uvx` on the `PATH` |
+| The pin itself | Inspection: the four checksums equal the `.sha256` files of the pinned release. Demonstration on a Linux x86-64 machine with network: with no uv on the `PATH` and a scratch `XDG_CACHE_HOME`, `plugin/bin/ai-team --version`, at a released plugin version, downloads uv once, prints that version and downloads nothing the second time. This also shows that the musl build fetches a Python that runs the CLI |
+
+**Seams and deferred decisions.** No volatility seam; the Evolution phase needs none.
+Deferred: Windows (S-012 excludes it); a script that refreshes the pin, since by hand is
+what CR-016 asks for; removing the copies of older pins and the private folders of killed
+runs, which nothing reads.
+
+**Rejected alternatives.**
+
+- uv's own installer script (`curl … | sh`): it edits shell profiles and puts uv on the
+  user's `PATH` unless told otherwise, and it runs a script that the launcher cannot check
+  against a pin.
+- Checking the checksum against the `.sha256` file downloaded beside the archive: it comes
+  from the same place as the archive, so it proves nothing a pin does not.
+- A lock around the download: one rename per run already keeps a partial file from being
+  run, and a lock left by a killed run would need clean-up rules.
+- The `gnu` Linux builds: the launcher would have to tell glibc from musl to pick one.
+- Overriding the checksum or the download URL through an environment variable for the
+  tests: that would add a way around the pin to the product only for tests.
+
 ### The board in pi (S-012 0.6 amendment, REQ-025–REQ-029)
 
 How the board of S-012 REQ-025 to REQ-029 is built. Of

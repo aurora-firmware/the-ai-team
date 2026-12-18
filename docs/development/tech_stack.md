@@ -113,6 +113,20 @@ The design is in [`architecture.md`](architecture.md#the-pi-extension-s-012).
   two. A container with both Node and uv: one more image to build and keep. Debian's
   `nodejs` package: too old for pi. Vitest: a dependency for what Node already does.
 
+## The launcher's uv (CR-016)
+
+The design is in [`architecture.md`](architecture.md#the-launcher-fetches-uv-when-it-is-missing-cr-016).
+
+- **uv when none is on the `PATH`.** One pinned uv release from uv's GitHub releases:
+  the static `musl` build on Linux and the `apple-darwin` build on macOS, on x86-64 and
+  arm64. Its version and the four SHA-256 checksums are written in `plugin/bin/ai-team`
+  and updated by hand.
+- **Tools the launcher uses for the download.** `curl`, `tar` with gzip, `mktemp`, and
+  `sha256sum`, or `shasum` on macOS. All run under bash 3.2. Nothing is added to the
+  plugin, the extension or CI.
+- **Tests.** pytest in `cli/tests/`, with a stand-in `curl` and a fixture archive. No
+  network.
+
 ## Command reference generation
 
 - **Generator.** `cli/scripts/gen_docs.sh` wraps Typer's built-in `utils docs`
