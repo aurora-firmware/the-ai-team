@@ -639,3 +639,126 @@ check: the tests use pi's own settings, the status entry and stand-ins on the `P
   line and leaves the tool alone.
 - A role recorded in a file or in memory: the brief already says it and stays with the
   conversation.
+
+### Opening files beside the conversation (CR-014)
+
+How CR-014 changes `/open` and adds the tool `open_file`. For Markdown and for the
+opener's result, this section replaces the first bullet of "Opening and editing" above. The code
+stays in `extension/files.ts`. Tried on Debian 13 with pi 1.10.0 on 2026-12-18: the tmux
+pane, `less` with pi's rendering, a window of GNOME Terminal and one of xterm, a terminal
+that cannot start, and pi taking input while a command waits.
+
+**Where Markdown opens.** One pure function picks the place from pi's mode, the platform,
+the environment and the programs on the `PATH`:
+
+| Place | When |
+|---|---|
+| tmux pane | pi has its terminal screen, `TMUX` is set, and `less` is on the `PATH` |
+| New terminal window | The same without `TMUX`, on Linux, with `DISPLAY` or `WAYLAND_DISPLAY` set and `x-terminal-emulator` on the `PATH` |
+| Inside pi | Everything else |
+
+- A place that fails is followed by the view inside pi, never by another place. With
+  `open_file` there is no view inside pi: the tool fails with a message that tells the
+  agent to ask the product owner to type `/open <file>`.
+- `x-terminal-emulator` is the command Debian and its derivatives give the user's default
+  terminal. It takes `-e` and a command with its arguments. A system without it shows the
+  document inside pi.
+
+**The document.** Pi renders it with its own Markdown component and theme, because a
+separate process cannot load pi's packages. The text goes to a new file with a random name in the
+system's temporary folder, created with mode 0600 and only if the name is free. The pane
+or window runs one constant command, with the file as an argument of its own:
+
+```sh
+sh -c 'exec < "$1" && rm -- "$1" && LESS= less -R' sh <file>
+```
+
+- The file is deleted as soon as it is open, so it does not stay while the document is
+  read. `less` reads the open file and takes its keys from the terminal. Pi deletes the
+  file itself when the place fails.
+- `LESS` is emptied because a user's `-F` would close a short document at once.
+- Width: in tmux, half of pi's pane, `floor((pane_width - 1) / 2)`, given to
+  `split-window -h -l` and to the renderer. In a window, 80 columns, the usual width of a
+  new terminal: `x-terminal-emulator` has no option for the size.
+- The pane is opened with `-t` and pi's own `TMUX_PANE`, so it is beside pi whatever window
+  the user looks at. `/open` gives it the keyboard, and closing it gives the keyboard back
+  to pi. `open_file` adds `-d`, so what the user is typing still goes to pi.
+
+**Whether it opened.** In tmux, the exit status of `split-window`. For a window, pi waits
+for the first of: the file is gone (it opened), the terminal cannot be started or ends with
+an error (it failed), or 10 seconds have passed (it failed). An exit with status 0 decides
+nothing, because some terminals hand the window to a running process and end. The terminal
+is started detached, with no standard streams, and outlives pi. A window that comes after
+the limit finds no file and closes.
+
+**The opener.** It is started as before. Pi waits for the first of: it ends, it cannot be
+started, or 5 seconds have passed. An error, a non-zero status or a signal is a failure,
+reported with the file's name. An opener still running after 5 seconds counts as
+successful, and how it ends later is ignored: on some desktops it lives as long as the
+browser.
+
+**Waiting.** The command's handler and the tool await these results. Pi takes input while a
+command's handler waits. Nothing is left running to report later, because pi refuses a notice
+from a conversation that has been replaced.
+
+**One path for both.** `/open` and `open_file` (one parameter, `path`, read from the project
+folder) share the decision on the file, the opener and the opening of a place. They
+differ in how they report (a notice, or a result or an error of the tool), in the
+keyboard, and in the view inside pi, which only `/open` has.
+
+**Checks.** Nothing is added to the product for a check. The stand-in
+`x-terminal-emulator` opens its command in a window of the test's own tmux server, so the
+real `sh` and `less` run. Pi's environment in the tests has no `DISPLAY` unless a test sets one,
+so no test opens a window on a desktop.
+
+| Criterion | Method and scope |
+|---|---|
+| AC-018.1 | Integration, pi in a private tmux server: in tmux, outside it with the stand-in terminal, and outside it with no display. The first two also send pi a message while the document is open, and find the temporary folder empty |
+| A terminal that fails to start (AC-018.3, proposed) | Integration: the stand-in terminal ends with status 1 and the document is shown inside pi |
+| AC-018.2 | Unit, as before |
+| AC-019.1, AC-019.2 | Integration, RPC mode and a stand-in opener; AC-019.2 also through `open_file` |
+| AC-023.1 | Integration: the HTML file in RPC mode, the Markdown file in the private tmux server, both with the stand-in model calling the tool |
+| AC-023.2 | Integration, pi in a private tmux server with `TMUX` removed and no display |
+| AC-023.3 | Integration, RPC mode and the stand-in model; the reasons are those of the unit tests of AC-018.2 |
+| The choice of the place, with its boundary cases | Unit, on the function that decides |
+
+The two time limits are guards, and no test waits for them.
+
+**Seams and deferred decisions.** None. Another terminal command is one more case in the
+function that picks the place, if a system without `x-terminal-emulator` asks for it.
+
+**Rejected alternatives.**
+
+- The window reports its size and pi renders for it: a second exchange between pi and the window,
+  to save a narrow column in a wide window.
+- A list of terminals to try (`gnome-terminal`, `konsole`, `kitty`): each takes its command
+  in its own way, and the view inside pi already covers the rest.
+- Deleting the file when `less` ends: it would stay behind when the window is killed, and
+  pi would need another sign that the window opened.
+- Reporting an opener that fails at any time: a browser that crashes an hour later would be
+  reported as a file that did not open.
+
+### The notice with no ai-team project (CR-015)
+
+How CR-015 is built. Tried on pi 1.10.0 on 2026-12-18: the notice stays on pi's screen
+after the start, and opening a new conversation gives the reason `new`.
+
+- pi's `session_start` event carries a reason. The notice is shown only for `startup`,
+  which pi sends once for each process. A new, resumed or copied conversation and a reload
+  have other reasons, so no state is kept.
+- The handler that warns about uv (`extension/cli.ts`) shows it, as an `info` notice of pi:
+  it is on the screen only and never in the conversation.
+- It is shown when no `.ai-team.toml` is in the folder or above it, and a `.git` is. The
+  first is the check the uv warning already uses, and the rule by which the CLI finds a
+  project. The second is the same walk up the folders for another name; `.git` may be a file,
+  as in a worktree. No `git` is run.
+
+**Checks.** Nothing is exposed for a check.
+
+| Criterion | Method and scope |
+|---|---|
+| AC-024.1 | Integration, RPC mode and the stand-in model: start, open a new conversation, send one message, then count the notices and read the request |
+| AC-024.2 | Integration, RPC mode: the notices recorded once pi has answered a first request |
+
+**Seams and deferred decisions.** None. A setting that turns the notice off is not built
+until it is asked for (CR-015, Risks).
