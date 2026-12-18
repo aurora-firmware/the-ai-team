@@ -14,6 +14,7 @@ import { PLUGIN_DIR } from "./plugin.ts";
 const BIN_DIR = join(PLUGIN_DIR, "bin");
 const LAUNCHER = join(BIN_DIR, "ai-team");
 const SETTINGS_FILE = ".ai-team.toml";
+const SETUP_NOTICE = "No ai-team project here. Run `/ai-team:setup` to start one.";
 const UV_WARNING = "The ai-team CLI needs uv (https://docs.astral.sh/uv/), and no uvx is on the PATH.";
 
 /** The `PATH` with `folder` first and nowhere else. */
@@ -36,13 +37,22 @@ function isExecutableFile(file: string): boolean {
   }
 }
 
-/** Whether `folder` or a folder above it holds an `.ai-team.toml`. */
-export function isAiTeamProject(folder: string): boolean {
-  const start = resolve(folder);
-  for (let current = start; ; current = dirname(current)) {
-    if (existsSync(join(current, SETTINGS_FILE))) return true;
+/** Whether `folder` or a folder above it holds an entry named `name`. */
+function hasEntryAbove(folder: string, name: string): boolean {
+  for (let current = resolve(folder); ; current = dirname(current)) {
+    if (existsSync(join(current, name))) return true;
     if (dirname(current) === current) return false;
   }
+}
+
+/** Whether `folder` or a folder above it holds an `.ai-team.toml`. */
+export function isAiTeamProject(folder: string): boolean {
+  return hasEntryAbove(folder, SETTINGS_FILE);
+}
+
+/** Whether `folder` or a folder above it holds a `.git`, a folder or, in a worktree, a file. */
+export function isInGitRepository(folder: string): boolean {
+  return hasEntryAbove(folder, ".git");
 }
 
 /** The output as the agent gets it, cut with a closing line when it is over pi's limit. */
@@ -92,9 +102,13 @@ function runLauncher(
 export function registerCli(pi: ExtensionAPI): void {
   process.env.PATH = pathWithFirst(process.env.PATH ?? "", BIN_DIR);
 
-  pi.on("session_start", (_event, ctx) => {
-    if (isAiTeamProject(ctx.cwd) && !isOnPath("uvx", process.env.PATH ?? "")) {
+  pi.on("session_start", (event, ctx) => {
+    const isProject = isAiTeamProject(ctx.cwd);
+    if (isProject && !isOnPath("uvx", process.env.PATH ?? "")) {
       ctx.ui.notify(UV_WARNING, "warning");
+    }
+    if (event.reason === "startup" && !isProject && isInGitRepository(ctx.cwd)) {
+      ctx.ui.notify(SETUP_NOTICE, "info");
     }
   });
 

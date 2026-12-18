@@ -98,14 +98,17 @@ The design is in [`architecture.md`](architecture.md#the-pi-extension-s-012).
 - **Type check.** `npm run check`: `tsc` in strict mode with no output, over the code and
   the tests. There is no second formatter or linter.
 - **Tests.** `npm test`: Node's own test runner, which needs no test package. They need
-  `git`, `tmux`, `uv` and a synced `cli/` environment.
+  `git`, `tmux`, `less`, `uv` and a synced `cli/` environment.
 - **Commands** (from the repository root), which must pass besides those of `cli/`:
   `npm ci` once, then `npm run check` and `npm test`.
 - **CI.** The container and the two checks stay as they are (S-010). Both jobs add Node
   with `actions/setup-node` and run `npm ci`. `lint` then runs `npm run check`. `test` also
-  installs `tmux`, and runs `npm test` after `uv sync` and before `uv run pytest`, which
+  installs `tmux` and `less`, and runs `npm test` after `uv sync` and before `uv run pytest`, which
   stays the last step and also runs when `npm test` failed, so one run reports both. The
   `release` job is unchanged: pi installs from the tag, so nothing is added to a release.
+- **Programs for reading beside the conversation (CR-014).** `less`, with `tmux` or
+  `x-terminal-emulator`, all found on the user's `PATH`; with none of them `/open` shows the document
+  inside pi. The tests need `less` too, so the `test` job installs it beside `tmux`.
 - **Rejected.** A third CI job: S-010 names two checks and makes a release wait for those
   two. A container with both Node and uv: one more image to build and keep. Debian's
   `nodejs` package: too old for pi. Vitest: a dependency for what Node already does.

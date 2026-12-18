@@ -62,7 +62,7 @@ export function fillArguments(text: string, args: string): string {
 
 /** The message a skill command sends: the skill's text, its arguments and the folder it is in. */
 export function skillMessage(skill: Skill, args: string): string {
-  const folder = `The folder of this skill, \`\${CLAUDE_SKILL_DIR}\`, is ${dirname(skill.file)}.`;
+  const folder = `The folder of this skill is ${dirname(skill.file)}.`;
   return `${folder}\n\n${fillArguments(skillText(skill), args).trim()}`;
 }
 
