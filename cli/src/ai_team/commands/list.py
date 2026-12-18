@@ -14,26 +14,13 @@ from ai_team.core.models import (
     parse_spec,
     parse_task,
 )
+from ai_team.core.tracker import iter_items
 from ai_team.core.validate import spec_reference_aliases
 from ai_team.core.workitems import load_items
 from ai_team.render import print_json, print_table
 
 NAME = "list"
 app = typer.Typer(help="List tasks, bugs, specs, and change requests.")
-
-
-def _should_skip(path: Path) -> bool:
-    """Return True when *path* is a placeholder or template file."""
-    return path.name == ".gitkeep" or path.match("TEMPLATE-*.md")
-
-
-def _iter_markdown_files(folder: Path) -> list[Path]:
-    """Return sorted markdown files in *folder*, excluding templates/placeholders."""
-    return sorted(
-        path
-        for path in folder.glob("*.md")
-        if path.is_file() and not _should_skip(path)
-    )
 
 
 def _collect_markdown_files(
@@ -43,7 +30,7 @@ def _collect_markdown_files(
 ) -> list[dict[str, object]]:
     """Return the JSON object of every spec in *folder* whose status is *state*."""
     objects: list[dict[str, object]] = []
-    for path in _iter_markdown_files(folder):
+    for path in iter_items(folder):
         model = parser(path)
         if state is not None and model.status != state:
             continue

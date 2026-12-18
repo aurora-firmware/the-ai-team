@@ -8,7 +8,8 @@ from typer.core import TyperGroup
 from ai_team.commands._shared import find_work_item, project_root
 from ai_team.core.config import integration_branch
 from ai_team.core.fs import read_artifact
-from ai_team.core.workitems import field, git, set_fields
+from ai_team.core.git import git
+from ai_team.core.workitems import field, set_fields
 
 NAME = "review-package"
 

@@ -55,20 +55,6 @@ SLUGGED_FILENAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*\.md$")
 SPEC_PREFIXED_FILENAME_RE = re.compile(r"^S-\d{3}-[a-z0-9][a-z0-9-]*\.md$")
 
 
-def _should_skip(path: Path) -> bool:
-    return path.name == ".gitkeep" or path.match("TEMPLATE-*.md")
-
-
-def _iter_markdown_files(folder: Path) -> list[Path]:
-    if not folder.exists():
-        return []
-    return sorted(
-        path
-        for path in folder.glob("*.md")
-        if path.is_file() and not _should_skip(path)
-    )
-
-
 def _finding(path: Path, root: ProjectRoot, code: str, message: str) -> Finding:
     return Finding(
         path=to_relative_path(path, root.repo),
@@ -216,7 +202,7 @@ def spec_reference_aliases(root: ProjectRoot, reference: str) -> set[str]:
     """
     wanted = reference[:-3] if reference.endswith(".md") else reference
     for folder in (root.specs, root.specs / "archive"):
-        for path in _iter_markdown_files(folder):
+        for path in iter_items(folder):
             entries = _spec_index_entries(path)
             if wanted in entries:
                 return entries | {f"{entry}.md" for entry in entries}
@@ -235,7 +221,7 @@ def plan_artifact_stem(root: ProjectRoot, reference: str) -> str | None:
     if path is not None:
         return path.stem
     for folder in (root.specs, root.specs / "archive"):
-        for path in _iter_markdown_files(folder):
+        for path in iter_items(folder):
             if wanted in _spec_index_entries(path):
                 return path.stem
     return None
@@ -281,7 +267,7 @@ def _build_spec_slugs(root: ProjectRoot) -> set[str]:
     """
     spec_slugs: set[str] = set()
     for folder in (root.specs, root.specs / "archive"):
-        for path in _iter_markdown_files(folder):
+        for path in iter_items(folder):
             spec_slugs.update(_spec_index_entries(path))
     return spec_slugs
 
@@ -374,7 +360,7 @@ def validate_project(
                 )
 
     if specs:
-        for path in _iter_markdown_files(root.specs):
+        for path in iter_items(root.specs):
             try:
                 spec = parse_spec(path)
             except FrontmatterError as exc:
@@ -414,7 +400,7 @@ def validate_project(
                     findings.append(_finding(path, root, code, message))
 
     if adrs:
-        for path in _iter_markdown_files(root.decisions):
+        for path in iter_items(root.decisions):
             try:
                 adr = parse_adr(path)
             except FrontmatterError as exc:
@@ -498,7 +484,7 @@ def _existing_task_ids(root: ProjectRoot) -> set[str]:
 
 def _existing_adr_ids(root: ProjectRoot) -> set[str]:
     adr_ids: set[str] = set()
-    for path in _iter_markdown_files(root.decisions):
+    for path in iter_items(root.decisions):
         try:
             adr_ids.add(parse_adr(path).id)
         except FrontmatterError:

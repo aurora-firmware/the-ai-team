@@ -12,12 +12,12 @@ This module has no Typer dependency.
 from __future__ import annotations
 
 import re
-import subprocess
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
 from ai_team.core.fs import ArtifactKind, read_artifact, write_artifact
+from ai_team.core.git import git
 from ai_team.core.locator import ProjectRoot
 from ai_team.core.tracker import find_item, iter_items
 
@@ -298,20 +298,6 @@ def choose_branch(root: ProjectRoot, path: Path, kind: str, model: object) -> st
     if recorded.startswith("feature/") and branch_exists(root.repo, recorded):
         return recorded
     return own
-
-
-def git(repo: Path, *args: str) -> tuple[int, str]:
-    """Run ``git -C repo <args>``; return ``(exit code, stdout or stderr)``."""
-    try:
-        done = subprocess.run(
-            ["git", "-C", str(repo), *args],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-        )
-    except OSError as exc:
-        return 1, str(exc)
-    return done.returncode, done.stdout if done.returncode == 0 else done.stderr
 
 
 _VERSION_TAG = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")

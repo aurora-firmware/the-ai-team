@@ -11,9 +11,8 @@ Provides:
     with something other than whitespace in it.
   - ``is_valid_branch_name(value)`` — whether a ``[git]`` branch setting is a
     usable branch name.
-  - ``REQUIRED_SETTINGS`` and ``SettingMissing`` — the four settings every
-    command that needs one fails without, and the error naming it. No default
-    is ever used.
+  - ``SettingMissing`` — the error naming a required setting a command fails
+    without. No default is ever used.
   - ``read_marker(repo)`` — the parsed marker, or an empty table when it is
     missing; ``MarkerInvalid`` when it cannot be read or parsed.
   - ``required_setting(data, setting)`` — the valid value of a required
@@ -145,12 +144,6 @@ RELEASE_BRANCH_SETTING = RequiredSetting(
     "names the branch the integration branch merges into after the Gate 5 sign-off",
     is_valid_branch_name,
 )
-REQUIRED_SETTINGS = (
-    PROJECT_DIR_SETTING,
-    TRACKER_DIR_SETTING,
-    INTEGRATION_BRANCH_SETTING,
-    RELEASE_BRANCH_SETTING,
-)
 
 
 def read_marker(repo: Path) -> dict:
@@ -172,24 +165,6 @@ def read_marker(repo: Path) -> dict:
 def _table_value(data: dict, table: str, key: str) -> object:
     section = data.get(table)
     return section.get(key) if isinstance(section, dict) else None
-
-
-def marker_project_dir(data: dict) -> str | None:
-    """Return the valid ``[project] dir`` of a parsed marker, else None."""
-    value = _table_value(data, "project", "dir")
-    return value if is_valid_project_dir(value) else None
-
-
-def marker_integration_branch(data: dict) -> str | None:
-    """Return the valid ``[git] integration_branch`` of a parsed marker, else None."""
-    value = _table_value(data, "git", "integration_branch")
-    return value if is_valid_branch_name(value) else None
-
-
-def marker_release_branch(data: dict) -> str | None:
-    """Return the valid ``[git] release_branch`` of a parsed marker, else None."""
-    value = _table_value(data, "git", "release_branch")
-    return value if is_valid_branch_name(value) else None
 
 
 def required_setting(data: dict, setting: RequiredSetting) -> str:

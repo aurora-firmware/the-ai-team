@@ -43,28 +43,10 @@ class CriticalBug:
     severity: str
 
 
-def _should_skip(path: Path) -> bool:
-    return path.name == ".gitkeep" or path.match("TEMPLATE-*.md")
-
-
-def _iter_markdown_files(folder: Path) -> list[Path]:
-    if not folder.exists():
-        return []
-    return sorted(
-        path
-        for path in folder.glob("*.md")
-        if path.is_file() and not _should_skip(path)
-    )
-
-
-def _count(folder: Path) -> int:
-    return len(_iter_markdown_files(folder))
-
-
 def _count_active_specs(folder: Path) -> int:
     """Count specs that are neither superseded nor withdrawn, leaving out S-000."""
     count = 0
-    for path in _iter_markdown_files(folder):
+    for path in iter_items(folder):
         if is_overview_reference(path.name):
             continue
         spec = parse_spec(path)
@@ -201,7 +183,7 @@ def _payload(root: ProjectRoot) -> dict[str, object]:
                 "blocked": count_bugs("blocked"),
                 "resolved": count_bugs("resolved"),
             },
-            "adrs": _count(root.decisions),
+            "adrs": len(iter_items(root.decisions)),
         },
         "in_progress_tasks": [
             {

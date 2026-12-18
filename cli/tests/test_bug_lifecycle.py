@@ -198,7 +198,7 @@ def test_update_status_rewrites_wrapped_frontmatter_title_on_one_line(tmp_path):
     path = tmp_path / "B-008-wrapped-title.md"
     path.write_text(WRAPPED_TITLE_BUG, encoding="utf-8")
 
-    update_status(path, "in-progress")
+    update_status(path, "in-progress", "bug")
 
     rewritten = path.read_text(encoding="utf-8")
     title_line = rewritten.split("\n")[2]

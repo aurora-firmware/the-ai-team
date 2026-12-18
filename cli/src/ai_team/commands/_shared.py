@@ -9,11 +9,12 @@ from pathlib import Path
 import typer
 
 from ai_team.core.config import ProjectSettingError, integration_branch
-from ai_team.core.fs import ArtifactKind, read_artifact, write_artifact
+from ai_team.core.fs import ArtifactKind, read_artifact, update_status, write_artifact
+from ai_team.core.git import git
 from ai_team.core.ids import overview_exists
 from ai_team.core.locator import ProjectRoot, find_project_root
 from ai_team.core.tracker import find_item
-from ai_team.core.workitems import branch_exists, choose_branch, git
+from ai_team.core.workitems import branch_exists, choose_branch, set_fields
 
 OVERVIEW_HINT = (
     "Hint: this project has no system overview (S-000). "
@@ -164,3 +165,60 @@ def append_work_log_entry(path: Path, kind: str, text: str) -> None:
     lines = lines[:end] + entry + lines[end:]
     new_body = "\n".join(lines).rstrip() + "\n"
     write_artifact(path, model, new_body, overwrite=True)
+
+
+def transition(
+    kind: str,
+    item_id: str,
+    *,
+    command: str,
+    allowed_from: tuple[str, ...] | None,
+    new_status: str | None,
+    work_log_text: str | None = None,
+    branch: bool = False,
+) -> None:
+    """Set the task or bug *item_id* to *new_status*, enforcing *allowed_from* when given.
+
+    With *branch*, the item's branch is checked out first and recorded with its
+    base commit and its first stage (``implement`` for a task, ``diagnose`` for
+    a bug); a git failure changes nothing.
+
+    A *new_status* of None unblocks: it restores the status recorded by `block`.
+    """
+    label = kind.capitalize()
+    root = project_root("tracker", *(("integration_branch",) if branch else ()))
+    folder = root.tasks if kind == "task" else root.bugs
+    path = find_item(folder, item_id)
+    if path is None:
+        typer.echo(f"{label} '{item_id}' not found in {folder}", err=True)
+        raise typer.Exit(code=1)
+
+    item, _ = read_artifact(path, kind)
+    if new_status is None:  # unblock: restore the status held before `block`
+        if item.status != "blocked":
+            typer.echo(
+                f"{label} {item_id} already in {item.status}; it is not blocked."
+            )
+            return
+        new_status = item.blocked_from or "in-progress"
+
+    if item.status == new_status:
+        typer.echo(f"{label} {item_id} already in {new_status}.")
+        return
+
+    if allowed_from is not None and item.status not in allowed_from:
+        typer.echo(
+            f"{label} {item_id} is '{item.status}'; '{command}' expects one of: "
+            + ", ".join(allowed_from),
+            err=True,
+        )
+        raise typer.Exit(code=1)
+
+    if branch:
+        fields = claim_branch(root, path, kind, item)
+        stage = "implement" if kind == "task" else "diagnose"
+        set_fields(path, kind, {**fields, "stage": stage})
+    if work_log_text is not None:
+        append_work_log_entry(path, kind, work_log_text)
+    update_status(path, new_status, kind=kind)
+    typer.echo(str(path.resolve()))

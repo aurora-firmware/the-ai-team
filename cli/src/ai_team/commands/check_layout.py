@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import os
-import subprocess
 from pathlib import Path
 
 import typer
 
+from ai_team.core.git import git
 from ai_team.core.layout import LayoutFinding
 from ai_team.core.layout import check_layout as run_layout_checks
 
@@ -19,17 +19,8 @@ app = typer.Typer(
 
 
 def _git_top_level(cwd: Path) -> Path | None:
-    try:
-        completed = subprocess.run(
-            ["git", "-C", str(cwd), "rev-parse", "--show-toplevel"],
-            check=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            text=True,
-        )
-    except OSError, subprocess.CalledProcessError:
-        return None
-    return Path(completed.stdout.strip()).resolve()
+    code, out = git(cwd, "rev-parse", "--show-toplevel")
+    return Path(out.strip()).resolve() if code == 0 else None
 
 
 def _repository_root(cwd: Path) -> Path:

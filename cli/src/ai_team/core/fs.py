@@ -5,12 +5,10 @@ Provides:
   - ``read_artifact(path, kind)`` — parse an artifact file and return ``(model, body)``.
   - ``write_artifact(path, model, body, *, overwrite=False)`` — write an artifact file;
     refuses to overwrite unless ``overwrite=True``.
-  - ``move_artifact(src, dest)`` — atomically rename a file; refuses if dest exists;
-    no-op if src == dest after path normalisation.
-  - ``update_status(path, new_status)`` — rewrite only the ``status`` frontmatter field,
+  - ``update_status(path, new_status, kind)`` — rewrite only the ``status`` frontmatter field,
     preserving all other frontmatter content and the body bytes verbatim.
   - ``ArtifactNotFound`` — raised when a required source file is absent.
-  - ``ArtifactExists`` — raised when a write or move would overwrite an existing file.
+  - ``ArtifactExists`` — raised when a write would overwrite an existing file.
 """
 
 from __future__ import annotations
@@ -83,33 +81,6 @@ def _extract_body(path: Path) -> str:
     if body.startswith("\n"):
         body = body[1:]
     return body
-
-
-def _infer_kind(path: Path) -> ArtifactKind:
-    """Infer the artifact kind of *path*.
-
-    Change-requests are recognised by their ``CR-`` filename prefix, because
-    their frontmatter fields are a subset of an ADR's. Otherwise the heuristic
-    inspects unique field names present in the frontmatter block.
-
-      - ``severity`` key  → bug
-      - ``assigned-role`` key → task
-      - ``author`` key → spec
-      - otherwise → adr
-    """
-    if path.name.startswith("CR-"):
-        return "change-request"
-    text = path.read_text(encoding="utf-8")
-    # Extract only the text between the two --- fences.
-    parts = text.split("---")
-    frontmatter = parts[1] if len(parts) >= 3 else ""
-    if "severity:" in frontmatter:
-        return "bug"
-    if "assigned-role:" in frontmatter:
-        return "task"
-    if "author:" in frontmatter:
-        return "spec"
-    return "adr"
 
 
 def _write_atomically(path: Path, content: str) -> None:
@@ -210,48 +181,7 @@ def write_artifact(
     _write_atomically(path, content)
 
 
-def move_artifact(src: Path | str, dest: Path | str) -> None:
-    """Atomically rename *src* to *dest*.
-
-    Uses ``os.replace`` for atomicity.  When *src* and *dest* resolve to the
-    same path (after normalisation), the function returns immediately without
-    touching the filesystem.
-
-    Parameters
-    ----------
-    src:
-        The current path of the artifact.
-    dest:
-        The desired path for the artifact.
-
-    Raises
-    ------
-    ArtifactNotFound
-        When *src* does not exist.
-    ArtifactExists
-        When *dest* already exists (and is not the same file as *src*).
-    """
-    src = Path(src).resolve()
-    dest = Path(dest).resolve()
-
-    # No-op when src and dest are the same path after normalisation.
-    if src == dest:
-        return
-
-    if not src.exists():
-        raise ArtifactNotFound(f"Source artifact not found: {src!s}")
-
-    if dest.exists():
-        raise ArtifactExists(
-            f"Destination already exists: {dest!s}; cannot move artifact there."
-        )
-
-    os.replace(src, dest)
-
-
-def update_status(
-    path: Path | str, new_status: str, kind: ArtifactKind | None = None
-) -> None:
+def update_status(path: Path | str, new_status: str, kind: ArtifactKind) -> None:
     """Rewrite the ``status`` frontmatter field in *path*, preserving everything else.
 
     For a task or bug, moving to ``blocked`` also records the previous status in
@@ -261,9 +191,6 @@ def update_status(
     captures the round-trip ``_source_map``), updates ``model.status``, then
     writes back via ``dump_frontmatter`` so that YAML comments and key order
     survive the rewrite.
-
-    The artifact kind is inferred from the filename and frontmatter field names
-    unless *kind* is given.
 
     Parameters
     ----------
@@ -283,8 +210,6 @@ def update_status(
     if not path.exists():
         raise ArtifactNotFound(f"Artifact file not found: {path!s}")
 
-    if kind is None:
-        kind = _infer_kind(path)
     model, body = read_artifact(path, kind)
     if hasattr(model, "blocked_from"):
         # Remember the status a task or bug held before it was blocked so that

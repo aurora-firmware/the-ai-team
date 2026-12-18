@@ -18,18 +18,6 @@ NAME = "report"
 app = typer.Typer(help="Write a Gate 5 progress report.", invoke_without_command=True)
 
 
-def _iter_markdown_files(folder: Path) -> list[Path]:
-    if not folder.exists():
-        return []
-    return sorted(
-        path
-        for path in folder.glob("*.md")
-        if path.is_file()
-        and path.name != ".gitkeep"
-        and not path.match("TEMPLATE-*.md")
-    )
-
-
 def _summary_line(payload: dict[str, object]) -> str:
     counts = payload["counts"]
     assert isinstance(counts, dict)
@@ -62,7 +50,7 @@ def _as_rows(rows: list[str], fallback: str) -> str:
 
 def _spec_rows(root) -> str:
     rows: list[str] = []
-    for path in _iter_markdown_files(root.specs):
+    for path in iter_items(root.specs):
         spec = parse_spec(path)
         note = (
             "Current Gate 5 target"
@@ -142,7 +130,7 @@ def _bug_rows(root) -> str:
 
 def _decision_rows(root) -> str:
     rows: list[str] = []
-    for path in _iter_markdown_files(root.decisions):
+    for path in iter_items(root.decisions):
         adr = parse_adr(path)
         rows.append(f"| {adr.id} | {adr.title} | {adr.status} |")
     return _as_rows(rows, "| none | n/a | n/a |")

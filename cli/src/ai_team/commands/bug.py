@@ -14,73 +14,23 @@ import typer
 from slugify import slugify
 
 from ai_team.commands._shared import (
-    append_work_log_entry,
     artifact_object_from_file,
-    claim_branch,
     hint_missing_overview,
     project_root,
     template_body,
+    transition,
 )
-from ai_team.core.fs import ArtifactExists, read_artifact, update_status
+from ai_team.core.fs import ArtifactExists
 from ai_team.core.ids import next_bug_id
 from ai_team.core.lock import LockTimeout, create_artifact_with_lock
 from ai_team.core.models import Bug
 from ai_team.core.templates import load_template
-from ai_team.core.tracker import find_item
-from ai_team.core.workitems import set_fields
 from ai_team.render import print_json
 
 NAME = "bug"
 app = typer.Typer(help="Create and manage bug artifacts.")
 
 Severity = Literal["critical", "high", "medium", "low"]
-
-
-def _transition_bug(
-    bug_id: str,
-    *,
-    command: str,
-    allowed_from: tuple[str, ...] | None,
-    new_status: str | None,
-    work_log_text: str | None = None,
-    branch: bool = False,
-) -> None:
-    """Set *bug_id* to *new_status* in place, enforcing *allowed_from* when given.
-
-    A *new_status* of None unblocks: it restores the status recorded by `block`.
-    """
-    root = project_root("tracker", *(("integration_branch",) if branch else ()))
-    path = find_item(root.bugs, bug_id)
-    if path is None:
-        typer.echo(f"Bug '{bug_id}' not found in {root.bugs}", err=True)
-        raise typer.Exit(code=1)
-
-    bug, _ = read_artifact(path, "bug")
-    if new_status is None:  # unblock: restore the status held before `block`
-        if bug.status != "blocked":
-            typer.echo(f"Bug {bug_id} already in {bug.status}; it is not blocked.")
-            return
-        new_status = bug.blocked_from or "in-progress"
-
-    if bug.status == new_status:
-        typer.echo(f"Bug {bug_id} already in {new_status}.")
-        return
-
-    if allowed_from is not None and bug.status not in allowed_from:
-        typer.echo(
-            f"Bug {bug_id} is '{bug.status}'; '{command}' expects one of: "
-            + ", ".join(allowed_from),
-            err=True,
-        )
-        raise typer.Exit(code=1)
-
-    if branch:
-        fields = claim_branch(root, path, "bug", bug)
-        set_fields(path, "bug", {**fields, "stage": "diagnose"})
-    if work_log_text is not None:
-        append_work_log_entry(path, "bug", work_log_text)
-    update_status(path, new_status, kind="bug")
-    typer.echo(str(path.resolve()))
 
 
 @app.command("new")
@@ -137,7 +87,8 @@ def start_bug(bug_id: str) -> None:
     branch. Any other bug gets a branch of its own from the integration branch.
     The branch and its base commit are recorded.
     """
-    _transition_bug(
+    transition(
+        "bug",
         bug_id,
         command="start",
         allowed_from=("open",),
@@ -149,15 +100,19 @@ def start_bug(bug_id: str) -> None:
 @app.command("resolve")
 def resolve_bug(bug_id: str) -> None:
     """Set an in-progress bug to resolved."""
-    _transition_bug(
-        bug_id, command="resolve", allowed_from=("in-progress",), new_status="resolved"
+    transition(
+        "bug",
+        bug_id,
+        command="resolve",
+        allowed_from=("in-progress",),
+        new_status="resolved",
     )
 
 
 @app.command("unblock")
 def unblock_bug(bug_id: str) -> None:
     """Set a blocked bug back to the status it had before it was blocked."""
-    _transition_bug(bug_id, command="unblock", allowed_from=None, new_status=None)
+    transition("bug", bug_id, command="unblock", allowed_from=None, new_status=None)
 
 
 @app.command("block")
@@ -166,7 +121,8 @@ def block_bug(
     reason: str = typer.Option(..., "--reason"),
 ) -> None:
     """Set a bug to blocked and record the blocking reason in its Work Log."""
-    _transition_bug(
+    transition(
+        "bug",
         bug_id,
         command="block",
         allowed_from=None,

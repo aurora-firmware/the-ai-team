@@ -21,7 +21,6 @@ This module has no Typer dependency and does not import the locator; it uses
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 from ai_team.core.config import (
@@ -29,6 +28,7 @@ from ai_team.core.config import (
     SettingMissing,
     is_valid_tracker_dir,
 )
+from ai_team.core.git import git
 
 TIERS = ("cheap", "standard", "top")
 
@@ -44,21 +44,6 @@ BUG_STATUSES = ("open", "in-progress", "blocked", "resolved")
 CHANGE_REQUEST_STATUSES = ("pending", "approved", "rejected")
 
 
-def _git(repo: Path, *args: str) -> str | None:
-    """Return the stdout of ``git -C repo <args>``, or None when git fails."""
-    try:
-        completed = subprocess.run(
-            ["git", "-C", str(repo), *args],
-            check=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            text=True,
-        )
-    except OSError, subprocess.CalledProcessError:
-        return None
-    return completed.stdout
-
-
 def main_worktree(repo: Path) -> Path:
     """Return the main working tree of the git repository containing *repo*.
 
@@ -69,8 +54,8 @@ def main_worktree(repo: Path) -> Path:
     sibling bare repositories never share a tracker. Falls back to *repo* when
     *repo* is not inside a git repository or git is unavailable.
     """
-    listing = _git(repo, "worktree", "list", "--porcelain")
-    if not listing:
+    code, listing = git(repo, "worktree", "list", "--porcelain")
+    if code != 0 or not listing:
         return repo
     first_line = listing.splitlines()[0]
     return Path(first_line.removeprefix("worktree "))
@@ -78,8 +63,8 @@ def main_worktree(repo: Path) -> Path:
 
 def _project_offset(repo: Path) -> Path:
     """Return the path of *repo* relative to the top of its working tree."""
-    prefix = _git(repo, "rev-parse", "--show-prefix")
-    return Path(prefix.strip()) if prefix else Path()
+    code, prefix = git(repo, "rev-parse", "--show-prefix")
+    return Path(prefix.strip()) if code == 0 and prefix else Path()
 
 
 def resolve_tracker_dir(repo: Path, value: object) -> Path:
@@ -118,7 +103,10 @@ def _should_skip(path: Path) -> bool:
 
 
 def iter_items(folder: Path) -> list[Path]:
-    """Return the sorted work-item markdown files directly inside *folder*."""
+    """Return the sorted artifact Markdown files directly inside *folder*.
+
+    Placeholders and ``TEMPLATE-*.md`` files are left out; a missing folder is empty.
+    """
     if not folder.is_dir():
         return []
     return sorted(
