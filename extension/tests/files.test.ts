@@ -226,7 +226,9 @@ test("a long Markdown file is shown rendered inside pi where no pane or window c
 
   await t.test("the heading and the table are rendered", () => {
     assert.ok(!opened.includes("# Pond report"), "the heading marker is gone");
+    assert.ok(!opened.includes("|------"), "the table is drawn, not quoted");
     assert.match(opened, /Frog\s+│\s+Count/);
+    assert.ok(!opened.includes(LAST_LINE), "the file is longer than the screen");
   });
 
   await t.test("the conversation has nothing of the file", async () => {
@@ -234,6 +236,7 @@ test("a long Markdown file is shown rendered inside pi where no pane or window c
     await screen.enter("Hello.");
     await screen.waitForText("Nothing to add.");
     assert.deepEqual(conversation(model.requests[0]), [{ role: "user", text: "Hello." }]);
+    assert.ok(!screen.read().includes("Paragraph 3 of the pond report."));
   });
 });
 

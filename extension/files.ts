@@ -214,9 +214,8 @@ async function showMarkdownBeside(file: string, ctx: ExtensionCommandContext): P
   if (place !== "inside") {
     try {
       return await openBeside(file, place);
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      ctx.ui.notify(`${file}: it did not open beside pi (${reason}); it is shown in pi.`, "warning");
+    } catch {
+      // The view inside pi follows: the document is shown, and no notice is added to what AC-018.3 asks.
     }
   }
   await showMarkdown(file, ctx);
