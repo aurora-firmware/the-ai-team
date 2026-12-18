@@ -783,7 +783,9 @@ run, as a few bash functions with no new file and no new dependency.
   `"$(uname -s) $(uname -m)"` that sets the target and its SHA-256 for each platform:
   `Linux x86_64` gives `x86_64-unknown-linux-musl`, `Linux aarch64` and `Linux arm64` give
   `aarch64-unknown-linux-musl`, `Darwin x86_64` gives `x86_64-apple-darwin`, and `Darwin
-  arm64` gives `aarch64-apple-darwin`. Any other platform fails, naming it. The Linux
+  arm64` gives `aarch64-apple-darwin`. Any other platform fails, naming it, also where
+  uv publishes a build for it (32-bit and other Linux architectures): the launcher pins
+  these four and no others. The Linux
   builds are uv's static musl ones, so the launcher needs no check of the C library.
   A comment above the block says where the values come from: the archive is
   `https://github.com/astral-sh/uv/releases/download/<uv version>/uv-<target>.tar.gz`
@@ -814,11 +816,18 @@ run, as a few bash functions with no new file and no new dependency.
   goes through one function that prints one line and exits 127:
   `ai-team plugin: cannot download uv <version>: <cause>. Install uv
   (https://docs.astral.sh/uv/) to run ai-team without the download.` The causes are: no
-  `curl`; no uv build for the platform; the cache folder cannot be made or written; curl
-  failed, with curl's own message, taken from its stderr; neither `sha256sum` nor `shasum`;
-  a checksum that does not match; and an archive that does not extract. It is one line
-  because the extension's `runCli` and the plugin's board show the last line of stderr
-  when a command fails.
+  `curl`; a platform the launcher has no pinned uv for, naming it; the cache folder cannot
+  be made or written; curl failed, with curl's own message, taken from its stderr; neither
+  `sha256sum` nor `shasum`; a checksum that does not match; and an archive that does not
+  extract. It is one line because the extension's `runCli` and the plugin's board show the
+  last line of stderr when a command fails.
+- **What the launcher writes.** Only under `<cache>/ai-team/uv/`. It adds nothing to the
+  `PATH` and edits no shell profile: it never runs uv's installer or `uv tool
+  update-shell`. The uv it runs then writes what any uv writes when it runs a tool: its
+  own cache (`<cache>/uv`) and, when no Python on the machine meets the CLI's
+  `requires-python`, the Python it downloads into uv's data folder
+  (`~/.local/share/uv/python` by default). That is uv's behaviour, the same as with an
+  installed uv, not the launcher's.
 - **Session checks.** `plugin/hooks/session-start.sh` loses its note about a missing uv;
   the note about another `ai-team` on the `PATH` and the exported-copies notice stay.
   In `extension/cli.ts` the `session_start` handler loses its uv warning (`UV_WARNING`
@@ -838,7 +847,8 @@ or the user's cache.
 - The stand-in `curl` records its arguments in a file, then copies a fixture archive to
   the `--output` path, or prints a curl-like error and exits 6. The fixture archive is
   built by the test with `tarfile`, with a stand-in `uv` script that prints its arguments
-  for each of the four targets.
+  and creates a marker file in the test's folder, for each of the four targets. The
+  marker shows whether anything from the archive ran.
 - Checksums: for the runs that must succeed, the test copies the launcher and
   `.claude-plugin/plugin.json` into a fixture plugin folder and replaces each 64-digit
   checksum in the copy with the fixture archive's. It asserts that it replaced four. The
@@ -862,7 +872,12 @@ and copy the launcher into a fixture plugin folder.
 |---|---|
 | S-011 AC-022.1 | Integration: stand-in `uvx` and recording `curl`; stdout is the stand-in's, `curl` was not called, and no cache folder exists |
 | S-011 AC-022.2 | Integration: no `uvx`, the patched copy and the fixture archive. The first run exits 0, its stdout is the stand-in uv's alone, it prints one stderr line, and it calls `curl` once with the pinned URL. The second run calls no `curl` and prints nothing on stderr |
-| S-011 AC-022.3 | Integration: a failing `curl`, an unchanged launcher (checksum mismatch), no `curl` on the `PATH`, and an unknown platform. Each exits 127, prints one line naming its cause and the uv install, and leaves no `uv` in the version folder; a run after it with working stand-ins downloads again |
+| S-011 AC-022.3 | Integration: no `uvx`, the patched copy, and a stand-in `curl` that fails (exit 6). Exit 127, stderr is one line naming curl's failure and the uv install, no `uv` in the version folder and no private folder left; a run after it with a working stand-in `curl` calls `curl` again |
+| S-011 AC-022.4 | Integration: no `uvx`, the unchanged launcher and the fixture archive, so the real pins do not match. Exit 127, one line naming the checksum, no `uv` in the version folder, and no marker file: nothing from the archive ran |
+| S-011 AC-022.5 | Integration: no `uvx` and no `curl` on the test's `PATH`. Exit 127, one line naming the missing `curl` and the uv install, no `uv` in the version folder |
+| S-011 AC-022.6 | Integration: no `uvx`, a stand-in `uname` giving a platform outside the four (`Linux riscv64`). Exit 127, one line naming that platform and the uv install, `curl` not called, no `uv` in the version folder |
+| S-011 AC-022.7 | Integration: no `uvx`, the patched copy, a fixture `HOME` holding `.profile`, `.bashrc` and `.zshrc`, and `XDG_CACHE_HOME` inside it. The test lists every file under the fixture `HOME`, with its contents' hash, before and after one downloading run: every new or changed file is under `<cache>/ai-team/uv/`, and the profile files are unchanged. The stand-in uv writes nothing there, so this checks the launcher's writes, which is what the criterion must state (see the Spec finding) |
+| S-011 AC-023.1 | Integration: no `uvx`, the patched copy, two launcher processes started together, each with a stand-in `curl` that waits for the other's before it writes the archive (time limit fails the test), so both downloads overlap. Both exit 0 and print the stand-in uv's output; the version folder holds one `uv` equal to the fixture's, and no private folder is left |
 | S-011 AC-017.2 (changed) | Integration, the existing session-start test with no `uvx` on the `PATH` |
 | The pin itself | Inspection: the four checksums equal the `.sha256` files of the pinned release. Demonstration on a Linux x86-64 machine with network: with no uv on the `PATH` and a scratch `XDG_CACHE_HOME`, `plugin/bin/ai-team --version`, at a released plugin version, downloads uv once, prints that version and downloads nothing the second time. This also shows that the musl build fetches a Python that runs the CLI |
 
