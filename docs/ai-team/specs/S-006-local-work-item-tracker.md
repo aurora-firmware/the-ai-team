@@ -1,6 +1,6 @@
 ---
 title: Local Work-Item Tracker
-version: '0.16'
+version: '0.17'
 status: approved  # draft | review | approved | superseded
 created: '2026-10-15'
 author: planner
@@ -75,9 +75,10 @@ GitHub backend) is excluded below and depends on the CLI seam this spec creates.
 
 **Exposed — commands (REQ-002, REQ-004, REQ-007).**
 - `ai-team tracker path` prints the resolved absolute tracker folder.
-- `ai-team task set-status`, `ai-team bug set-status` and
-  `ai-team change-request set-status <id> <status>` set any allowed status; for tasks
-  and bugs, `--reason` records why. The named transitions are `task start`, `block`,
+- `ai-team task set-status` and
+  `ai-team change-request set-status <id> <status>` set any allowed status; for tasks,
+  `--reason` records why. A bug changes status through its named transitions only. The
+  named transitions are `task start`, `block`,
   `unblock`, `complete` and `bug start`, `block`, `unblock`, `resolve`. `task start`
   and `bug start` claim the item: they also check out its branch (REQ-018) and need
   `[git] integration_branch`. For tasks and
@@ -87,8 +88,7 @@ GitHub backend) is excluded below and depends on the CLI seam this spec creates.
   `in-progress` when none is recorded) and removes the field, and succeeds without
   change on an item that is not `blocked`.
 - `ai-team list tasks|bugs|change-requests --state <s>` filters on the `status` field.
-  `list tasks` also filters by `--spec <id>` (REQ-014) and by `--plan <id>`
-  (REQ-016), and the two filters combine.
+  `list tasks` also filters by `--plan <id>` (REQ-016).
 - `ai-team task new --plan <id>` records the spec or change-request whose breakdown
   introduced the task (REQ-016), and `--tier <cheap|standard|top>` records the model
   tier of the task (REQ-018).
@@ -97,7 +97,7 @@ GitHub backend) is excluded below and depends on the CLI seam this spec creates.
   non-zero.
 
 **Exposed — JSON objects (REQ-017).** **Contract:** with `--json`, `list
-tasks|bugs|change-requests|specs|adrs` prints a JSON array of objects, and `show <id>`
+tasks|bugs|change-requests|specs` prints a JSON array of objects, and `show <id>`
 and `task|bug|change-request|spec|adr new` each print one object. An object is flat:
 every frontmatter field of the artifact at the top level under its frontmatter key
 (the lifecycle state under `status`), plus `path`, the artifact's absolute file path.
@@ -210,9 +210,10 @@ ADRs SHALL stay in the project directory.
 
 ### REQ-004 — Status transitions
 
-The CLI SHALL let any allowed status from Interfaces be set through the kind's
-`set-status` command, recording a given `--reason` for tasks and bugs, and SHALL reject a status outside
-the allowed values. A named transition command SHALL reject an unexpected source status
+The CLI SHALL let any allowed status of a task or a change-request from Interfaces be
+set through the kind's `set-status` command, recording a given `--reason` for tasks, and
+SHALL reject a status outside the allowed values. A bug's status SHALL change through
+its named transitions only. A named transition command SHALL reject an unexpected source status
 and SHALL succeed without change when the item is already in the destination status.
 `unblock` SHALL restore the status the item had before it was blocked, and SHALL
 succeed without change on an item that is not blocked.
@@ -230,13 +231,12 @@ Bugs SHALL have `block` and `unblock` transitions that behave as the task ones d
 
 #### AC-004.2 — Reason recorded
 
-- **Given:** a task or bug
-- **When:** `set-status` runs with `--reason "duplicate of T-002"`
+- **Given:** a task
+- **When:** `task set-status` runs with `--reason "duplicate of T-002"`
 - **Then:** the reason is recorded in the file
 
-**Verification:** Tests: `test_set_status_records_reason_in_work_log` in
-`cli/tests/test_task_lifecycle.py` and `test_bug_set_status_records_reason` in
-`cli/tests/test_bug_lifecycle.py`.
+**Verification:** Test: `test_set_status_records_reason_in_work_log` in
+`cli/tests/test_task_lifecycle.py`.
 
 #### AC-004.3 — Idempotent and guarded transitions
 
@@ -359,9 +359,10 @@ item's branch (REQ-018), and still create no commit.
 #### AC-008.1 — Clean working tree
 
 - **Given:** an initialised git repository with a clean working tree
-- **When:** a task, a bug and a change-request are created, moved through their
-  statuses with `set-status` and the named transitions other than `start`, and a
-  Review Verdict is appended to the task file
+- **When:** a task, a bug and a change-request are created, the task and the
+  change-request are moved through their statuses with `set-status`, the task and the
+  bug through their named transitions other than `start`, and a Review Verdict is
+  appended to the task file
 - **Then:** `git status --porcelain` prints nothing
 
 **Verification:** Test: `test_full_lifecycle_leaves_the_working_tree_clean` in
@@ -383,17 +384,16 @@ in `cli/tests/test_validate.py`.
 
 ### REQ-014 — Change-request as task source
 
-A task's `spec` field MAY name a change-request ID, and `list --spec` SHALL match every
-form of a spec reference.
+A task's `spec` field MAY name a change-request ID, and `validate` SHALL accept it as
+it accepts a spec reference.
 
 #### AC-014.1 — Task citing a change-request
 
 - **Given:** a task created with `--spec CR-002`
-- **When:** `list tasks --spec CR-002` runs
-- **Then:** the task is listed
+- **When:** `list tasks --json` and `validate` run
+- **Then:** the task's object has `spec` `CR-002`, and `validate` gives no finding for it
 
-**Verification:** Tests: `test_tasks_may_cite_a_change_request_as_their_spec` and
-`test_list_spec_filter_matches_every_form_of_a_spec_reference` in
+**Verification:** Test: `test_tasks_may_cite_a_change_request_as_their_spec` in
 `cli/tests/test_tracker.py`.
 
 ### REQ-015 — Creating a change-request
@@ -432,7 +432,7 @@ and `test_change_request_new_refuses_to_overwrite_existing_path` in
 A task's optional `plan` field SHALL name the spec or change-request whose breakdown
 introduced the task, which MAY differ from the task's source `spec`.
 `ai-team task new --plan <id>` SHALL set it. `list tasks --plan` SHALL match every
-form of a spec reference and SHALL combine with `--spec`. `validate` SHALL report
+form of a spec reference. `validate` SHALL report
 `task-plan-missing` when a task's `plan` resolves to no spec or change-request.
 
 Rationale: a planning branch can amend a spec other than its own, and the task that
@@ -443,9 +443,9 @@ its own field so that the plan still selects the task.
 
 - **Given:** a task created with `--spec S-002 --plan S-003`, beside tasks of other
   plans
-- **When:** `list tasks --plan S-003` and `list tasks --spec S-002` run
-- **Then:** the first lists the task with the other S-003 tasks only; the second still
-  lists it by its source spec
+- **When:** `list tasks --plan S-003 --json` runs
+- **Then:** it lists the task with the other S-003 tasks only, and the task's object
+  keeps `spec` `S-002`
 
 **Verification:** Test:
 `test_list_plan_filter_includes_a_task_whose_source_spec_is_another_spec` in
@@ -462,24 +462,22 @@ its own field so that the plan still selects the task.
 `test_validate_flags_a_task_plan_that_resolves_to_no_spec_or_change_request` in
 `cli/tests/test_tracker.py`.
 
-#### AC-016.3 — Plan filter across reference forms and with `--spec`
+#### AC-016.3 — Plan filter across reference forms
 
 - **Given:** an existing spec file `S-003-<slug>.md` with id `S-003`, a task created
   with `--spec S-002 --plan S-003`, a task created with `--spec S-003 --plan S-003`,
   and a task created with `--spec S-002 --plan S-004`
-- **When:** `list tasks --plan S-003-<slug>.md` and `list tasks --plan S-003 --spec S-002`
-  run
-- **Then:** the first lists both S-003 plan tasks and not the S-004 plan task; the
-  second lists only the task with source spec S-002 and plan S-003
+- **When:** `list tasks --plan S-003-<slug>.md` and `list tasks --plan S-003` run
+- **Then:** each lists both S-003 plan tasks and not the S-004 plan task
 
 **Verification:** Test:
-`test_list_plan_filter_matches_every_form_of_a_plan_reference_and_combines_with_spec`
+`test_list_plan_filter_matches_every_form_of_a_plan_reference`
 in `cli/tests/test_tracker.py`.
 
 ### REQ-017 — One JSON object per artifact
 
-With `--json`, `list`, `show` and `new` for tasks, bugs, change-requests, specs and
-ADRs SHALL print each artifact as the same flat JSON object: every frontmatter field
+With `--json`, `list`, `show` and `new` for tasks, bugs, change-requests and specs,
+and `show` and `new` for ADRs, SHALL print each artifact as the same flat JSON object: every frontmatter field
 at the top level under its frontmatter key, plus `path`, the artifact's absolute file
 path. `show` SHALL add `body`, the file text after the frontmatter. No object SHALL
 hold a `state` or a `frontmatter` key.
@@ -518,10 +516,10 @@ B-040).
 
 - **Given:** a spec created with `spec new --json` and an ADR created with
   `adr new --json`
-- **When:** `list specs --json`, `list adrs --json` and `show <id> --json` run for each
-- **Then:** for each artifact the `new` object, its `list` row and the `show` object
-  without `body` have the same keys and values, including `id`, `status` and the
-  absolute `path`
+- **When:** `list specs --json` runs, and `show <id> --json` runs for each
+- **Then:** the spec's `new` object, its `list` row and its `show` object without
+  `body`, and the ADR's `new` object and its `show` object without `body`, have the
+  same keys and values, including `id`, `status` and the absolute `path`
 
 **Verification:** Tests: `test_spec_json_object_is_the_same_from_new_list_and_show` and
 `test_adr_json_object_is_the_same_from_new_list_and_show` in
@@ -642,6 +640,61 @@ command.
 `test_task_new_tier_writes_the_field_and_rejects_another_value` in
 `cli/tests/test_bookkeeping.py`.
 
+### REQ-019 — Frontmatter the CLI reads and writes
+
+For tasks, bugs, change-requests, specs and ADRs alike, the CLI SHALL read frontmatter
+written in this subset: one `key: value` per line; plain, single-quoted and
+double-quoted scalars; a plain value continued on indented lines, as CLI versions
+before 2026-10-20 wrote long titles; lists in block form (`- item`) and flow form
+(`[a, b]`); and `#` comments. It SHALL read every value as written: an unquoted number
+or boolean is not reformatted (`0.10` stays `0.10`, `true` stays `true`). A write SHALL
+change only the lines of the key it sets and SHALL keep every other line as it is,
+comments included. For frontmatter outside the subset (a nested map, a block scalar,
+an anchor), `ai-team validate` SHALL report the `frontmatter-invalid` finding with the
+file and the line, a command that needs that one file SHALL fail with an error naming
+it, and no command SHALL crash on or rewrite such a file.
+How `check-layout` reports such a file is S-003 REQ-007, and how `next`, `list` and
+`status` skip it is REQ-018.
+
+Rationale: the CLI reads and writes frontmatter with code of its own (ADR-007), so the
+subset it supports is part of what adopters rely on. Every artifact any CLI version
+wrote is inside it; only frontmatter edited by hand can fall outside.
+
+#### AC-019.1 — Each form of the subset is read
+
+- **Given:** frontmatter with a plain, a single-quoted and a double-quoted scalar, a
+  block list, a flow list, an empty value, a comment line, a comment after a value, a
+  title continued on indented lines, and the unquoted values `0.10` and `true`
+- **When:** the CLI reads it
+- **Then:** each field has the value as written, the continued title is one line
+  joined with single spaces, each list is a list of strings, the empty value is null,
+  and `0.10` and `true` are read as `0.10` and `true`
+
+**Verification:** Test (unit): `test_each_form_of_the_subset_is_read` in
+`cli/tests/test_frontmatter.py`.
+
+#### AC-019.2 — A write keeps the other lines
+
+- **Given:** a task file whose frontmatter has comments, quoted values and a list
+- **When:** its status is changed
+- **Then:** the file differs only in the `status` line, which keeps its comment
+
+**Verification:** Test (unit): `test_a_write_keeps_every_other_line` in
+`cli/tests/test_frontmatter.py`.
+
+#### AC-019.3 — A file outside the subset
+
+- **Given:** a project with a task, a bug, a change-request, a spec and an ADR whose
+  frontmatter each holds a nested map
+- **When:** `validate --json` runs
+- **Then:** it reports one `frontmatter-invalid` finding per file, naming the file and
+  the line, and every file is byte for byte unchanged
+
+**Verification:** Tests: `test_each_refused_shape_names_its_line` (unit) in
+`cli/tests/test_frontmatter.py` and
+`test_validate_reports_frontmatter_outside_the_subset_and_rewrites_nothing`
+(integration) in `cli/tests/test_validate.py`.
+
 ## Quality Requirements
 
 None. The tracker is a local, single-user folder of Markdown files: no security,
@@ -686,8 +739,8 @@ writes was agreed.
 3. `ai-team list tasks --state <s>` returns exactly the tasks whose `status` field is `<s>` (REQ-007).
 4. Run from two worktrees of the same repository, `ai-team tracker path` prints the same absolute path (REQ-002).
 5. `ai-team validate` reports a finding for any task, bug, or change-request whose `status` is not one of the allowed values, and no longer reports folder/status mismatches (REQ-010).
-6. The full CLI test suite passes, including tests updated from folder-based to field-based state (REQ-001–REQ-008, REQ-010 and REQ-014–REQ-017).
-7. For one task, bug, change-request, spec and ADR each, the `new`, `list` and `show` JSON objects have the same keys and values apart from `show`'s `body`, and none has a `state` or `frontmatter` key (REQ-017).
+6. The full CLI test suite passes, including tests updated from folder-based to field-based state (REQ-001–REQ-008, REQ-010 and REQ-014–REQ-019).
+7. For one task, bug, change-request and spec each, the `new`, `list` and `show` JSON objects, and for one ADR the `new` and `show` JSON objects only, have the same keys and values apart from `show`'s `body`, and none has a `state` or `frontmatter` key (REQ-017).
 
 ## Implementation Order
 
@@ -724,3 +777,4 @@ None.
 - **2026-12-04 (cross-spec amendment for S-011, approved with S-011 at its Gate 1):** REQ-001 and AC-001.1: `[tracker] dir` has no default; when it is absent, empty or invalid, a command that needs the tracker fails naming the key (S-011 REQ-013); `test_tracker_path_defaults_to_repository_root` leaves the Verification. Retired REQ-009 with AC-009.1 and AC-009.2 (identifiers not reused): `ai-team init` no longer exists; `/ai-team:setup` records `[tracker] dir` and the root `.gitignore` rule (S-011 REQ-006, REQ-009), the project skeleton holds no work-item folders (S-011 REQ-008), and the CLI creates the folder on the first write (REQ-001, unchanged). The setup journey, Workflow step 1 and its failure paths, the Tracker folder and Git ignore configuration, and Success Criteria 1 and 6 follow. Version bumped to 0.15. Affected work: the S-011 task plan.
 - **2026-12-04 (spec-truth reconciliation — PASS):** no drift source recorded (T-208–T-227 and B-056 searched); B-056 and the whitespace-only `[tracker] dir` handling fit REQ-001 and the Git ignore configuration. No correction.
 - **2026-12-14 (CR-013, approved by the product owner: "Plan branches and task tier in the CLI"; released as a new major version):** the tasks of one plan are built on one branch, and whoever creates a task sets its model tier. `task start` and `bug start` always claim on a branch and `--branch` is removed; a task with a plan is claimed on `feature/<plan>`, a bug whose task is on an existing plan branch on that branch, anything else on a branch of its own; `review-package` holds the item's own change; `next` also holds back a task whose plan has a blocked task and a task that depends on another plan that is still open, with no field recording the merge; `task new --tier` writes `tier`, and `validate` reports a value outside `cheap`, `standard` and `top`. Changed: REQ-018, AC-018.1, AC-018.3, AC-018.4, REQ-008, AC-008.1, AC-003.1, AC-004.3, AC-007.2, the Purpose, the loops journey, Interfaces, and Workflow steps 5 and 7. Added: AC-018.5, AC-018.6. Workflow steps 2 to 4 and the first Exclusions bullet no longer describe planning branches, which the rules dropped earlier (no scope change). Version bumped to 0.16.
+- **2026-12-18 (CR-017, approved by the product owner: "The CLI on the Python standard library, and unused commands removed"; released as a new major version):** the commands and flags nothing in the framework calls are removed, and the frontmatter the CLI reads and writes is specified. Changed: REQ-004 (a bug's status changes through its named transitions only; `set-status` stays for tasks and change-requests, `--reason` for tasks), AC-004.2 (a task only; `test_bug_set_status_records_reason` leaves its Verification), AC-008.1 (the bug moves through its named transitions, with no `set-status`), REQ-014 (the `list --spec` clause is retired; the requirement states that `validate` accepts such a reference, as it already does), AC-014.1 (checks the task through `list tasks --json` and `validate`; `test_list_spec_filter_matches_every_form_of_a_spec_reference` leaves its Verification), REQ-016 ("SHALL combine with `--spec`" is retired), AC-016.1 and AC-016.3 (`--plan` only; AC-016.3 retitled "Plan filter across reference forms", its test renamed `test_list_plan_filter_matches_every_form_of_a_plan_reference`), REQ-017 (`list` no longer covers ADRs) and AC-017.3 (drops `list adrs --json`). Interfaces: `bug set-status`, `list adrs` and `list tasks --spec` are removed, as is "the two filters combine", and `adrs` leaves the `list` commands of the JSON objects contract. Success Criterion 7 covers, for an ADR, the `new` and `show` JSON objects only, and Success Criterion 6 lists REQ-019. Added: REQ-019 with AC-019.1 to AC-019.3, for all five kinds of artifact: the frontmatter subset the CLI reads, values read as written (an unquoted `0.10` or `true` is no longer reformatted), a write that keeps every other line, and the `frontmatter-invalid` finding with file and line for anything else. Version bumped to 0.17. Driven by CR-017 and ADR-007. Affected work: the CLI's commands, its frontmatter reader and writer and their tests, built directly at the product owner's request with no task plan.
