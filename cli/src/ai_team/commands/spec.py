@@ -30,12 +30,11 @@ def new_spec(args) -> int | None:
     """Create a new specification artifact from the bundled template."""
     if args.overview and args.bootstrap:
         raise CliError("Use either --overview or --bootstrap, not both.", code=2)
-    if args.title is None:
+    spec_title = args.title
+    if spec_title is None:
         if not (args.overview or args.bootstrap):
             raise CliError("Missing argument 'TITLE'.", code=2)
-    spec_title = args.title or (
-        DEFAULT_OVERVIEW_TITLE if args.overview else BOOTSTRAP_TITLE
-    )
+        spec_title = DEFAULT_OVERVIEW_TITLE if args.overview else BOOTSTRAP_TITLE
     root = project_root("project_dir")
     if not args.overview:
         hint_missing_overview(root)

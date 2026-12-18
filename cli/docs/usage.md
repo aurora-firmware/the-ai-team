@@ -33,7 +33,7 @@ remains on stdout, so redirect or parse stdout without including the warning.
 
 ## Installation
 
-**Requirements:** Python 3.14 or later, or [uv](https://docs.astral.sh/uv/) for the Claude Code plugin and the pi extension.
+**Requirements:** Python 3.14 or later, or [uv](https://docs.astral.sh/uv/) for the Claude Code plugin and the pi extension. The CLI itself needs nothing but Python: it declares no other package.
 The pi extension also needs pi 1.10.0 or newer.
 
 ### With the Claude Code plugin
@@ -297,7 +297,7 @@ ai-team list tasks
 ai-team list tasks --state in-progress
 ```
 
-Show a specific task (rendered markdown):
+Show a specific task (its Markdown file, as written):
 
 ```bash
 ai-team show T-001
@@ -354,10 +354,10 @@ ai-team task new "Build the export slice" --plan S-012 --tier top
 ai-team task start T-007
 ai-team bug start B-002
 
-# Append a dated entry (text on stdin, or --file, or --text)
+# Append a dated entry (text on stdin, or --file)
 ai-team log T-007 session < handoff.md
 ai-team log B-002 diagnosis --file diagnosis.md
-ai-team log T-007 guidance --re-review --text "Park F2; fix F1."
+echo "Park F2; fix F1." | ai-team log T-007 guidance --re-review
 
 # Read or record where the review cycle re-enters when the item is resumed
 ai-team stage T-007
@@ -404,8 +404,8 @@ and bugs as one queue) return one object:
 | `invalid` | Files that could not be read, each with `path` and `reason` |
 
 **Which branch `start` checks out.** `task start` and `bug start` always claim
-on a branch, and need `[git] integration_branch`. To change a status with no
-branch, use `set-status`.
+on a branch, and need `[git] integration_branch`. To change a task's status with no
+branch, use `task set-status`.
 
 | Item | Branch | Base commit recorded |
 |---|---|---|
@@ -507,15 +507,14 @@ ai-team change-request set-status CR-001 approved
 
 Tasks, bugs, and change-requests all live in the local tracker; `ai-team tracker path`
 prints its location. Their state is the frontmatter `status` field, changed with
-`ai-team task|bug|change-request set-status` or the `start`/`complete`/`block`/`resolve`
-shortcuts — never by moving files.
+`ai-team task set-status`, `ai-team change-request set-status` or the
+`start`/`complete`/`block`/`unblock`/`resolve` commands — never by moving files.
 
-List change requests, specs, and ADRs:
+List change requests and specs:
 
 ```bash
 ai-team list change-requests
 ai-team list specs
-ai-team list adrs
 ```
 
 ### Generate a Gate 5 status report
@@ -553,13 +552,13 @@ release, the MVP exit criteria.
 
 ```bash
 # Validate all artifact types
-ai-team validate --all
+ai-team validate
 
-# Validate tasks and bugs only
-ai-team validate --tasks --bugs
+# Validate specs only
+ai-team validate --specs
 
-# Validate change requests only
-ai-team validate --change-requests
+# Check the task plan of a spec or change-request (Gate 2)
+ai-team validate --plan S-012
 
 # Emit JSON for scripting
 ai-team validate --json
@@ -740,37 +739,43 @@ The `ai_team` package lives in `cli/src/ai_team/` and is structured as:
 
 | Module / Package | Purpose |
 |---|---|
-| `ai_team.cli` | Root Typer app and console-script entry point (`ai-team`). |
-| `ai_team.commands/` | One module per command group; auto-discovered at startup. |
-| `ai_team.commands._shared` | Helpers shared by several command modules (not mounted as a command). |
-| `ai_team.core/` | Pure-Python helpers with no Typer dependency. |
+| `ai_team.cli` | The command table (`build_parser()`, plain `argparse`) and the console-script entry point `main` (`ai-team`). |
+| `ai_team.commands/` | One module per command or command group; `main` imports the one a command needs. |
+| `ai_team.commands._shared` | Helpers shared by several command modules (not a command). |
+| `ai_team.core/` | What the commands are built on. It imports the standard library only, and no command. |
 | `ai_team.core.locator` | Project root resolution (three-strategy locator). |
 | `ai_team.core.config` | Reads `.ai-team.toml`: the four required settings with their validity rules, and the failures a missing one, a missing marker or a missing project folder raises. |
 | `ai_team.core.layout` | Layout contract and the `check-layout` levels. |
 | `ai_team.core.tracker` | Local tracker: folder resolution and work-item lookup. |
 | `ai_team.core.lock` | The `.ai-team.lock` sentinel for concurrent ID allocation. |
 | `ai_team.core.ids` | Sequential ID allocation (`T-NNN`, `B-NNN`, etc.). |
+| `ai_team.core.frontmatter` | The frontmatter the CLI reads and writes: the fences, the subset of forms, and a write that changes only its key's lines (S-006 REQ-019). |
 | `ai_team.core.fs` | Artifact file read/write helpers. |
-| `ai_team.core.models` | Dataclasses for task, bug, change-request, spec, and ADR frontmatter. |
+| `ai_team.core.git` | The one git call: exit code and output. |
+| `ai_team.core.slug` | The slug in an artifact's file name. |
+| `ai_team.core.models` | The one `Artifact` type, and the fields and required fields of each kind. |
 | `ai_team.core.templates` | Loads bundled Markdown templates from the package. |
 | `ai_team.core.validate` | Artifact metadata validation logic. |
 | `ai_team.core.workitems` | Loop bookkeeping on task and bug files: next-item selection, the frontmatter fields the CLI owns, dated entries, the product phase. |
 | `ai_team.core.plan_checks` | The mechanical Gate 2 checks behind `validate --plan`. |
 | `ai_team.core.spec_content` | Structural checks for feature-spec bodies. |
 | `ai_team.templates/` | Bundled Markdown artifact templates, read at runtime by the `new` commands and `report`. |
-| `ai_team.render` | Rich console and JSON output helpers. |
+| `ai_team.render` | Plain-text table and JSON output helpers. |
 
 ### How to add a new command
 
-1. Create a new module in `cli/src/ai_team/commands/`, e.g. `my_cmd.py`.
-2. Expose two module-level attributes:
-   - `NAME: str` — the subcommand name as it appears on the CLI.
-   - `app: typer.Typer` — the Typer application for the command group.
-3. No changes to `cli.py` or `commands/__init__.py` are needed; auto-discovery
-   picks up the new module via `pkgutil.iter_modules` at startup.
+1. Write the command as a function in a module of `cli/src/ai_team/commands/`,
+   e.g. `my_cmd.py`. It takes the parsed arguments (`args`, an
+   `argparse.Namespace`) and returns the exit code, or nothing for 0. It fails by
+   raising `CliError(message, code=1)` from `ai_team.cli`.
+2. Add the command to `build_parser()` in `cli/src/ai_team/cli.py`: its
+   arguments and flags with their help, and `run="<module>:<function>"`.
+3. Regenerate `cli/docs/commands.md` (below).
 
-A broken command module (import error or missing attributes) is skipped silently
-so it cannot crash the whole CLI.
+`cli.py` imports `argparse` and `sys` only; `main` imports the command's module
+after it has parsed the arguments. The CLI declares no runtime dependency
+([ADR-007](../../docs/ai-team/decisions/ADR-007-the-cli-depends-on-the-python-standard-library-only.md)),
+so a command uses the standard library and `ai_team.core`.
 
 ### How to run the tests
 
@@ -879,8 +884,11 @@ it with:
 bash cli/scripts/gen_docs.sh
 ```
 
-Run this from the repository root. The script calls `typer ai_team.cli utils docs`
-via `uv run` and prepends the generated-file header.
+Run this from the repository root. The script runs `cli/scripts/commands_md.py`
+via `uv run` and prepends the generated-file header. `commands_md.py` writes, for
+the program and then each command group and command, a heading and the help
+`argparse` prints for it, at a fixed width of 100 columns. The help text is that
+of the Python version in use, so regenerate with the Python `mise.toml` names.
 
 The full usage form is:
 
