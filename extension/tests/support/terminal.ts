@@ -40,9 +40,13 @@ export interface PiScreen {
 
 /**
  * Starts pi on a screen of its own and waits until it is ready. It is stopped when the running test ends.
- * pi runs in tmux, with `TMUX` set; `isOutsideTmux` removes it from pi's environment.
+ * pi runs in tmux, with `TMUX` set; `isOutsideTmux` removes it from pi's environment. The screen has
+ * `columns` by `rows` characters.
  */
-export async function startPiScreen(options: PiOptions, { isOutsideTmux = false } = {}): Promise<PiScreen> {
+export async function startPiScreen(
+  options: PiOptions,
+  { isOutsideTmux = false, columns = 150, rows = 50 } = {},
+): Promise<PiScreen> {
   const { command, args, env, personalDir, project } = await setUpPi(options);
   // The socket is a file of this test alone, so no other tmux server is ever reached.
   const server = ["-S", join(personalDir, "tmux"), "-f", "/dev/null"];
@@ -52,7 +56,7 @@ export async function startPiScreen(options: PiOptions, { isOutsideTmux = false 
   // In control mode, tmux writes a line whenever the screen changes: a wait needs no clock.
   const client = spawn(
     "tmux",
-    [...server, "-u", "-C", "new-session", "-x", "150", "-y", "50", "-c", project]
+    [...server, "-u", "-C", "new-session", "-x", String(columns), "-y", String(rows), "-c", project]
       .concat("env", ...removed, ...variables, command, ...args),
     // The server passes its environment to the panes it opens. A `less` there draws box characters as UTF-8 whatever the host's locale.
     { env: { PATH: process.env.PATH, TERM: "xterm-256color", LESSCHARSET: "utf-8" } },
