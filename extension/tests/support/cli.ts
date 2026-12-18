@@ -85,6 +85,18 @@ export async function fixtureProject(settings: FixtureSettings = ALL_SETTINGS): 
   return project;
 }
 
+/** A git repository with no ai-team settings. */
+export async function bareRepository(): Promise<string> {
+  const folder = await createFolder("repository");
+  execFileSync("git", ["init", "--quiet"], { cwd: folder });
+  return folder;
+}
+
+/** What `git status --porcelain` prints in `folder`. */
+export function gitStatus(folder: string): string {
+  return execFileSync("git", ["status", "--porcelain"], { cwd: folder, encoding: "utf8" });
+}
+
 /** Runs the CLI of this checkout in `project` and returns its standard output. */
 export async function runCheckoutCli(project: string, args: string[]): Promise<string> {
   const { stdout } = await promisify(execFile)(

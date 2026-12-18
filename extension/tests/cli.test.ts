@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { chmod, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { failureMessage, isOnPath, limitOutput } from "../cli.ts";
+import { failureMessage, isInGitRepository, isOnPath, limitOutput } from "../cli.ts";
 import {
+  bareRepository,
   emptyFolder,
   fixtureProject,
+  gitStatus,
   pathWith,
   pluginVersion,
   runCheckoutCli,
@@ -27,6 +29,53 @@ function warnings(events: readonly PiEvent[]): string[] {
     .filter((event) => event.method === "notify" && event.notifyType === "warning")
     .map((event) => String(event.message));
 }
+
+function setupNotices(events: readonly PiEvent[]): PiEvent[] {
+  return events.filter(
+    (event) => event.method === "notify" && String(event.message).includes("/ai-team:setup"),
+  );
+}
+
+test("a repository with no ai-team project shows one notice naming setup, kept out of the conversation and the tree (AC-024.1)", async () => {
+  const model = await startModel();
+  const project = await bareRepository();
+  const pi = await startPi({ model, project, path: pathWith(await standInUvx("release")) });
+
+  await pi.send({ type: "new_session" });
+  await pi.run("hello there");
+
+  const shown = setupNotices(pi.events);
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].notifyType, "info");
+  const sent = model.requests.at(-1)?.messages.filter((message) => message.role === "user");
+  assert.deepEqual(sent?.map((message) => message.text), ["hello there"]);
+  assert.ok(model.requests.every((request) => !JSON.stringify(request).includes("/ai-team:setup")));
+  assert.equal(gitStatus(project), "");
+});
+
+test("a project, a folder in one and a folder outside a repository show no setup notice (AC-024.2)", async () => {
+  const project = await fixtureProject();
+  const inside = join(project, "src", "deep");
+  await mkdir(inside, { recursive: true });
+  const outside = await emptyFolder();
+  const path = pathWith(await standInUvx("release"));
+
+  for (const folder of [project, inside, outside]) {
+    const pi = await startPi({ model: await startModel(), project: folder, path });
+    await pi.run("first message");
+    assert.deepEqual(setupNotices(pi.events), [], folder);
+  }
+});
+
+test("a .git that is a file, as in a worktree, counts as a repository (AC-024.1)", async () => {
+  const folder = await emptyFolder();
+  await writeFile(join(folder, ".git"), "gitdir: /elsewhere\n");
+  const below = join(folder, "a", "b");
+  await mkdir(below, { recursive: true });
+
+  assert.equal(isInGitRepository(below), true);
+  assert.equal(isInGitRepository(await emptyFolder()), false);
+});
 
 test("a task made through the tool is in the project's tracker and shows as the CLI shows it (AC-012.1)", async () => {
   const model = await startModel();
