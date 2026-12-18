@@ -644,15 +644,23 @@ command.
 
 For tasks, bugs, change-requests, specs and ADRs alike, the CLI SHALL read frontmatter
 written in this subset: one `key: value` per line; plain, single-quoted and
-double-quoted scalars; a plain value continued on indented lines, as CLI versions
-before 2026-10-20 wrote long titles; lists in block form (`- item`) and flow form
-(`[a, b]`); and `#` comments. It SHALL read every value as written: an unquoted number
-or boolean is not reformatted (`0.10` stays `0.10`, `true` stays `true`). A write SHALL
-change only the lines of the key it sets and SHALL keep every other line as it is,
-comments included. For frontmatter outside the subset (a nested map, a block scalar,
-an anchor), `ai-team validate` SHALL report the `frontmatter-invalid` finding with the
-file and the line, a command that needs that one file SHALL fail with an error naming
-it, and no command SHALL crash on or rewrite such a file.
+double-quoted scalars, the double-quoted ones with the escapes of YAML 1.2; a plain or
+quoted value folded over the following lines, as CLI versions before 2026-10-20 wrote
+long titles, read as YAML folds it (a line break is one space, a blank line a line
+break); lists in block form (`- item`) and flow form (`[a, b]`); and `#` comments,
+which start after a space or a tab only. It SHALL read every value as written: an
+unquoted number, boolean or timestamp is not reformatted (`0.10` stays `0.10`, `true`
+stays `true`, `2026-12-18T10:00:00Z` stays `2026-12-18T10:00:00Z`), and a Unicode
+space other than a space or a tab is kept as text. A null or empty list item reads as
+the string `None`, as earlier CLI versions read it. A write SHALL change only the
+lines of the key it sets and SHALL keep every other line as it is, comments included;
+the comment of the changed line is kept, a space apart from the new value. For
+frontmatter outside the subset (a nested map, a block scalar, an anchor), and for a
+line the CLI would read differently from YAML (an indented `key: value` line after a
+plain value, a line that continues a plain value after a comment), `ai-team validate`
+SHALL report the `frontmatter-invalid` finding with the file and the line, a command
+that needs that one file SHALL fail with an error naming it, and no command SHALL
+crash on or rewrite such a file. The CLI SHALL NOT read such a line as another value.
 How `check-layout` reports such a file is S-003 REQ-007, and how `next`, `list` and
 `status` skip it is REQ-018.
 
@@ -664,14 +672,18 @@ wrote is inside it; only frontmatter edited by hand can fall outside.
 
 - **Given:** frontmatter with a plain, a single-quoted and a double-quoted scalar, a
   block list, a flow list, an empty value, a comment line, a comment after a value, a
-  title continued on indented lines, and the unquoted values `0.10` and `true`
+  plain and a quoted title continued on indented lines, and the unquoted values
+  `0.10`, `true` and `2026-12-18T10:00:00Z`
 - **When:** the CLI reads it
-- **Then:** each field has the value as written, the continued title is one line
+- **Then:** each field has the value as written, each continued title is one line
   joined with single spaces, each list is a list of strings, the empty value is null,
-  and `0.10` and `true` are read as `0.10` and `true`
+  and `0.10`, `true` and `2026-12-18T10:00:00Z` are read as written
 
-**Verification:** Test (unit): `test_each_form_of_the_subset_is_read` in
-`cli/tests/test_frontmatter.py`.
+**Verification:** Tests (unit) in `cli/tests/test_frontmatter.py`:
+`test_each_form_of_the_subset_is_read`, and, for the escapes, the folded values and
+the null list items, `test_each_yaml_escape_of_a_double_quoted_value_is_read`,
+`test_a_folded_value_is_read_as_yaml_folds_it` and
+`test_a_null_list_item_reads_as_earlier_cli_versions_read_it`.
 
 #### AC-019.2 — A write keeps the other lines
 
@@ -679,8 +691,9 @@ wrote is inside it; only frontmatter edited by hand can fall outside.
 - **When:** its status is changed
 - **Then:** the file differs only in the `status` line, which keeps its comment
 
-**Verification:** Test (unit): `test_a_write_keeps_every_other_line` in
-`cli/tests/test_frontmatter.py`.
+**Verification:** Tests (unit) in `cli/tests/test_frontmatter.py`:
+`test_a_write_keeps_every_other_line`, and, for a comment written with no space
+before it, `test_a_kept_comment_is_set_apart_from_the_new_value`.
 
 #### AC-019.3 — A file outside the subset
 
@@ -690,7 +703,8 @@ wrote is inside it; only frontmatter edited by hand can fall outside.
 - **Then:** it reports one `frontmatter-invalid` finding per file, naming the file and
   the line, and every file is byte for byte unchanged
 
-**Verification:** Tests: `test_each_refused_shape_names_its_line` (unit) in
+**Verification:** Tests: `test_each_refused_shape_names_its_line` and
+`test_what_yaml_reads_differently_is_refused` (unit) in
 `cli/tests/test_frontmatter.py` and
 `test_validate_reports_frontmatter_outside_the_subset_and_rewrites_nothing`
 (integration) in `cli/tests/test_validate.py`.
@@ -777,4 +791,4 @@ None.
 - **2026-12-04 (cross-spec amendment for S-011, approved with S-011 at its Gate 1):** REQ-001 and AC-001.1: `[tracker] dir` has no default; when it is absent, empty or invalid, a command that needs the tracker fails naming the key (S-011 REQ-013); `test_tracker_path_defaults_to_repository_root` leaves the Verification. Retired REQ-009 with AC-009.1 and AC-009.2 (identifiers not reused): `ai-team init` no longer exists; `/ai-team:setup` records `[tracker] dir` and the root `.gitignore` rule (S-011 REQ-006, REQ-009), the project skeleton holds no work-item folders (S-011 REQ-008), and the CLI creates the folder on the first write (REQ-001, unchanged). The setup journey, Workflow step 1 and its failure paths, the Tracker folder and Git ignore configuration, and Success Criteria 1 and 6 follow. Version bumped to 0.15. Affected work: the S-011 task plan.
 - **2026-12-04 (spec-truth reconciliation — PASS):** no drift source recorded (T-208–T-227 and B-056 searched); B-056 and the whitespace-only `[tracker] dir` handling fit REQ-001 and the Git ignore configuration. No correction.
 - **2026-12-14 (CR-013, approved by the product owner: "Plan branches and task tier in the CLI"; released as a new major version):** the tasks of one plan are built on one branch, and whoever creates a task sets its model tier. `task start` and `bug start` always claim on a branch and `--branch` is removed; a task with a plan is claimed on `feature/<plan>`, a bug whose task is on an existing plan branch on that branch, anything else on a branch of its own; `review-package` holds the item's own change; `next` also holds back a task whose plan has a blocked task and a task that depends on another plan that is still open, with no field recording the merge; `task new --tier` writes `tier`, and `validate` reports a value outside `cheap`, `standard` and `top`. Changed: REQ-018, AC-018.1, AC-018.3, AC-018.4, REQ-008, AC-008.1, AC-003.1, AC-004.3, AC-007.2, the Purpose, the loops journey, Interfaces, and Workflow steps 5 and 7. Added: AC-018.5, AC-018.6. Workflow steps 2 to 4 and the first Exclusions bullet no longer describe planning branches, which the rules dropped earlier (no scope change). Version bumped to 0.16.
-- **2026-12-18 (CR-017, approved by the product owner: "The CLI on the Python standard library, and unused commands removed"; released as a new major version):** the commands and flags nothing in the framework calls are removed, and the frontmatter the CLI reads and writes is specified. Changed: REQ-004 (a bug's status changes through its named transitions only; `set-status` stays for tasks and change-requests, `--reason` for tasks), AC-004.2 (a task only; `test_bug_set_status_records_reason` leaves its Verification), AC-008.1 (the bug moves through its named transitions, with no `set-status`), REQ-014 (the `list --spec` clause is retired; the requirement states that `validate` accepts such a reference, as it already does), AC-014.1 (checks the task through `list tasks --json` and `validate`; `test_list_spec_filter_matches_every_form_of_a_spec_reference` leaves its Verification), REQ-016 ("SHALL combine with `--spec`" is retired), AC-016.1 and AC-016.3 (`--plan` only; AC-016.3 retitled "Plan filter across reference forms", its test renamed `test_list_plan_filter_matches_every_form_of_a_plan_reference`), REQ-017 (`list` no longer covers ADRs) and AC-017.3 (drops `list adrs --json`). Interfaces: `bug set-status`, `list adrs` and `list tasks --spec` are removed, as is "the two filters combine", and `adrs` leaves the `list` commands of the JSON objects contract. Success Criterion 7 covers, for an ADR, the `new` and `show` JSON objects only, and Success Criterion 6 lists REQ-019. Added: REQ-019 with AC-019.1 to AC-019.3, for all five kinds of artifact: the frontmatter subset the CLI reads, values read as written (an unquoted `0.10` or `true` is no longer reformatted), a write that keeps every other line, and the `frontmatter-invalid` finding with file and line for anything else. Version bumped to 0.17. Driven by CR-017 and ADR-007. Affected work: the CLI's commands, its frontmatter reader and writer and their tests, built directly at the product owner's request with no task plan.
+- **2026-12-18 (CR-017, approved by the product owner: "The CLI on the Python standard library, and unused commands removed"; released as a new major version):** the commands and flags nothing in the framework calls are removed, and the frontmatter the CLI reads and writes is specified. Changed: REQ-004 (a bug's status changes through its named transitions only; `set-status` stays for tasks and change-requests, `--reason` for tasks), AC-004.2 (a task only; `test_bug_set_status_records_reason` leaves its Verification), AC-008.1 (the bug moves through its named transitions, with no `set-status`), REQ-014 (the `list --spec` clause is retired; the requirement states that `validate` accepts such a reference, as it already does), AC-014.1 (checks the task through `list tasks --json` and `validate`; `test_list_spec_filter_matches_every_form_of_a_spec_reference` leaves its Verification), REQ-016 ("SHALL combine with `--spec`" is retired), AC-016.1 and AC-016.3 (`--plan` only; AC-016.3 retitled "Plan filter across reference forms", its test renamed `test_list_plan_filter_matches_every_form_of_a_plan_reference`), REQ-017 (`list` no longer covers ADRs) and AC-017.3 (drops `list adrs --json`). Interfaces: `bug set-status`, `list adrs` and `list tasks --spec` are removed, as is "the two filters combine", and `adrs` leaves the `list` commands of the JSON objects contract. Success Criterion 7 covers, for an ADR, the `new` and `show` JSON objects only, and Success Criterion 6 lists REQ-019. Added: REQ-019 with AC-019.1 to AC-019.3, for all five kinds of artifact: the frontmatter subset the CLI reads, values read as written (an unquoted `0.10` or `true` is no longer reformatted), a write that keeps every other line, and the `frontmatter-invalid` finding with file and line for anything else. After the review of the reader, REQ-019 and its ACs also state: the YAML 1.2 escapes of a double-quoted value; a plain or quoted value folded over lines, read as YAML folds it; a comment only after a space or a tab, any other Unicode space being text; an unquoted timestamp read as written; a null list item read as `None`; the kept comment a space apart from a new value; and a line the CLI would read differently from YAML refused, never read as another value. Version bumped to 0.17. Driven by CR-017 and ADR-007. Affected work: the CLI's commands, its frontmatter reader and writer and their tests, built directly at the product owner's request with no task plan.

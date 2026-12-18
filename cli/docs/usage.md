@@ -290,6 +290,9 @@ ai-team task unblock T-001
 and `unblock` restores that status and removes the field. An item blocked
 without that record (for example by a hand edit) unblocks to `in-progress`.
 
+An option value that starts with `-` is written with `=`, here and for every
+other option: `--reason=-x`, not `--reason -x`.
+
 List all tasks (all states) or filter by state:
 
 ```bash

@@ -1096,35 +1096,58 @@ existing tests are the check that it did, so each step of the work leaves them p
     line, as today.
   - *What is read.* Blank lines and lines whose first non-blank character is `#` are
     skipped. Every other line starts a field `key: value` at column 0, with a key of
-    letters, digits, `-` and `_` that appears once. The value is one of: a plain scalar,
-    ending at the first ` #`; a single-quoted scalar, in which `''` is `'`; a
-    double-quoted scalar, read with `json.loads`, so the JSON escapes are the ones
-    accepted; a flow list `[a, b]` of plain or quoted items, `[]` being empty; nothing,
-    followed by `- item` lines at any indentation, which is a block list, or by no such
-    line, which is null; `null` or `~`, which is null. A plain scalar followed by indented
-    lines that are neither `- ` items nor comments continues on them, joined with one
-    space: CLI versions before the B-024 fix (2026-10-20) wrapped long titles that way,
-    and this repository's tracker still holds such files (B-001, B-002, CR-002 and
-    archived tasks). A value is a string as written, a list of strings, or null; no
-    number, boolean or date is typed.
+    letters, digits, `-` and `_` that starts with a letter or `_` and appears once. The
+    value is one of: a plain scalar, ending at the first ` #`; a single-quoted scalar, in
+    which `''` is `'`; a double-quoted scalar with the escapes of YAML 1.2 (`\n`, `\t`,
+    `\e`, `\0`, `\_`, `\N`, `\xNN`, `\uNNNN`, `\UNNNNNNNN` and the rest of its table),
+    which `ruamel.yaml` wrote for a title with a control character; a flow list `[a, b]`
+    of plain or quoted items, `[]` being empty; nothing, followed by `- item` lines all
+    at one indentation, which is a block list, or by no such line, which is null; `null`
+    or `~`, which is null. A null or empty list item (`- null`, `- ~`, `-`) reads as the
+    string `None`, as CLI versions on `ruamel.yaml` read it. A value is a string as
+    written, a list of strings, or null; no number, boolean or date is typed, so
+    `2026-12-18T10:00:00Z` stays as written. Only a space and a tab are blanks: a `#`
+    starts a comment only after one of them, and any other Unicode space (U+00A0, U+3000)
+    is text that is kept, at either end of a value too.
+  - *Folded values.* CLI versions before the B-024 fix (2026-10-20) wrapped long titles
+    at `ruamel.yaml`'s width of 80, and this repository's tracker still holds such files
+    (B-001, B-002, CR-002 and archived tasks). So a plain, a single-quoted and a
+    double-quoted scalar are read over the lines that follow, as YAML folds them: a line
+    break reads as one space, each blank line as a line break, and the blanks around a
+    line break are dropped. A plain scalar goes on over lines indented with spaces, and
+    starts on the line after the key when its first word passed the width; a comment
+    ends it. A quoted scalar goes on until its closing quote, whatever the lines hold; a
+    backslash that ends a line of a double-quoted one joins the next line to it.
   - *What is refused.* Anything else raises `FrontmatterError` naming the file and the
     line: a nested map, a `|` or `>` block scalar, an anchor, alias or tag, a `{` flow
-    map, a key given twice, a line with no key, a quoted scalar that does not close on its
-    line, an escape JSON does not know. `validate` reports it as its existing
-    `frontmatter-invalid` finding, `check-layout` as a level 2 finding (S-003 REQ-007),
-    `next`, `list` and `status` skip the file and report it (S-006 REQ-018), and a command
-    on that one file fails with the message. Nothing rewrites such a file.
+    map, a key given twice, a line with no key, a quoted scalar that never closes, an
+    escape YAML does not know. So does a line this reader would read differently from
+    YAML: `: ` in a plain value or `:` at its end, in a continuation line and a list
+    item too (`status: pending` followed by ` title: abc`); a line that continues a
+    plain value after a comment, or is indented with a tab; a value that starts with
+    `- ` or `? `; a list in a list, or list items indented differently; a key that is a
+    boolean or null word; and a line break other than LF or CRLF (a lone CR, U+0085,
+    U+2028, U+2029). The rule is that the reader gives the value `ruamel.yaml` gave or
+    refuses the file, and never gives another value silently. `validate` reports it as
+    its existing `frontmatter-invalid` finding, `check-layout` as a level 2 finding
+    (S-003 REQ-007), `next`, `list` and `status` skip the file and report it (S-006
+    REQ-018), and a command on that one file fails with the message. Nothing rewrites
+    such a file.
   - *Writing a change.* `set_field(text, key, value)` and `remove_field(text, key)` touch
     only that key's lines. A changed key becomes one line in place, keeping the ` # ...`
-    comment its first line had (`status: completed  # planned | pending | ...`); a new key
+    comment its first line had (`status: completed  # planned | pending | ...`), set apart
+    from the new value by a space when it was glued to a closing quote or bracket
+    (`status: 'pending'# note`, which YAML reads as a comment); a new key
     is added as the last frontmatter line; a removed key loses its lines. Every other line,
     the body included, stays byte for byte. A file is still written whole and atomically
     (`os.replace`), as today. A new artifact's frontmatter is written whole, in its kind's
     field order, as today.
   - *Writing a value.* Plain when it starts with a letter, holds only letters, digits,
     spaces and `-_./()+`, does not end in a space, and is not `true`, `false`, `yes`,
-    `no`, `on`, `off` or `null` in any case. Double-quoted with `json.dumps` when it holds
-    a control character. Otherwise single-quoted, with `'` doubled. Dates and versions so
+    `no`, `on`, `off` or `null` in any case. Double-quoted when it holds
+    a character YAML does not allow raw or reads as a line break (a control character,
+    U+007F to U+009F, U+2028, U+2029, U+FEFF), each written as `\t`, `\n`, `\xNN` or
+    `\uNNNN`, escapes `ruamel.yaml` reads too. Otherwise single-quoted, with `'` doubled. Dates and versions so
     keep the quotes they have today (`'2026-12-18'`, `'0.1'`). A list with items is
     written in block form (`- T-012`), as today, and an empty one as `[]`.
   - *Equal to today.* `--json` turns every value into a string today, so reading the text
@@ -1134,7 +1157,14 @@ existing tests are the check that it did, so each step of the work leaves them p
     because the prototype checked a continuation line like a value; a continuation line
     is taken as it is). The only typed values `ruamel.yaml` found were unquoted dates,
     which read the same. A difference remains only for an unquoted number or boolean,
-    which `ruamel.yaml` reformats (`0.10` to `0.1`, `true` to `True`).
+    which `ruamel.yaml` reformats (`0.10` to `0.1`, `true` to `True`), and for an
+    unquoted timestamp with a time (`2026-12-18T10:00:00Z`, which it gave as
+    `2026-12-18T10:00:00+00:00`). After the review of the module the comparison was run
+    again with `ruamel.yaml`: the 383 frontmatter blocks of `docs/ai-team/`, the
+    templates, `plugin/` and the tracker read the same; 45,000 generated titles that
+    `ruamel.yaml` wrote plain, single- and double-quoted at width 80 read as it read
+    them, but for 153 it wrote with a raw U+0085, U+2028 or U+2029, which are refused;
+    and of 450,000 generated frontmatter blocks none read as another value.
 - **One artifact type.** `core/models.py` holds one `Artifact` (kind, path, the ordered
   fields, the frontmatter lines, the body) and one table of required fields and field
   order per kind, in place of the five dataclasses, five parse functions and five field
@@ -1224,7 +1254,7 @@ product exposes nothing new for a check.
 |---|---|
 | S-006 AC-019.1, each form of the subset is read | Unit: the reader over fixture frontmatter of each shape of the subset (plain, single- and double-quoted scalars, block and flow lists, comments, null, a wrapped title on continuation lines), with the expected values written out, an unquoted `0.10` and `true` among them read as written |
 | S-006 AC-019.2, a write keeps the other lines | Unit: a status change on a fixture with comments, quoted values and lists; the file differs only in that key's line, which keeps its comment |
-| S-006 AC-019.3, a file outside the subset | Unit: each refused shape (nested map, block scalar, anchor, flow map, repeated key) raises `FrontmatterError` naming the line. Integration: `validate --json` on a fixture project with a task, a bug, a change-request, a spec and an ADR, each with a nested map: one `frontmatter-invalid` finding per file naming the file and the line, and every file byte for byte unchanged |
+| S-006 AC-019.3, a file outside the subset | Unit: each refused shape (nested map, block scalar, anchor, flow map, repeated key) raises `FrontmatterError` naming the line. Unit: each line YAML would read differently is refused the same way (`test_what_yaml_reads_differently_is_refused`). Integration: `validate --json` on a fixture project with a task, a bug, a change-request, a spec and an ADR, each with a nested map: one `frontmatter-invalid` finding per file naming the file and the line, and every file byte for byte unchanged |
 | S-006 AC-004.2 (task only), AC-008.1 (bug through its named transitions) | Integration, the existing tests changed; `test_bug_set_status_records_reason` goes |
 | S-006 AC-014.1, AC-016.1, AC-016.3 and AC-017.3 (changed) | Integration, the existing tests changed to the commands that stay |
 | File names (no AC: no approved spec owns the slug rule) | Unit: `slugify` over a table of titles with python-slugify's slugs written out, accented titles, `Straße` giving `strae`, and an empty or all-punctuation title giving the fallback; integration: `task new "!!!"` creates `T-001-task.md` |
