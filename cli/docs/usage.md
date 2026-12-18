@@ -77,9 +77,11 @@ Without a tag, `pi update --extensions` brings the install to the head of the de
 
 Like the plugin, the extension runs the `ai-team` CLI release of its own version through `uvx`, so [uv](https://docs.astral.sh/uv/) must be on the PATH.
 When a session starts in a project with `.ai-team.toml` and uv is missing, pi tells you.
+When pi starts in a git repository with no ai-team project, it shows one notice that points to `/ai-team:setup`.
 The extension puts its CLI in front of the PATH pi runs with, for the agent's shell commands and for its own `ai_team` tool, so it runs before an `ai-team` you installed yourself: the other order than in Claude Code.
 The agent also has a tool, `ai_team`, that runs the same CLI with the arguments it gives, and a tool, `ai_team_session`, that moves the work from one role's conversation to another's.
-Neither is a command you type.
+A third tool, `open_file`, opens a file for you when you ask the agent to.
+None of them is a command you type.
 
 In a git repository, set the project up with `/ai-team:setup`, as [Setting up a project](#setting-up-a-project) describes.
 
@@ -89,11 +91,27 @@ In a git repository, set the project up with `/ai-team:setup`, as [Setting up a 
 |---|---|
 | `/ai-team:<skill> [arguments]` | Runs a skill, under its name in Claude Code (`/ai-team:work-loop`, `/ai-team:new-bug The list is empty`). Every skill a user can start is offered, except `board` and `changes`, which Claude Code's interface needs |
 | `/ai-models` | Shows the model and thinking level of each tier, and lets you set or clear one, from the models available to you in pi |
-| `/open <file>` | Shows a Markdown file rendered, and scrollable, in pi (Esc or `q` closes it); opens an HTML file in the default browser. Any other file is refused |
+| `/open <file>` | Shows a Markdown file rendered, and scrollable, beside the conversation (`q` closes it); opens an HTML file in the default browser. Any other file is refused |
 | `/edit <file>` | Opens any text file in your editor |
 
 A path is read from the project folder.
 The roles and skills are read again before each run, so a role or skill you change with `/edit` is used from the next run, with no reload.
+
+**Reading a file beside the conversation.**
+pi stays usable while a Markdown file is open. Where the file opens depends on where pi runs:
+
+| Where pi runs | Where the file opens |
+|---|---|
+| In tmux | In a pane beside pi. `/open` gives it the keyboard, and closing it gives the keyboard back to pi |
+| In a terminal on a Linux desktop that has the `x-terminal-emulator` command, as Debian and Ubuntu do | In a new terminal window |
+| Anywhere else, or when the pane or window cannot be opened | Inside pi, which is usable again once you close the file (Esc or `q`) |
+
+The pane and the window need `less`, and its keys work there, such as `/` to search.
+The file is shown as it was when you opened it: open it again to see a later change, or after you resize the pane.
+
+You can also ask the agent to open a file ("open the report"). In tmux the keyboard then stays with pi.
+The agent does not use the view inside pi: where that is the only one, it asks you to type `/open <file>`.
+When the browser cannot be started or ends with an error, pi tells you, or tells the agent if it opened the file.
 
 **Roles and the conversation.**
 The roles and skills tell the agent when to start a role.
@@ -759,7 +777,7 @@ npm test
 ```
 
 `npm run check` type-checks the extension and its tests.
-`npm test` runs the tests with Node's own runner; they need `git`, `tmux` and `uv`, and a synced `cli/` environment (`uv sync` in `cli/`).
+`npm test` runs the tests with Node's own runner; they need `git`, `tmux`, `less` and `uv`, and a synced `cli/` environment (`uv sync` in `cli/`).
 The plugin's own tests are a third suite (`claude plugin test plugin`). [`tech_stack.md`](../../docs/development/tech_stack.md#the-pi-extension-s-012-adr-006) has the tools.
 
 ### Where the agents and skills live
