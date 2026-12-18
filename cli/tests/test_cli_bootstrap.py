@@ -39,6 +39,18 @@ def test_version_output_matches_package_metadata():
     assert expected_version in result.output
 
 
+def test_version_without_the_generated_version_module(monkeypatch):
+    """A checkout whose build wrote no _version.py still runs: the metadata has the version."""
+    import sys
+
+    from ai_team.cli import main
+
+    monkeypatch.setitem(sys.modules, "ai_team._version", None)
+    result = CliRunner().invoke(main, ["--version"])
+    assert result.exit_code == 0
+    assert importlib.metadata.version("ai-team") in result.output
+
+
 def test_entry_point_resolves_to_cli_main():
     """The ai-team console-script entry point points at ai_team.cli:main."""
     entry_points = importlib.metadata.entry_points(group="console_scripts")
