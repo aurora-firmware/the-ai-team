@@ -1144,10 +1144,12 @@ existing tests are the check that it did, so each step of the work leaves them p
   slug for all but two, each an entity that names a non-Latin symbol; accented Latin
   letters lose their accent as today. Letters with no accent to remove (`ß`, `æ`, `ø`,
   `œ`) and other scripts are dropped where python-slugify spelled them out. A title that
-  leaves no slug gets the fallback the change-request settles (see the Spec finding of
-  the CR-017 pass): with a fixed word such as the kind (`T-012-task.md`) no other rule
-  changes; with the ID alone (`T-012.md`), the ID patterns of `core/ids.py` and the file
-  name checks of `validate` and `check-layout` must accept `<ID>.md` too.
+  leaves no slug (today it gives `T-012-.md`) gets the kind as its slug, the kind as the
+  `new` command names it: `task`, `bug`, `change-request`, `spec` or `adr`
+  (`T-012-task.md`, `CR-018-change-request.md`). The caller passes the kind to
+  `slugify(title, fallback)`; the file name keeps the form `<ID>-<slug>.md`, so the ID
+  patterns of `core/ids.py` and the file name checks of `validate` and `check-layout`
+  stay as they are.
 - **Less code.** Deleted as dead: `fs.move_artifact`, `fs._infer_kind` (every caller
   passes the kind, which becomes required), `config.marker_project_dir`,
   `marker_integration_branch`, `marker_release_branch` and `config.REQUIRED_SETTINGS`;
@@ -1204,21 +1206,24 @@ drift check passing, and removes at most one dependency.
 
 **Documents that change with the work.** `architecture.md`: the CLI layering bullet
 (`cli.py` wires the parser, not a Typer app) and the CLI documentation (S-008) section.
-`tech_stack.md`: the Command reference generation section (the generator above, in
+The `[project] dir` row of the table of what each command
+needs loses `list adrs`. `tech_stack.md`: the Command reference generation section (the generator above, in
 place of `typer-cli`) and the runtime dependencies. `coding_guidelines.md`, Stack: the
 CLI declares no runtime dependency, and adding one needs an ADR superseding ADR-007. Each
 is changed by the task that changes what it describes; `cli/docs/usage.md` changes by
 direct pull request.
 
-**Checks.** The criterion identifiers are those the CR's possible amendments propose; the
-amendments still have to word them. The product exposes nothing new for a check.
+**Checks.** The criterion identifiers are those the CR's possible amendments name. The
+product exposes nothing new for a check.
 
 | Criterion | Method and scope |
 |---|---|
-| S-006, the added frontmatter requirement: what is read | Unit: the reader over fixture frontmatter of each shape, the wrapped title and each refused shape, with the expected values and the line named |
-| S-006, the added requirement: a write keeps the other lines | Unit: a status change on a fixture with comments, quoted values and lists; the file differs only in that line |
-| S-006, the added requirement: a `validate` finding | Integration: `validate --json` on a fixture project with a task whose frontmatter has a nested map: one `frontmatter-invalid` finding naming the file and the line, and the file unchanged |
+| S-006 AC-019.1, each form of the subset is read | Unit: the reader over fixture frontmatter of each shape of the subset (plain, single- and double-quoted scalars, block and flow lists, comments, null, a wrapped title on continuation lines), with the expected values written out, an unquoted `0.10` and `true` among them read as written |
+| S-006 AC-019.2, a write keeps the other lines | Unit: a status change on a fixture with comments, quoted values and lists; the file differs only in that key's line, which keeps its comment |
+| S-006 AC-019.3, a file outside the subset | Unit: each refused shape (nested map, block scalar, anchor, flow map, repeated key) raises `FrontmatterError` naming the line. Integration: `validate --json` on a fixture project with a task, a bug, a change-request, a spec and an ADR, each with a nested map: one `frontmatter-invalid` finding per file naming the file and the line, and every file byte for byte unchanged |
+| S-006 AC-004.2 (task only), AC-008.1 (bug through its named transitions) | Integration, the existing tests changed; `test_bug_set_status_records_reason` goes |
 | S-006 AC-014.1, AC-016.1, AC-016.3 and AC-017.3 (changed) | Integration, the existing tests changed to the commands that stay |
+| File names (no AC: no approved spec owns the slug rule) | Unit: `slugify` over a table of titles with python-slugify's slugs written out, accented titles, `Straße` giving `strae`, and an empty or all-punctuation title giving the fallback; integration: `task new "!!!"` creates `T-001-task.md` |
 | S-008 AC-007.1, AC-009.2, AC-009.3, AC-012.1 | Integration, the existing tests in `test_gen_docs.py`; the test that `typer-cli` is in the `dev` group goes |
 | S-008 AC-007.2, AC-008.1 | Inspection of the regenerated `commands.md`, as today |
 | The removed commands and flags | Integration: each one exits 2 with a usage error |
