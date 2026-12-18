@@ -1,16 +1,10 @@
-"""Shared Rich console and JSON output helpers for the ai-team CLI."""
+"""Plain-text and JSON output helpers for the ai-team CLI.
+
+Every write looks ``sys.stdout`` up when it happens, so output can be captured.
+"""
 
 import json
 import sys
-
-from rich.console import Console
-from rich.measure import Measurement
-from rich.table import Table
-
-UNLIMITED_WIDTH = 100_000
-
-# Single console instance used across the entire CLI.
-console = Console()
 
 
 def print_json(obj: object) -> None:
@@ -18,14 +12,14 @@ def print_json(obj: object) -> None:
     sys.stdout.write(json.dumps(obj, default=str) + "\n")
 
 
-def print_table(table: Table) -> None:
-    """Print *table*, sized to its content when the output is not a terminal."""
-    if console.is_terminal:
-        console.print(table)
-        return
-    # Piped output has no terminal width to fit; an 80-column default would cut
-    # values short, so the table gets the width its content needs.
-    natural_width = Measurement.get(
-        console, console.options.update(max_width=UNLIMITED_WIDTH), table
-    ).maximum
-    Console(file=console.file, width=natural_width).print(table)
+def print_table(columns: list[str], rows: list[list[str]]) -> None:
+    """Write a header row and one row per item, as aligned columns.
+
+    Each column is padded to its widest cell, with two spaces between columns.
+    Nothing is cut or wrapped, in a terminal or a pipe.
+    """
+    table = [columns, *rows]
+    widths = [max(len(row[index]) for row in table) for index in range(len(columns))]
+    for row in table:
+        cells = (cell.ljust(width) for cell, width in zip(row, widths, strict=True))
+        sys.stdout.write("  ".join(cells).rstrip() + "\n")

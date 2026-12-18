@@ -74,8 +74,9 @@ these answers record the setup that already exists.
   executable. The tests over the plugin's files are pytest tests in `cli/tests/`, run
   by the `test` job, which has `bash` and `git`: the plugin structure (agents, skill
   folders, the setup skill's skeleton and root guidance template), the agents' and
-  skills' frontmatter, and the session-start check, which runs against a fixture
-  project with a stub `uvx`. `cli/tests/plugin_paths.py` is where the tests find the
+  skills' frontmatter, the session-start check, which runs against a fixture
+  project, and the launcher, which runs with stand-ins for `curl` and uv.
+  `cli/tests/plugin_paths.py` is where the tests find the
   plugin. `claude plugin validate` is not run in CI, whose container has no Claude
   Code; the maintainer runs it before a release. The wheel holds no agents or skills,
   and the plugin version, which the product owner sets at the release, must equal the
@@ -113,15 +114,42 @@ The design is in [`architecture.md`](architecture.md#the-pi-extension-s-012).
   two. A container with both Node and uv: one more image to build and keep. Debian's
   `nodejs` package: too old for pi. Vitest: a dependency for what Node already does.
 
+## The launcher's uv (CR-016)
+
+The design is in [`architecture.md`](architecture.md#the-launcher-fetches-uv-when-it-is-missing-cr-016).
+
+- **uv when none is on the `PATH`.** One pinned uv release from uv's GitHub releases:
+  the static `musl` build on Linux and the `apple-darwin` build on macOS, on x86-64 and
+  arm64. Its version and the four SHA-256 checksums are written in `plugin/bin/ai-team`
+  and updated by hand.
+- **Tools the launcher uses for the download.** `curl`, `tar` with gzip, `mktemp`, and
+  `sha256sum`, or `shasum` on macOS. All run under bash 3.2. Nothing is added to the
+  plugin, the extension or CI.
+- **Tests.** pytest in `cli/tests/`, with a stand-in `curl` and a fixture archive. No
+  network.
+
 ## Command reference generation
 
-- **Generator.** `cli/scripts/gen_docs.sh` wraps Typer's built-in `utils docs`
-  command (from `typer-cli`, in the `dev` dependency group) and adds the
-  generated-file header. A custom generator was rejected, to avoid maintaining
-  generation code.
-- **Invocation.** `utils docs` runs against the module path `ai_team.cli`, not the
-  installed `ai-team` console script, so generation does not depend on an installed
-  script (CR-003).
+- **Generator.** `cli/scripts/gen_docs.sh` adds the generated-file header and runs
+  `cli/scripts/commands_md.py`, a script of this repository. It imports
+  `build_parser()` from `ai_team.cli` and writes, for the program and then each command
+  group and command in the parser's order, a heading with the full command and the
+  parser's `format_help()` in a `text` block. It replaced `typer-cli` when the CLI moved
+  to `argparse` (CR-017, ADR-007).
+- **Same output everywhere.** The script sets `COLUMNS=100` before it formats, so the
+  width does not depend on the terminal. `argparse` help is the same for one Python
+  minor version; the CI container and `mise.toml` both use 3.14.
+- **Invocation.** The script imports the module `ai_team.cli`, not the installed
+  `ai-team` console script, so generation does not depend on an installed script
+  (CR-003).
+
+## The CLI on the standard library (CR-017; ADR-007)
+
+The design is in [`architecture.md`](architecture.md#the-cli-on-the-standard-library-cr-017).
+The CLI's wheel declares no runtime dependency: `argparse` for the command line, plain
+text output, and modules of its own for frontmatter (`core/frontmatter.py`) and file
+names (`core/slug.py`). The `dev` dependency group holds pytest and Ruff only. The tests
+drive the CLI in-process through `cli/tests/cli_runner.py`, a runner of their own.
 
 ## Internal documentation
 

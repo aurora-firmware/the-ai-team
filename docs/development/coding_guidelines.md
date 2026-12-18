@@ -6,7 +6,9 @@ This document extends the framework coding standards in `ai-process/guidelines/c
 
 - Python 3.14 or newer (`requires-python = ">=3.14"` in `cli/pyproject.toml`).
 - `uv` manages the environment and the lock file. Run every tool through `uv run` from `cli/`.
-- New runtime dependencies go in `[project] dependencies` in `cli/pyproject.toml`; development tools go in the `dev` dependency group.
+- The CLI declares no runtime dependency: it uses the Python standard library only ([ADR-007](../ai-team/decisions/ADR-007-the-cli-depends-on-the-python-standard-library-only.md)). Adding one needs an ADR that supersedes ADR-007. Development tools go in the `dev` dependency group.
+- A command is a function that takes the parsed arguments and is named in the command table of `cli/src/ai_team/cli.py`. It fails by raising `CliError`. `core/` imports no command.
+- Frontmatter is read and written only through `core/frontmatter.py`.
 
 ## Formatting and Lint
 

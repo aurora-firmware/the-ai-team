@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Generate cli/docs/commands.md from the ai_team Typer app.
+# Generate cli/docs/commands.md from the command table of ai_team.cli.
 #
 # Run from the repository root:
 #   bash cli/scripts/gen_docs.sh
 #
-# This script is a thin wrapper around `typer ... utils docs`. It prepends a
+# This script is a thin wrapper around `scripts/commands_md.py`. It prepends a
 # header note to the generated output so the file is self-documenting.
 #
 # Optional: --output <path> writes somewhere other than the tracked file, so
@@ -50,6 +50,6 @@ cat > "${OUTPUT}" <<'HEADER'
 
 HEADER
 
-# Append the Typer-generated docs.
+# Append the reference written from the parser.
 cd "${REPO_ROOT}/cli"
-uv run python -m typer ai_team.cli utils docs --name "ai-team" >> "${OUTPUT}"
+uv run python scripts/commands_md.py >> "${OUTPUT}"

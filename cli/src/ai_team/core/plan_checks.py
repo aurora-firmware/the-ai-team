@@ -5,7 +5,7 @@ These checks read task bodies, which agents write freely. What a check cannot
 parse becomes a finding on that task; it never raises and never hides the
 findings of the other tasks.
 
-This module has no Typer dependency.
+This module imports no command.
 """
 
 from __future__ import annotations
@@ -13,8 +13,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from ai_team.core import frontmatter
+from ai_team.core.frontmatter import FrontmatterError
 from ai_team.core.locator import ProjectRoot
-from ai_team.core.models import parse_task
 from ai_team.core.validate import (
     Finding,
     spec_reference_aliases,
@@ -59,10 +60,10 @@ def _prose(text: str) -> str:
     A task may be about a marker ("Remove the TODO comments", `docs/TODO.md`);
     only a marker left in the task's own prose is a placeholder.
     """
-    if text.startswith("---"):
-        close = text.find("\n---", 3)
-        if close != -1:
-            text = text[close + 4 :]
+    try:
+        text = frontmatter.split(text)[1]
+    except FrontmatterError:
+        pass
     lines = [line for line in text.splitlines() if not line.startswith("# ")]
     return _INLINE_CODE.sub("", "\n".join(lines))
 
@@ -104,7 +105,7 @@ def validate_plan(root: ProjectRoot, plan_id: str) -> list[Finding]:
         findings.append(Finding(path=shown, level=level, code=code, message=message))
 
     aliases = spec_reference_aliases(root, plan_id)
-    items, invalid = load_items(root.tasks, parse_task)
+    items, invalid = load_items(root.tasks, "task")
     for entry in invalid:
         add(entry["path"], "frontmatter-invalid", entry["reason"])
     all_ids = {str(task.id) for _, task in items}

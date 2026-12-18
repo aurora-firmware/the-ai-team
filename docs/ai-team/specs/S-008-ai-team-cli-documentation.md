@@ -1,6 +1,6 @@
 ---
 title: "CLI command reference generation"
-version: "0.7"
+version: "0.8"
 status: approved
 created: 2026-05-14
 author: planner
@@ -45,8 +45,8 @@ implementation approaches; `docs/development/tech_stack.md` records them.
 ## Interfaces
 
 **Exposed — `cli/docs/commands.md` (REQ-007, REQ-008).** A committed Markdown file
-holding Typer's generated reference for the `ai-team` program, preceded by this
-header. **Contract:**
+holding the reference for the `ai-team` program, generated from the CLI's own command
+definitions and preceded by this header. **Contract:**
 
 ```
 <!-- GENERATED FILE — do not edit by hand.
@@ -64,9 +64,9 @@ header. **Contract:**
   non-zero.
 
 **Consumed.**
-- The Typer app at the module path `ai_team.cli`, whose commands and help text are
-  the reference's source.
-- `typer-cli`'s `utils docs` command (see Configuration Requirements).
+- The CLI's own command definitions in the module `ai_team.cli`, whose commands and
+  help text are the reference's source. The generator needs no tool beyond the CLI's
+  code (ADR-007).
 
 ## Workflow
 
@@ -82,8 +82,8 @@ CI lint job regenerates commands.md and fails on any difference (S-010)
 
 Failure paths: if the maintainer forgets to regenerate, the local test suite and the
 CI drift check fail (REQ-007, S-010). If `gen_docs.sh` gets a bad argument it exits 2
-without touching any file (REQ-009). If `typer-cli` is not installed, generation
-fails (see Configuration Requirements).
+without touching any file (REQ-009). If the CLI's command definitions cannot be
+loaded, generation fails with a non-zero exit.
 
 ## Behavioral Requirements
 
@@ -182,19 +182,15 @@ data, and no generation-time target was agreed.
 
 ## Configuration Requirements
 
-**Documentation tooling dependency** (REQ-009)
-- **What must exist:** `typer-cli`, which provides `utils docs`.
-- **Where it lives:** the `dev` dependency group of `cli/pyproject.toml`.
-- **Constraints:** installed by `uv sync` in `cli/`, as the `lint` and `test` jobs do.
-- **Missing-value behaviour:** `gen_docs.sh` fails, and the CI drift check fails with it.
+None. The reference is generated from the CLI's own command definitions, with no tool
+beyond the CLI's code (ADR-007), so no documentation tooling dependency is configured.
 
 ## Assumptions and Dependencies
 
-- **Typer's `utils docs` output is deterministic** for unchanged code. Confirmed by
-  REQ-012's test. If a `typer-cli` upgrade changes its output format, the drift check
-  fails until `commands.md` is regenerated.
-- **`uv` is available** to run the generator; `gen_docs.sh` runs it through
-  `uv run python -m typer`.
+- **The generated output is deterministic** for unchanged code and one Python minor
+  version. Confirmed by REQ-012's test. If a Python upgrade changes the layout of the
+  help text, the drift check fails until `commands.md` is regenerated.
+- **`uv` is available** to run the generator; `gen_docs.sh` runs it through `uv run`.
 - **S-010's CI drift check** enforces REQ-007 on every pull request. Without it, drift
   is caught only by the local test suite.
 
@@ -212,9 +208,8 @@ All of it is delivered. Later changes follow the amendment flow.
 
 ## Open Questions
 
-None. The `utils docs` invocation uses the module path (`docs/development/tech_stack.md`);
-`typer-cli` is in the `dev` dependency group (Configuration Requirements); and the CI
-drift check is wired in (S-010).
+None. How the reference is generated is ADR-007's and is described in
+`docs/development/tech_stack.md`; the CI drift check is wired in (S-010).
 
 ## Amendment Log
 
@@ -233,3 +228,4 @@ drift check is wired in (S-010).
 | 2026-11-29 | Retitled from "ai-team CLI Documentation" to "CLI command reference generation". Retired REQ-001–REQ-006 (`usage.md` content), REQ-010 (the component-map CLI mapping) and REQ-011 (README, setup guide and contributor pointers); REQ-007–REQ-009 and REQ-012 are unchanged. Users and Journeys, Exclusions, Interfaces, Workflow, Assumptions and Success Criteria follow; Implementation Order is removed because all of it was delivered. Version bumped to 0.7. | This repository's specs now cover only behaviour the CLI's code produces; hand-written documentation changes through direct pull requests (`AGENTS.md`, Change Paths). | None |
 | 2026-11-29 | spec-truth reconciliation — PASS | MVP exit: every named Verification test exists and the full suite passes on dev-agent 88a20c06; interface contracts and inspections hold | none |
 | 2026-12-17 | spec-truth reconciliation — PASS | no drift source recorded; commands.md equals a fresh generation | none |
+| 2026-12-18 | The reference is generated from the CLI's own command definitions, with no tool beyond the CLI's code; how is ADR-007's. The text that named Typer and `typer-cli` follows: Interfaces (the reference and both Consumed entries), the Workflow failure path, Configuration Requirements (now None), Assumptions and Dependencies and Open Questions. No requirement is added, changed or retired: REQ-007–REQ-009 and REQ-012 with their acceptance scenarios are unchanged. Version bumped to 0.8. Driven by CR-017, approved by the product owner. | The CLI depends on the Python standard library only (ADR-007), so Typer and `typer-cli` leave the project. | None: built directly at the product owner's request |

@@ -2,25 +2,18 @@
 
 from __future__ import annotations
 
-import typer
+import sys
 
 from ai_team.commands._shared import artifact_object, project_root
-from ai_team.core.models import parse_bug, parse_task
 from ai_team.core.workitems import PRIORITY_ORDER, load_items, select_next
 from ai_team.render import print_json
-
-NAME = "next"
-app = typer.Typer(help="Pick the next work item a loop works on.")
 
 
 def _emit_next(kind: str, as_json: bool) -> None:
     root = project_root("tracker")
-    folder, parser = (
-        (root.tasks, parse_task) if kind == "task" else (root.bugs, parse_bug)
-    )
-    items, invalid = load_items(folder, parser)
+    items, invalid = load_items(root.tasks if kind == "task" else root.bugs, kind)
     # A task can wait on a plan with an unresolved bug, so tasks need the bugs.
-    bugs_found = load_items(root.bugs, parse_bug)[0] if kind == "task" else None
+    bugs_found = load_items(root.bugs, "bug")[0] if kind == "task" else None
     selected, action, waiting = select_next(items, kind=kind, bugs=bugs_found)
     payload: dict[str, object] = {
         "action": action,
@@ -33,25 +26,22 @@ def _emit_next(kind: str, as_json: bool) -> None:
         print_json(payload)
         return
     if selected is None:
-        typer.echo(f"No {kind} can run.")
+        print(f"No {kind} can run.")
     else:
-        typer.echo(f"{action} {selected[1].id} {selected[0].resolve()}")
+        print(f"{action} {selected[1].id} {selected[0].resolve()}")
     for entry in waiting:
-        typer.echo(f"waiting {entry['id']}: {', '.join(entry['waits_for'])}")
+        print(f"waiting {entry['id']}: {', '.join(entry['waits_for'])}")
     for entry in invalid:
-        typer.echo(f"invalid {entry['path']}: {entry['reason']}", err=True)
+        print(f"invalid {entry['path']}: {entry['reason']}", file=sys.stderr)
 
 
-@app.command()
-def items(
-    as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
-) -> None:
+def items(args) -> int | None:
     """Pick the next work item across tasks and bugs: an in-progress one to
     resume, else the one with the highest priority or severity, a bug before a
     task of the same rank, then the oldest."""
     root = project_root("tracker")
-    tasks_found, invalid_tasks = load_items(root.tasks, parse_task)
-    bugs_found, invalid_bugs = load_items(root.bugs, parse_bug)
+    tasks_found, invalid_tasks = load_items(root.tasks, "task")
+    bugs_found, invalid_bugs = load_items(root.bugs, "bug")
     task_pick = select_next(tasks_found, kind="task", bugs=bugs_found)
     bug_pick = select_next(bugs_found, kind="bug")
 
@@ -84,30 +74,24 @@ def items(
         ],
         "invalid": [*invalid_tasks, *invalid_bugs],
     }
-    if as_json:
+    if args.as_json:
         print_json(payload)
         return
     if selected is None:
-        typer.echo("No work item can run.")
+        print("No work item can run.")
     else:
-        typer.echo(f"{action} {selected[1].id} {selected[0].resolve()}")
+        print(f"{action} {selected[1].id} {selected[0].resolve()}")
 
 
-@app.command()
-def tasks(
-    as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
-) -> None:
+def tasks(args) -> int | None:
     """Pick the next task: an in-progress one to resume, else the pending task
     with the highest priority, then the oldest, that waits for nothing: its
     depends-on tasks are completed, its plan has no blocked task, and no
     dependency is in another plan that is still open."""
-    _emit_next("task", as_json)
+    _emit_next("task", args.as_json)
 
 
-@app.command()
-def bugs(
-    as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
-) -> None:
+def bugs(args) -> int | None:
     """Pick the next bug: an in-progress one to resume, else the open bug with
     the highest severity, then the oldest."""
-    _emit_next("bug", as_json)
+    _emit_next("bug", args.as_json)

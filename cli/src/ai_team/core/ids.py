@@ -7,6 +7,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from ai_team.core import frontmatter
+from ai_team.core.frontmatter import FrontmatterError
 from ai_team.core.locator import ProjectRoot
 
 _TASK_PATTERN = re.compile(r"^T-(\d{3})-.*\.md$")
@@ -156,11 +158,8 @@ def _has_spec_frontmatter_id(directories: tuple[Path, ...], spec_id: str) -> boo
 
 def _read_frontmatter(path: Path) -> str | None:
     """Return the frontmatter block text of a file, or None when absent."""
-    text = path.read_text(encoding="utf-8")
-    if not text.startswith("---"):
+    try:
+        lines, _ = frontmatter.split(path.read_text(encoding="utf-8"))
+    except FrontmatterError:
         return None
-    rest = text[3:]
-    close_idx = rest.find("\n---")
-    if close_idx == -1:
-        return None
-    return rest[:close_idx]
+    return "\n".join(lines)

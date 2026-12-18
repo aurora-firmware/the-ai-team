@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 from tests.spec_fixtures import feature_spec_body
 
@@ -137,12 +137,12 @@ def test_validate_exits_zero_and_reports_zero_findings_for_clean_project(
     monkeypatch, tmp_path
 ):
     """`ai-team validate` exits 0 with zero findings for valid artifacts."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _seed_valid_project(tmp_path)
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate"])
+    result = CliRunner().invoke(main, ["validate"])
 
     assert result.exit_code == 0
     assert "0 finding" in result.stdout
@@ -152,7 +152,7 @@ def test_validate_emits_error_when_status_is_not_an_allowed_value(
     monkeypatch, tmp_path
 ):
     """Task status must be one of the allowed tracker statuses (S-006)."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _seed_valid_project(tmp_path)
     _write(
@@ -161,7 +161,7 @@ def test_validate_emits_error_when_status_is_not_an_allowed_value(
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert result.exit_code != 0
     findings = json.loads(result.stdout)
@@ -176,7 +176,7 @@ def test_validate_emits_error_when_cross_references_do_not_resolve(
     monkeypatch, tmp_path
 ):
     """Missing task->spec, bug->task, and ADR supersedes references are errors."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _seed_valid_project(tmp_path)
     _write(
@@ -207,7 +207,7 @@ def test_validate_emits_error_when_cross_references_do_not_resolve(
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert result.exit_code != 0
     findings = json.loads(result.stdout)
@@ -227,7 +227,7 @@ def test_validate_emits_error_when_cross_references_do_not_resolve(
 
 def test_validate_json_outputs_plain_list_without_rich_table(monkeypatch, tmp_path):
     """`validate --json` prints only a JSON list and no Rich table/frame output."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _seed_valid_project(tmp_path)
     _write(
@@ -236,7 +236,7 @@ def test_validate_json_outputs_plain_list_without_rich_table(monkeypatch, tmp_pa
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert result.exit_code != 0
     parsed = json.loads(result.stdout)
@@ -247,7 +247,7 @@ def test_validate_json_outputs_plain_list_without_rich_table(monkeypatch, tmp_pa
 
 def test_validate_exits_non_zero_when_any_error_finding_exists(monkeypatch, tmp_path):
     """Any error-level finding causes a non-zero exit code."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _seed_valid_project(tmp_path)
     _write(
@@ -256,7 +256,7 @@ def test_validate_exits_non_zero_when_any_error_finding_exists(monkeypatch, tmp_
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate"])
+    result = CliRunner().invoke(main, ["validate"])
 
     assert result.exit_code != 0
     assert "status-invalid" in result.stdout
@@ -264,7 +264,7 @@ def test_validate_exits_non_zero_when_any_error_finding_exists(monkeypatch, tmp_
 
 def test_validate_detects_frontmatter_id_and_filename_violations(monkeypatch, tmp_path):
     """Validation reports required-frontmatter, id pattern, and filename issues."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _seed_valid_project(tmp_path)
     _write(
@@ -290,7 +290,7 @@ Body.
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert result.exit_code != 0
     findings = json.loads(result.stdout)
@@ -301,8 +301,8 @@ Body.
 
 
 def test_validate_scope_flags_limit_checked_artifact_kinds(monkeypatch, tmp_path):
-    """Selecting `--tasks` excludes unrelated bug validation findings."""
-    from ai_team.cli import app
+    """Selecting `--specs` excludes unrelated bug validation findings."""
+    from ai_team.cli import main
 
     _seed_valid_project(tmp_path)
     _write(
@@ -311,7 +311,7 @@ def test_validate_scope_flags_limit_checked_artifact_kinds(monkeypatch, tmp_path
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--tasks", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--specs", "--json"])
 
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -341,7 +341,7 @@ def test_validate_change_requests_reports_valid_cr_with_no_findings(
     monkeypatch, tmp_path
 ):
     """`validate --change-requests` reports zero findings for a valid change request."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / ".ai-team" / "tracker" / "change-requests" / "CR-001-add-step.md",
@@ -349,7 +349,7 @@ def test_validate_change_requests_reports_valid_cr_with_no_findings(
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--change-requests", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -359,7 +359,7 @@ def test_validate_change_requests_reports_frontmatter_error_for_missing_required
     monkeypatch, tmp_path
 ):
     """`validate --change-requests` emits frontmatter-invalid for a malformed CR."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / ".ai-team" / "tracker" / "change-requests" / "CR-002-bad.md",
@@ -375,7 +375,7 @@ Body.
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--change-requests", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert result.exit_code != 0
     findings = json.loads(result.stdout)
@@ -384,7 +384,7 @@ Body.
 
 def test_validate_change_requests_reports_id_pattern_error(monkeypatch, tmp_path):
     """`validate --change-requests` emits id-pattern for a non-CR-NNN id."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / ".ai-team" / "tracker" / "change-requests" / "CR-003-bad-id.md",
@@ -392,7 +392,7 @@ def test_validate_change_requests_reports_id_pattern_error(monkeypatch, tmp_path
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--change-requests", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert result.exit_code != 0
     findings = json.loads(result.stdout)
@@ -401,7 +401,7 @@ def test_validate_change_requests_reports_id_pattern_error(monkeypatch, tmp_path
 
 def test_validate_change_requests_reports_filename_pattern_error(monkeypatch, tmp_path):
     """`validate --change-requests` emits filename-pattern for wrong filename format."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / ".ai-team" / "tracker" / "change-requests" / "not-a-cr.md",
@@ -409,41 +409,16 @@ def test_validate_change_requests_reports_filename_pattern_error(monkeypatch, tm
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--change-requests", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert result.exit_code != 0
     findings = json.loads(result.stdout)
     assert any(finding["code"] == "filename-pattern" for finding in findings)
 
 
-def test_validate_scope_change_requests_flag_excludes_other_artifact_kinds(
-    monkeypatch, tmp_path
-):
-    """`--change-requests` scope flag excludes bugs and tasks from validation."""
-    from ai_team.cli import app
-
-    _seed_valid_project(tmp_path)
-    # A bug with a bad status — should not appear when only --change-requests is set
-    _write(
-        tmp_path / ".ai-team" / "tracker" / "bugs" / "B-010-status-mismatch.md",
-        _bug("B-010", "Bad bug status", "closed"),
-    )
-    # A valid change request
-    _write(
-        tmp_path / ".ai-team" / "tracker" / "change-requests" / "CR-001-valid.md",
-        _change_request("CR-001", "Valid CR", "pending"),
-    )
-
-    monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--change-requests", "--json"])
-
-    assert result.exit_code == 0
-    assert json.loads(result.stdout) == []
-
-
 def test_validate_default_scope_includes_change_requests(monkeypatch, tmp_path):
     """Default validate (no scope flags) also validates change requests."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _seed_valid_project(tmp_path)
     _write(
@@ -460,7 +435,7 @@ Body.
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert result.exit_code != 0
     findings = json.loads(result.stdout)
@@ -471,7 +446,7 @@ def test_validate_specs_accepts_new_s_nnn_slug_filename_with_matching_id(
     monkeypatch, tmp_path
 ):
     """`validate --specs` reports no findings for a valid S-NNN-<slug>.md spec."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / "ai-team" / "specs" / "S-001-launch-plan.md",
@@ -479,7 +454,7 @@ def test_validate_specs_accepts_new_s_nnn_slug_filename_with_matching_id(
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--specs", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--specs", "--json"])
 
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -489,7 +464,7 @@ def test_validate_specs_reports_filename_id_mismatch_when_prefix_does_not_match_
     monkeypatch, tmp_path
 ):
     """`validate --specs` emits filename-pattern when S-NNN prefix mismatches frontmatter id."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     # File named S-002-launch-plan.md but frontmatter id is S-001
     _write(
@@ -498,7 +473,7 @@ def test_validate_specs_reports_filename_id_mismatch_when_prefix_does_not_match_
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--specs", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--specs", "--json"])
 
     assert result.exit_code != 0
     findings = json.loads(result.stdout)
@@ -509,7 +484,7 @@ def test_validate_specs_accepts_legacy_slug_only_filename_without_id_prefix(
     monkeypatch, tmp_path
 ):
     """`validate --specs` reports no filename-pattern finding for legacy <slug>.md specs."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / "ai-team" / "specs" / "roadmap-spec.md",
@@ -517,7 +492,7 @@ def test_validate_specs_accepts_legacy_slug_only_filename_without_id_prefix(
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--specs", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--specs", "--json"])
 
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -530,7 +505,7 @@ def test_validate_resolves_task_spec_reference_by_frontmatter_id(monkeypatch, tm
     and `ai-team task new --spec S-NNN` records the bare id verbatim. That
     combination must not raise `task-spec-missing`.
     """
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / "ai-team" / "specs" / "S-001-launch-plan.md",
@@ -547,7 +522,7 @@ def test_validate_resolves_task_spec_reference_by_frontmatter_id(monkeypatch, tm
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--tasks", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -557,7 +532,7 @@ def test_validate_resolves_task_spec_reference_by_bare_slug_of_new_style_filenam
     monkeypatch, tmp_path
 ):
     """A task spec reference using the legacy bare slug of an S-NNN-<slug>.md spec resolves."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / "ai-team" / "specs" / "S-001-launch-plan.md",
@@ -574,7 +549,7 @@ def test_validate_resolves_task_spec_reference_by_bare_slug_of_new_style_filenam
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--tasks", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -582,7 +557,7 @@ def test_validate_resolves_task_spec_reference_by_bare_slug_of_new_style_filenam
 
 def test_validate_resolves_task_spec_reference_to_archived_spec(monkeypatch, tmp_path):
     """A task spec reference to a spec under specs/archive/ resolves cleanly."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / "ai-team" / "specs" / "archive" / "S-001-launch-plan.md",
@@ -599,7 +574,7 @@ def test_validate_resolves_task_spec_reference_to_archived_spec(monkeypatch, tmp
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--tasks", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -613,7 +588,7 @@ def test_validate_still_reports_task_spec_missing_for_genuinely_missing_spec(
     Widening spec-reference resolution to accept ids and bare slugs must not
     suppress true negatives.
     """
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _write(
         tmp_path / "ai-team" / "specs" / "S-001-launch-plan.md",
@@ -630,7 +605,7 @@ def test_validate_still_reports_task_spec_missing_for_genuinely_missing_spec(
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--tasks", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     assert result.exit_code != 0
     findings = json.loads(result.stdout)
@@ -641,7 +616,7 @@ def test_validate_still_reports_task_spec_missing_for_genuinely_missing_spec(
 
 
 def _validate_tasks_findings(monkeypatch, tmp_path, *, spec_value, spec_files=()):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     for name, spec_id, title in spec_files:
         _write(tmp_path / "ai-team" / "specs" / name, _spec(spec_id, title))
@@ -651,7 +626,7 @@ def _validate_tasks_findings(monkeypatch, tmp_path, *, spec_value, spec_files=()
         _task("T-001", "Do Thing", "pending", extra_frontmatter=extra),
     )
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--tasks", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
     return json.loads(result.stdout)
 
 
@@ -687,7 +662,7 @@ def test_validate_reports_no_finding_for_task_whose_spec_reaches_s000_by_alias(
 
 
 def test_validate_bug_task_reference_ignores_the_tracker_archive(monkeypatch, tmp_path):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     tracker = tmp_path / ".ai-team" / "tracker"
     _write(
@@ -702,7 +677,7 @@ def test_validate_bug_task_reference_ignores_the_tracker_archive(monkeypatch, tm
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     findings = json.loads(result.stdout)
     assert any(
@@ -714,7 +689,7 @@ def test_validate_bug_task_reference_ignores_the_tracker_archive(monkeypatch, tm
 def test_validate_task_change_request_reference_ignores_the_tracker_archive(
     monkeypatch, tmp_path
 ):
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     tracker = tmp_path / ".ai-team" / "tracker"
     _write(
@@ -732,7 +707,7 @@ def test_validate_task_change_request_reference_ignores_the_tracker_archive(
     )
 
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate", "--json"])
+    result = CliRunner().invoke(main, ["validate", "--json"])
 
     findings = json.loads(result.stdout)
     assert any(
@@ -745,7 +720,7 @@ def test_validate_keeps_every_finding_value_whole_when_output_is_not_a_terminal(
     monkeypatch, tmp_path
 ):
     """Piped output must not truncate or wrap table cells at 80 columns (B-046)."""
-    from ai_team.cli import app
+    from ai_team.cli import main
 
     _seed_valid_project(tmp_path)
     slug = "a-very-long-task-slug-that-would-not-fit-in-an-eighty-column-table"
@@ -756,10 +731,131 @@ def test_validate_keeps_every_finding_value_whole_when_output_is_not_a_terminal(
 
     monkeypatch.delenv("COLUMNS", raising=False)
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(app, ["validate"])
+    result = CliRunner().invoke(main, ["validate"])
 
     finding_line = next(
         line for line in result.stdout.splitlines() if "status-invalid" in line
     )
     assert f"T-020-{slug}.md" in finding_line
     assert "…" not in result.stdout
+
+
+NESTED_MAP = "meta:\n  owner: me"
+
+
+def _outside_the_subset(root: Path) -> dict[Path, int]:
+    """Write one artifact of each kind with a nested map; return each file's bad line."""
+    tracker = root / ".ai-team" / "tracker"
+    files = {
+        tracker / "tasks" / "T-001-nested.md": (
+            _task("T-001", "Nested", "pending", extra_frontmatter=NESTED_MAP),
+            9,
+        ),
+        tracker / "bugs" / "B-001-nested.md": (
+            _bug("B-001", "Nested", "open", extra_frontmatter=NESTED_MAP),
+            8,
+        ),
+        tracker / "change-requests" / "CR-001-nested.md": (
+            f"---\nid: CR-001\n{NESTED_MAP}\ntitle: Nested\nstatus: pending\n"
+            "created: 2026-05-10\n---\n\nBody.\n",
+            4,
+        ),
+        root / "ai-team" / "specs" / "S-001-nested.md": (
+            f"---\n{NESTED_MAP}\nid: S-001\ntitle: Nested\nversion: '0.1'\n"
+            "status: draft\ncreated: 2026-05-10\nauthor: planner\n---\n\nBody.\n",
+            3,
+        ),
+        root / "ai-team" / "decisions" / "ADR-001-nested.md": (
+            _adr("ADR-001", "Nested", extra_frontmatter=NESTED_MAP),
+            7,
+        ),
+    }
+    for path, (content, _) in files.items():
+        _write(path, content)
+    return {path: line for path, (_, line) in files.items()}
+
+
+def test_validate_reports_frontmatter_outside_the_subset_and_rewrites_nothing(
+    monkeypatch, tmp_path
+):
+    """AC-019.3: one frontmatter-invalid finding per file, with its line; no file changes."""
+    from ai_team.cli import main
+
+    bad_lines = _outside_the_subset(tmp_path)
+    before = {path: path.read_bytes() for path in bad_lines}
+
+    monkeypatch.chdir(tmp_path)
+    result = CliRunner().invoke(main, ["validate", "--json"])
+
+    assert result.exit_code == 1
+    findings = json.loads(result.stdout)
+    assert [finding["code"] for finding in findings] == ["frontmatter-invalid"] * 5
+    for path, line in bad_lines.items():
+        relative = str(path.relative_to(tmp_path))
+        (finding,) = [f for f in findings if f["path"] == relative]
+        assert f"{path}, line {line}:" in finding["message"]
+    assert {path: path.read_bytes() for path in bad_lines} == before
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["show", "T-001", "--json"],
+        ["stage", "T-001", "review"],
+        ["task", "block", "T-001", "--reason", "x"],
+        ["task", "set-status", "T-001", "completed"],
+        ["bug", "resolve", "B-001"],
+        ["change-request", "set-status", "CR-001", "approved"],
+        ["list", "specs", "--json"],
+    ],
+)
+def test_a_command_on_a_file_outside_the_subset_fails_naming_it(
+    monkeypatch, tmp_path, args
+):
+    """A command that needs the file fails with one error line and rewrites nothing."""
+    from ai_team.cli import main
+
+    bad_lines = _outside_the_subset(tmp_path)
+    before = {path: path.read_bytes() for path in bad_lines}
+
+    monkeypatch.chdir(tmp_path)
+    result = CliRunner().invoke(main, args, input="text\n")
+
+    assert result.exit_code == 1
+    assert "Traceback" not in result.output
+    assert "Invalid frontmatter in" in result.stderr and "-nested.md" in result.stderr
+    assert {path: path.read_bytes() for path in bad_lines} == before
+
+
+def test_reading_commands_carry_on_past_files_outside_the_subset(monkeypatch, tmp_path):
+    """`list`, `next`, `status` and `check-layout` report such files and do not fail on them."""
+    from ai_team.cli import main
+
+    bad_lines = _outside_the_subset(tmp_path)
+    (tmp_path / "ai-team" / "specs" / "S-001-nested.md").unlink()
+    _write(
+        tmp_path / ".ai-team" / "tracker" / "tasks" / "T-002-fine.md",
+        _task("T-002", "Fine", "pending"),
+    )
+    monkeypatch.chdir(tmp_path)
+    runner = CliRunner()
+
+    listed = runner.invoke(main, ["list", "tasks", "--json"])
+    assert listed.exit_code == 0
+    assert [row["id"] for row in json.loads(listed.stdout)] == ["T-002"]
+    assert "T-001-nested.md" in listed.stderr
+
+    picked = json.loads(runner.invoke(main, ["next", "items", "--json"]).stdout)
+    assert picked["item"]["id"] == "T-002"
+    assert len(picked["invalid"]) == 2
+
+    status = json.loads(runner.invoke(main, ["status", "--json"]).stdout)
+    assert len(status["invalid"]) == 2
+
+    shown = runner.invoke(main, ["show", "T-002", "--json"])
+    assert shown.exit_code == 0, shown.output
+
+    layout = runner.invoke(main, ["check-layout"])
+    assert layout.exit_code == 1
+    assert layout.stdout.count("Level: 2") == len(bad_lines) - 1
+    assert "line 9" in layout.stdout

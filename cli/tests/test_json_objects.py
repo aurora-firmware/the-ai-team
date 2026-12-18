@@ -7,8 +7,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
+from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
 
@@ -17,9 +17,9 @@ def _git(cwd: Path, *args: str) -> None:
 
 
 def _invoke_json(*args: str) -> object:
-    from ai_team.cli import app
+    from ai_team.cli import main
 
-    result = CliRunner().invoke(app, [*args, "--json"])
+    result = CliRunner().invoke(main, [*args, "--json"])
     assert result.exit_code == 0, result.output
     return json.loads(result.stdout)
 
@@ -93,10 +93,9 @@ def test_spec_json_object_is_the_same_from_new_list_and_show(repo):
     assert created["version"] == "0.1"
 
 
-def test_adr_json_object_is_the_same_from_new_list_and_show(repo):
+def test_adr_json_object_is_the_same_from_new_and_show(repo):
     created = _invoke_json("adr", "new", "Choose storage")
-    listed = _row(_invoke_json("list", "adrs"), created["id"])
     shown = _invoke_json("show", created["id"])
 
-    _assert_same_object(created, listed, shown)
+    _assert_same_object(created, created, shown)
     assert created["status"] == "accepted"

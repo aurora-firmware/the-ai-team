@@ -1,7 +1,7 @@
 ---
 id: S-012
 title: The ai-team process in the pi agent
-version: '0.6'
+version: '0.7'
 status: approved  # draft | review | approved | superseded | withdrawn
 created: '2026-12-17'
 author: planner
@@ -169,7 +169,6 @@ change-requests. Its results and errors are those of the CLI (S-006, S-011).
 - pi is closed during an item: the loop resumes the item from the tracker (REQ-015).
 - A setting is missing from `.ai-team.toml`: the CLI names it, and the agent asks the
   product owner, as in S-011 (REQ-012).
-- uv is missing: the extension says so when a project's session starts (REQ-013).
 - `/board` is entered outside pi's terminal screen: it is refused with a message (REQ-025).
 - The tracker cannot be read: Now shows the error in one line, and Files still works
   (REQ-026).
@@ -466,9 +465,7 @@ The extension's work-item and document tool SHALL give the result of the matchin
 ### REQ-013 — The CLI of the same version
 
 The `ai-team` command an agent runs in pi, through the tool or in the shell, SHALL be the
-CLI release of the extension's own version. WHEN a session starts in a project with
-`.ai-team.toml` and uv is missing, the extension SHALL tell the product owner that uv is
-needed.
+CLI release of the extension's own version.
 
 #### AC-013.1 — Same version, also with another one installed
 
@@ -477,14 +474,6 @@ needed.
 - **Then:** both give the extension's version
 
 **Verification:** Test (integration), with stand-in CLIs.
-
-#### AC-013.2 — uv missing
-
-- **Given:** a project with `.ai-team.toml` and no uv on the PATH
-- **When:** a pi session starts in it
-- **Then:** pi shows that uv is needed
-
-**Verification:** Test (integration).
 
 ### REQ-014 — The whole process in pi
 
@@ -931,7 +920,8 @@ existing plugin tests.
 - **`less`, and tmux or a default terminal command** (`x-terminal-emulator`, as on Debian and
   Ubuntu), for showing Markdown beside the conversation. Without them, `/open` shows it
   inside pi (REQ-018).
-- **uv and network access**, for the CLI release, as for the plugin.
+- **Network access, and `curl` when uv is not installed**, for the CLI release, as for the
+  plugin (S-011 REQ-022).
 - **The extension and the plugin are released together**, under one version. If that stops,
   REQ-013 no longer follows from the install.
 - **`AGENTS.md` gives the extension's code a change path.** Its Change Paths row names
@@ -978,3 +968,4 @@ None.
 | 2026-12-18 | REQ-018 statement and AC-018.1 changed: Markdown is shown beside the conversation, in a tmux pane or a new terminal window, else inside pi. AC-018.3 added: a terminal that fails. REQ-019 statement changed and AC-019.2 added: an opener that ends with an error is reported. REQ-023 and AC-023.1 to AC-023.3 added: the agent opens a file with `open_file`. Users and Journeys (reading and correcting files), Interfaces (`/open`, `open_file`) and Assumptions (`less`, and tmux or a default terminal command) follow. Version bumped to 0.5. Driven by CR-014, which the product owner approved: "`/open` shows Markdown beside the conversation. pi stays usable while the document is open. Where it opens depends on where pi runs: in tmux, in a pane beside pi, in the same window; `/open` gives the document the keyboard, and closing it gives the keyboard back to pi; outside tmux, on a Linux desktop that has a default terminal command (`x-terminal-emulator`, as on Debian and Ubuntu), in a new terminal window; anywhere else (no desktop, such as SSH without tmux; macOS outside tmux; or a program this needs is missing), and when the pane or window cannot be opened, inside pi, as today. The document is rendered as it is today, with headings and tables, and can be scrolled, searched and closed with `q`. Closing it leaves the conversation as it was. The agent can open a file. A new tool, `open_file`, takes a path and does what `/open` does, so that 'open the report' works. It opens HTML in the browser and Markdown beside the conversation. In tmux it leaves the keyboard with pi, so that what the user is typing does not go to the document. Where Markdown can only be shown inside pi, or the pane or window cannot be opened, the tool opens nothing and tells the agent to ask the product owner to type `/open <file>`: a view that fills the screen must not appear in the middle of a run. It refuses the files `/open` refuses, with the same reasons. A browser that does not open is reported. When the system's opener ends with an error, `/open` tells the user and `open_file` tells the agent, naming the file. An opener still running after 5 seconds counts as having opened the file. Today only an opener that cannot be started is reported. Accepted limits: in tmux the document is laid out for the width of the pane, and in a new window for 80 columns, and it is not wrapped again on a resize; it shows the file as it was when opened, so a changed file is opened again. Out of scope: `/edit`, and a side panel inside pi." | The product owner wants to read a document and talk to the agent about it at the same time; the agent had no tool to open a file; and a browser that failed after its start was not reported | none |
 | 2026-12-18 | spec-truth reconciliation — PASS | no drift source recorded in T-239, T-240, T-241 and B-061; the amended REQ-018, REQ-019, REQ-023 and REQ-024 match the code and its tests | none |
 | 2026-12-18 | REQ-025 to REQ-029 and AC-025.1 to AC-029.1 added: the board in pi, opened with Left on an empty prompt or `/board`, with Now (the role at work, the tasks and bugs in progress and the spec and plan behind them), a browser of the folder pi runs in, which lists what git ignores, as the product owner asked after trying it, a preview of the selected file, and one pane under 100 columns. REQ-021 narrowed to what stays deferred: progress by spec, the list of what waits for the product owner, and notices when an item changes state. Users and Journeys (Product owner following the work), Exclusions, Alternatives Considered (layouts B and C), Interfaces (`/board` among the commands, the keys on the board, scrolling the preview), Workflow (step 6, failure and boundary paths), Success Criteria (6) and Implementation Order (phase 6) follow. REQ-018, REQ-019, REQ-020 and REQ-023 are unchanged. Version bumped to 0.6. Fills part of a deferred requirement, from the brainstorm the product owner confirmed on 2026-12-18 | The product owner wants to see what the agent is working on, and to walk the project's files and read them, without leaving pi | none |
+| 2026-12-18 | REQ-013 statement changed: its second sentence (the extension tells the product owner that uv is needed) is retired. AC-013.2 retired, with no replacement in this spec; its identifier is not reused. Workflow (the "uv is missing" line of the failure and boundary paths is removed) and Assumptions ("uv and network access" becomes "network access, and `curl` when uv is not installed") follow. Version bumped to 0.7. Driven by CR-016, which the product owner approved: "The `ai-team` command of the Claude Code plugin and of the pi extension (`plugin/bin/ai-team`, one launcher for both) runs without the user installing uv. No uv on the PATH: the launcher downloads uv into a folder of its own in the user's cache, once, and runs the release wheel through that copy. Session checks: the plugin's session-start check and the pi extension no longer say that uv is needed when it is missing, because it no longer is." | uv is no longer something the user must install: the launcher fetches it when it is missing (S-011 REQ-022) | none |

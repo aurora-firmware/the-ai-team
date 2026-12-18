@@ -1,7 +1,7 @@
 ---
 id: S-011
 title: Framework distribution through the Claude Code plugin
-version: '0.6'
+version: '0.7'
 status: approved  # draft | review | approved | superseded | withdrawn
 created: '2026-12-04'
 author: planner
@@ -35,6 +35,7 @@ not recorded fails and names it. It ships as the breaking release 2.0.0.
 | Product owner updating a project | Take a newer framework version without losing project content | P1 | `/plugin update` brings the agents and skills; re-running `/ai-team:setup` offers each changed ai-team doc and changes nothing without a yes | REQ-001, REQ-012 |
 | Product owner of a project set up with 1.x | Learn that the agents and skills now come from the plugin, and migrate | P2 | The session-start notice names the exported copies that can be deleted; re-running `/ai-team:setup` keeps the recorded settings and asks for the missing ones | REQ-006, REQ-012, REQ-017 |
 | Agent running a CLI command | Never act on a setting the product owner did not give | P1 | A command that needs a missing or invalid key fails naming it; with no `.ai-team.toml` it points to `/ai-team:setup`; commands that do not need the key still run, and `check-layout` reports the missing marker or key as a finding | REQ-013–REQ-016, REQ-021 |
+| User or agent running `ai-team` on a machine without uv | Run the CLI without installing uv first | P1 | The launcher downloads a pinned, checked uv once into the user's cache and runs the command; when it cannot, one message names the cause | REQ-022, REQ-023 |
 | Maintainer changing an agent or skill | Change it in one place and ship it | P1 | The definition exists once, in the plugin, and the next plugin release ships it | REQ-001, REQ-002, REQ-004, REQ-005 |
 
 ## Exclusions
@@ -141,8 +142,18 @@ REQ-013).
 `.claude/agents/` or `.claude/skills/` holds an agent or skill with the name of one the
 plugin ships, the plugin's session-start check tells Claude that the ai-team agents and
 skills now come from the plugin, names the folder or folders holding the exported
-copies, and says they can be deleted. The check's other notes (another `ai-team` on the
-PATH, uv missing) are unchanged.
+copies, and says they can be deleted. The check's other note (another `ai-team` on the
+PATH) is unchanged.
+
+**Exposed — launcher (REQ-022, REQ-023).** **Contract:** `plugin/bin/ai-team` runs the
+CLI release of the plugin's version, through the `uvx` on the PATH or, with none, through
+its own copy of a pinned uv in the user's cache. Standard output is the CLI's own in every
+case, so `--json` output is unchanged. On the run that downloads uv, and on no other, the
+launcher prints one line on stderr before the download:
+`ai-team plugin: uv is not on the PATH; downloading uv <version> into <folder>, once.`
+When uv cannot be downloaded it prints one line, the last on stderr, and exits 127:
+`ai-team plugin: cannot download uv <version>: <cause>. Install uv
+(https://docs.astral.sh/uv/) to run ai-team without the download.`
 
 **Removed (REQ-005, REQ-014, REQ-016, REQ-017, and the S-003 0.7 amendment).**
 `ai-team init` and all its options;
@@ -585,7 +596,7 @@ SHALL be the only text in the plugin, its agents and skills, or the CLI that tel
 
 - **Given:** a project with `.ai-team.toml` holding a leftover `[init] framework_version`
   that differs from the plugin version, `.claude/skills/` holding only a skill whose name
-  the plugin does not ship, uv on the PATH and no other `ai-team` installed
+  the plugin does not ship, and no other `ai-team` installed
 - **When:** the session-start check runs
 - **Then:** its output is empty
 
@@ -606,6 +617,100 @@ SHALL be the only text in the plugin, its agents and skills, or the CLI that tel
 so an agent can record the product owner's answer without editing TOML by hand, if
 agents turn out to write the file wrongly.
 
+### REQ-022 — The launcher runs the CLI with or without uv installed
+
+WHEN `uvx` is on the PATH, the plugin's launcher (`plugin/bin/ai-team`) SHALL run the CLI
+release through it and download no uv. WHEN no `uvx` is on the PATH, the launcher SHALL
+run the CLI release through a copy of one pinned uv release, which it downloads once into
+a folder of its own in the user's cache and checks against a checksum it carries before it
+runs anything from the archive. On the run that downloads it SHALL print one line of its
+own on stderr, and on later runs none; standard output SHALL be the CLI's own. The
+launcher SHALL write only its own folder in the cache, add nothing to the PATH and edit no
+shell profile. IF the download cannot be done, or the platform is other than Linux or
+macOS on x86-64 or arm64, THEN the launcher SHALL print the failure message of Interfaces,
+exit 127, and leave no copy that a later run would use.
+
+#### AC-022.1 — uv on the PATH is used
+
+- **Given:** a `uvx` on the PATH
+- **When:** the launcher runs a command
+- **Then:** the command runs through that `uvx`, nothing is downloaded, and the launcher
+  makes no folder in the cache
+
+**Verification:** Test (integration): `cli/tests/test_launcher.py`,
+`test_uses_uv_on_path_and_downloads_nothing_ac_022_1`, with a stand-in `uvx` and a
+recording stand-in `curl`.
+
+#### AC-022.2 — Without uv, the first run downloads it and the second does not
+
+- **Given:** no `uvx` on the PATH and no copy of uv in the cache
+- **When:** the launcher runs a command twice
+- **Then:** the first run downloads the pinned uv once and runs the command, its standard
+  output is only the CLI's, and its stderr holds one line of the launcher's; the second
+  run downloads nothing and the launcher writes nothing to stderr
+
+**Verification:** Test (integration): `cli/tests/test_launcher.py`,
+`test_first_run_downloads_uv_and_second_run_downloads_nothing_ac_022_2`, with a stand-in
+`curl` and a fixture archive; `test_asks_for_the_pinned_archive_of_each_platform` checks
+the archive asked for on each of the four platforms.
+
+#### AC-022.3 — The download fails
+
+- **Given:** no `uvx` on the PATH and a download that fails, as with no network
+- **When:** the launcher runs a command
+- **Then:** it exits 127, it prints, after the line that says uv is being downloaded, one
+  line on stderr that names the cause and says that installing uv is the other way, and
+  no copy of uv is left: the next run downloads again
+
+**Verification:** Test (integration): `cli/tests/test_launcher.py`,
+`test_failed_download_exits_127_and_leaves_no_copy_ac_022_3`, with a stand-in `curl` that
+fails.
+
+#### AC-022.4 — The checksum does not match
+
+- **Given:** no `uvx` on the PATH and a downloaded archive whose checksum differs from the
+  one the launcher carries
+- **When:** the launcher runs a command
+- **Then:** it exits 127, it prints, after the line that says uv is being downloaded, one
+  line on stderr that names the checksum and says that installing uv is the other way, no
+  copy of uv is left, and nothing from the archive is run
+
+**Verification:** Test (integration): `cli/tests/test_launcher.py`,
+`test_checksum_mismatch_exits_127_and_runs_nothing_ac_022_4`.
+
+#### AC-022.5 — No `curl`
+
+- **Given:** neither `uvx` nor `curl` on the PATH
+- **When:** the launcher runs a command
+- **Then:** it exits 127, its stderr is one line that names the missing `curl` and says
+  that installing uv is the other way, and no copy of uv is left
+
+**Verification:** Test (integration): `cli/tests/test_launcher.py`,
+`test_missing_curl_exits_127_ac_022_5`.
+
+#### AC-022.6 — A platform with no pinned uv
+
+- **Given:** no `uvx` on the PATH, on a platform other than Linux or macOS on x86-64 or
+  arm64 (`Linux riscv64`)
+- **When:** the launcher runs a command
+- **Then:** it exits 127, its stderr is one line that names the platform and says that
+  installing uv is the other way, nothing is downloaded, and no copy of uv is left
+
+**Verification:** Test (integration): `cli/tests/test_launcher.py`,
+`test_unsupported_platform_exits_127_ac_022_6`, with a stand-in `uname`.
+
+#### AC-022.7 — Only its own folder is written
+
+- **Given:** no `uvx` on the PATH, and a fixture home folder that holds `.profile`,
+  `.bashrc` and `.zshrc`, with the cache inside it
+- **When:** the launcher runs a command and downloads uv
+- **Then:** every file of the launcher's that is new or changed under the home folder is
+  under the launcher's folder in the cache, and the three profile files are unchanged
+
+**Verification:** Test (integration): `cli/tests/test_launcher.py`,
+`test_writes_only_under_its_cache_folder_ac_022_7`. The stand-in uv writes nothing, so the
+test sees the launcher's own writes.
+
 ## Quality Requirements
 
 ### REQ-021 — A failing command changes nothing
@@ -620,6 +725,23 @@ stdout, also with `--json`, and SHALL leave every file unchanged.
 - **Then:** it exits 1, stdout is empty, and `git status --porcelain` prints nothing
 
 **Verification:** Test (integration): the CLI run against a fixture git repository.
+
+### REQ-023 — Two first runs at once
+
+WHEN two runs of the launcher start at once on a machine with no `uvx` on the PATH and no
+copy of uv in the cache, both SHALL run the CLI, and neither SHALL run a partial copy of
+uv.
+
+#### AC-023.1 — Both runs succeed
+
+- **Given:** no `uvx` on the PATH and no copy of uv in the cache
+- **When:** two runs of the launcher start together and their downloads overlap
+- **Then:** both exit 0 and print the CLI's output, and the cache holds one whole copy of
+  uv and nothing half-downloaded
+
+**Verification:** Test (integration): `cli/tests/test_launcher.py`,
+`test_two_first_runs_at_once_both_succeed_ac_023_1`, in which the stand-in `curl` of each
+run waits for the other's before it writes the archive.
 
 ## Configuration Requirements
 
@@ -702,6 +824,8 @@ stdout, also with `--json`, and SHALL leave every file unchanged.
   own documentation, describes what 2.0.0 removed or how to migrate. The product owner sets
   `version` in `plugin/.claude-plugin/plugin.json` to `2.0.0` and tags the release after
   the Gate 5 sign-off; CI's release job refuses a tag that differs from that version.
+- **Network access, and `curl` when uv is not installed.** The launcher downloads the CLI
+  release, and uv when none is on the PATH, from GitHub releases (REQ-022).
 - **The project is a git repository** (S-006), so the tracker ignore rule and
   `git check-ignore` apply.
 - **S-006 owns where the tracker lies** and its creation on the first write; its REQ-001
@@ -763,3 +887,4 @@ None.
 | 2026-12-14 | AC-013.3 When: `ai-team task start <id>` runs, without `--branch`: the flag is removed and `start` always claims on a branch. Version bumped to 0.5 | CR-013 "Plan branches and task tier in the CLI", a cross-spec amendment approved with it | none |
 | 2026-12-17 | Exclusions, "Other agent tools": this spec covers Claude Code only, and the pi agent reads the same files of `plugin/` through the extension of S-012 (was: Claude Code is the only route by which the agents and skills reach a project). Interfaces, `/ai-team:setup`: run in a session of a supported agent tool (was: a Claude Code session). Assumptions: the qualified skill names cite ADR-006, which replaces ADR-005. No requirement changes. Version bumped to 0.6 | S-012 makes pi a second agent tool; the product owner decided on 2026-12-17 to replace ADR-005 | none |
 | 2026-12-17 | spec-truth reconciliation — PASS | version 0.6 agrees with ADR-006 and the S-012 work; AC-003.1 shown again in T-238 | none |
+| 2026-12-18 | REQ-022 and AC-022.1 to AC-022.7 added: the launcher runs the CLI through a uv on the PATH, and otherwise through a pinned, checksum-verified uv it downloads once into the user's cache; a download that cannot be done, or a platform other than Linux or macOS on x86-64 or arm64, exits 127 with the cause. REQ-023 and AC-023.1 added (quality): two first runs at once both succeed. AC-017.2 changed: its Given no longer needs uv on the PATH. Users and Journeys (running `ai-team` on a machine without uv), Interfaces ("Exposed — launcher" added; the session-start check's other notes no longer include uv missing) and Assumptions (network access, and `curl` when uv is not installed) follow. Version bumped to 0.7. Driven by CR-016, which the product owner approved: "The `ai-team` command of the Claude Code plugin and of the pi extension (`plugin/bin/ai-team`, one launcher for both) runs without the user installing uv. uv on the PATH: nothing changes. No uv on the PATH: the launcher downloads uv into a folder of its own in the user's cache, once, and runs the release wheel through that copy. Later runs reuse the copy and download nothing. What is downloaded: one pinned uv release, from uv's GitHub releases, for the machine's platform (Linux and macOS, x86-64 and arm64). The launcher checks the archive against a checksum it carries before it runs anything from it. What the user sees: one line on stderr on the run that downloads, and nothing on later runs. Standard output stays the CLI's own. What the launcher writes: only its own folder in the cache. It adds nothing to the user's PATH and edits no shell profile. When the download cannot be done: the launcher prints one message that names the cause and says that installing uv is the other way, and exits 127 as it does today. Nothing half-downloaded is left where a later run would use it. Session checks: the plugin's session-start check and the pi extension no longer say that uv is needed when it is missing. Out of scope: Windows, running the CLI without uv or Python at all, and any change to the CLI itself." | A project that uses neither Python nor uv had to install uv only for ai-team, and until then every `ai-team` command failed with exit 127 | none |

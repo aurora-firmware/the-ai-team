@@ -15,7 +15,6 @@ const BIN_DIR = join(PLUGIN_DIR, "bin");
 const LAUNCHER = join(BIN_DIR, "ai-team");
 const SETTINGS_FILE = ".ai-team.toml";
 const SETUP_NOTICE = "No ai-team project here. Run `/ai-team:setup` to start one.";
-const UV_WARNING = "The ai-team CLI needs uv (https://docs.astral.sh/uv/), and no uvx is on the PATH.";
 
 /** The `PATH` with `folder` first and nowhere else. */
 export function pathWithFirst(path: string, folder: string): string {
@@ -115,11 +114,7 @@ export function registerCli(pi: ExtensionAPI): void {
   process.env.PATH = pathWithFirst(process.env.PATH ?? "", BIN_DIR);
 
   pi.on("session_start", (event, ctx) => {
-    const isProject = isAiTeamProject(ctx.cwd);
-    if (isProject && !isOnPath("uvx", process.env.PATH ?? "")) {
-      ctx.ui.notify(UV_WARNING, "warning");
-    }
-    if (event.reason === "startup" && !isProject && isInGitRepository(ctx.cwd)) {
+    if (event.reason === "startup" && !isAiTeamProject(ctx.cwd) && isInGitRepository(ctx.cwd)) {
       ctx.ui.notify(SETUP_NOTICE, "info");
     }
   });

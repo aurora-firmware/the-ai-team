@@ -6,7 +6,7 @@ This guide walks you through bootstrapping a new project using the AI team frame
 
 - A git repository for your new project.
 - An agent tool: Claude Code, or pi 1.10.0 or newer.
-- For the Claude Code plugin and the pi extension: [uv](https://docs.astral.sh/uv/).
+- For the Claude Code plugin and the pi extension: network access. They run the CLI through [uv](https://docs.astral.sh/uv/) and fetch it on first use when it is missing, which needs `curl`.
 For a standalone install: Python 3.14 or later and `pipx` (`python -m pip install --user pipx` if needed).
 
 ## Setup Steps
@@ -23,7 +23,7 @@ Install the CLI with the plugin for Claude Code, with the extension for pi, or o
 
 On Claude Code releases older than 2.1.275, add the marketplace first with `/plugin marketplace add aurora-firmware/the-ai-team`, then run `/plugin install ai-team@the-ai-team`.
 
-The plugin puts `ai-team` on the PATH of Claude's Bash tool. The command runs the CLI release that matches the plugin version through `uvx`, which downloads it on first use. It is not on your own terminal's PATH, so ask Claude to run the commands in this guide. If you also install the CLI yourself, your install runs instead of the plugin's. At session start in an ai-team project, the plugin tells Claude when uv is missing or when another `ai-team` runs instead of its own.
+The plugin puts `ai-team` on the PATH of Claude's Bash tool. The command runs the CLI release that matches the plugin version through `uvx`, which downloads it on first use. When uv is not installed, the command first downloads a pinned uv into your cache folder (`~/.cache/ai-team/uv/`), once, and says so in one line. It is not on your own terminal's PATH, so ask Claude to run the commands in this guide. If you also install the CLI yourself, your install runs instead of the plugin's. At session start in an ai-team project, the plugin tells Claude when another `ai-team` runs instead of its own.
 
 The plugin also ships the ai-team's agents and skills.
 Claude Code offers them as `ai-team:<name>` (`/ai-team:dev-loop`, the `ai-team:developer` agent); nothing is copied into your project.
@@ -41,7 +41,6 @@ Add `@<release tag>` to install a release.
 Like the plugin, the extension runs the CLI release of its own version through `uvx`, and puts it on the PATH pi runs with, in front of any `ai-team` you installed yourself (the other order than in Claude Code).
 It is not on your own terminal's PATH either, so ask pi's agent to run the commands in this guide.
 It offers the skills as `/ai-team:<name>` commands (`/ai-team:dev-loop`), and runs each role in a conversation of its own; nothing is copied into your project.
-When a session starts in an ai-team project and uv is missing, pi tells you.
 It has no work board.
 The commands `/ai-models`, `/open`, `/edit` and `/board`, and updating, are in [`cli/docs/usage.md`](../cli/docs/usage.md#with-the-pi-extension).
 

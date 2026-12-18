@@ -1,19 +1,28 @@
-"""Helpers shared by tracker-aware commands (not a command module: no ``NAME``)."""
+"""Helpers shared by the commands (not a command module)."""
 
 from __future__ import annotations
 
 import re
+import sys
 from datetime import date
 from pathlib import Path
 
-import typer
-
+from ai_team.cli import CliError
+from ai_team.core import frontmatter
 from ai_team.core.config import ProjectSettingError, integration_branch
-from ai_team.core.fs import ArtifactKind, read_artifact, write_artifact
+from ai_team.core.fs import (
+    ArtifactKind,
+    read_artifact,
+    set_fields,
+    update_status,
+    write_artifact,
+)
+from ai_team.core.git import git
 from ai_team.core.ids import overview_exists
 from ai_team.core.locator import ProjectRoot, find_project_root
+from ai_team.core.models import Artifact
 from ai_team.core.tracker import find_item
-from ai_team.core.workitems import branch_exists, choose_branch, git
+from ai_team.core.workitems import branch_exists, choose_branch
 
 OVERVIEW_HINT = (
     "Hint: this project has no system overview (S-000). "
@@ -35,23 +44,13 @@ def project_root(*needs: str) -> ProjectRoot:
     return root
 
 
-def _json_value(value: object) -> object:
-    """Return a frontmatter value as JSON: a list of strings, a string, or null."""
-    if value is None:
-        return None
-    if isinstance(value, list):
-        return [str(entry) for entry in value]
-    return str(value)
-
-
 def find_work_item(root: ProjectRoot, item_id: str) -> tuple[str, Path]:
     """Return ``(kind, path)`` of the task or bug *item_id*, or exit with an error."""
     for kind, folder in (("task", root.tasks), ("bug", root.bugs)):
         path = find_item(folder, item_id)
         if path is not None:
             return kind, path
-    typer.echo(f"No task or bug '{item_id}' in {root.tracker}", err=True)
-    raise typer.Exit(code=1)
+    raise CliError(f"No task or bug '{item_id}' in {root.tracker}")
 
 
 def claim_branch(
@@ -68,8 +67,7 @@ def claim_branch(
     try:
         branch = choose_branch(root, path, kind, model)
     except ValueError as exc:
-        typer.echo(str(exc), err=True)
-        raise typer.Exit(code=1) from exc
+        raise CliError(str(exc)) from exc
 
     base_branch = integration_branch(root.repo)
     if branch.startswith("feature/") and branch_exists(root.repo, branch):
@@ -81,21 +79,17 @@ def claim_branch(
         base = out.strip()
         code, out = git(root.repo, *checkout)
     if code != 0:
-        typer.echo(f"Cannot check out {branch}: {out.strip()}", err=True)
-        raise typer.Exit(code=1)
+        raise CliError(f"Cannot check out {branch}: {out.strip()}")
     return {"branch": branch, "base-commit": base}
 
 
-def artifact_object(model: object, path: Path) -> dict[str, object]:
+def artifact_object(model: Artifact, path: Path) -> dict[str, object]:
     """Return the flat JSON object of an artifact: its frontmatter fields plus ``path``.
 
     Every ``--json`` output of ``new``, ``list`` and ``show`` goes through this
     function so the three commands cannot drift apart (S-006 REQ-017).
     """
-    source_map = getattr(model, "_source_map", None) or {}
-    fields: dict[str, object] = {
-        str(key): _json_value(value) for key, value in source_map.items()
-    }
+    fields: dict[str, object] = dict(model.fields)
     fields["path"] = str(path.resolve())
     return fields
 
@@ -116,23 +110,12 @@ def hint_missing_overview(root: ProjectRoot) -> None:
         # must a [project] dir that a tracker-only command does not need.
         return
     if not has_overview:
-        typer.echo(OVERVIEW_HINT, err=True)
+        print(OVERVIEW_HINT, file=sys.stderr)
 
 
 def template_body(template: str, label: str) -> str:
     """Return markdown body text after the YAML frontmatter block of *template*."""
-    if not template.startswith("---"):
-        raise ValueError(f"{label} template is missing opening frontmatter fence.")
-
-    rest = template[3:]
-    close_idx = rest.find("\n---")
-    if close_idx == -1:
-        raise ValueError(f"{label} template is missing closing frontmatter fence.")
-
-    body = rest[close_idx + 5 :]
-    if body.startswith("\n"):
-        body = body[1:]
-    return body
+    return frontmatter.split(template, f"the {label} template")[1]
 
 
 def append_work_log_entry(path: Path, kind: str, text: str) -> None:
@@ -164,3 +147,55 @@ def append_work_log_entry(path: Path, kind: str, text: str) -> None:
     lines = lines[:end] + entry + lines[end:]
     new_body = "\n".join(lines).rstrip() + "\n"
     write_artifact(path, model, new_body, overwrite=True)
+
+
+def transition(
+    kind: str,
+    item_id: str,
+    *,
+    command: str,
+    allowed_from: tuple[str, ...] | None,
+    new_status: str | None,
+    work_log_text: str | None = None,
+    branch: bool = False,
+) -> None:
+    """Set the task or bug *item_id* to *new_status*, enforcing *allowed_from* when given.
+
+    With *branch*, the item's branch is checked out first and recorded with its
+    base commit and its first stage (``implement`` for a task, ``diagnose`` for
+    a bug); a git failure changes nothing.
+
+    A *new_status* of None unblocks: it restores the status recorded by `block`.
+    """
+    label = kind.capitalize()
+    root = project_root("tracker", *(("integration_branch",) if branch else ()))
+    folder = root.tasks if kind == "task" else root.bugs
+    path = find_item(folder, item_id)
+    if path is None:
+        raise CliError(f"{label} '{item_id}' not found in {folder}")
+
+    item, _ = read_artifact(path, kind)
+    if new_status is None:  # unblock: restore the status held before `block`
+        if item.status != "blocked":
+            print(f"{label} {item_id} already in {item.status}; it is not blocked.")
+            return
+        new_status = item.blocked_from or "in-progress"
+
+    if item.status == new_status:
+        print(f"{label} {item_id} already in {new_status}.")
+        return
+
+    if allowed_from is not None and item.status not in allowed_from:
+        raise CliError(
+            f"{label} {item_id} is '{item.status}'; '{command}' expects one of: "
+            + ", ".join(allowed_from)
+        )
+
+    if branch:
+        fields = claim_branch(root, path, kind, item)
+        stage = "implement" if kind == "task" else "diagnose"
+        set_fields(path, {**fields, "stage": stage})
+    if work_log_text is not None:
+        append_work_log_entry(path, kind, work_log_text)
+    update_status(path, new_status, kind=kind)
+    print(str(path.resolve()))
