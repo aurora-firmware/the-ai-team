@@ -168,7 +168,7 @@ pi install git:github.com/aurora-firmware/the-ai-team
 ```
 
 Add `@<release tag>` to install a release.
-It offers the skills as `/ai-team:<name>` commands, runs the roles on your own models (`/ai-models`), and adds `/open` and `/edit`.
+It offers the skills as `/ai-team:<name>` commands, runs the roles on your own models (`/ai-models`), and adds `/open`, `/edit` and a board of the work and the project's files (`/board`, or Left on an empty prompt).
 See [`cli/docs/usage.md`](cli/docs/usage.md#with-the-pi-extension) for how to use and update it.
 
 For a standalone install, which requires Python 3.14 or later, download and install the wheel from the project's GitHub Releases page:
