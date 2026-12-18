@@ -60,8 +60,8 @@ Two `ai-team` CLIs are used in this repository:
   tracker). It is the `ai-team` command of the Claude Code plugin (`plugin/`), which
   runs the release wheel of the plugin's version. No version is compared: the plugin
   ships the agents, skills and CLI of one version. Its session check only notes, in a
-  project with `.ai-team.toml`, an `ai-team` on the `PATH` other than the plugin's, a
-  missing uv, and leftover copies of the agents or skills under `.claude/`;
+  project with `.ai-team.toml`, an `ai-team` on the `PATH` other than the plugin's, and
+  leftover copies of the agents or skills under `.claude/`;
   `/ai-team:setup` writes the required settings in `.ai-team.toml`.
 - **The CLI built from source** tries out changes: `uv run ai-team <command>` from
   `cli/`. It prints a development warning on stderr, and the session check
@@ -119,7 +119,7 @@ Set `version` in `plugin/.claude-plugin/plugin.json` to the tag before tagging: 
 | `plugin/agents/`, `plugin/skills/` | Source of truth for the agents and skills: Claude Code gets them through the plugin and pi through the extension, which reads the same files, and nothing exports or copies them. Their text names no agent tool, except in `using-ai-team` (Roles and Conversations). The `setup` skill's `assets/` (`plugin/skills/setup/assets/`) hold the project skeleton and the root guidance starter |
 | `cli/src/ai_team/templates/` | Source of truth for CLI artifact templates |
 | `cli/docs/` | User and maintainer documentation for the CLI |
-| `plugin/`, `.claude-plugin/marketplace.json` | The Claude Code plugin and the marketplace that lists it: `bin/ai-team` runs the release wheel of the plugin's version through `uvx`, a SessionStart hook checks an ai-team project, and a hooks module (`hooks/board.tsx`) shows the work board and toasts and answers the plugin's two skills, `/ai-team:board` and `/ai-team:changes`. Besides `board` and `changes` it ships the `setup` skill and, in `plugin/agents/` and `plugin/skills/`, all the ai-team's agents and skills |
+| `plugin/`, `.claude-plugin/marketplace.json` | The Claude Code plugin and the marketplace that lists it: `bin/ai-team` runs the release wheel of the plugin's version through `uvx`, fetching a pinned uv when none is on the `PATH`, a SessionStart hook checks an ai-team project, and a hooks module (`hooks/board.tsx`) shows the work board and toasts and answers the plugin's two skills, `/ai-team:board` and `/ai-team:changes`. Besides `board` and `changes` it ships the `setup` skill and, in `plugin/agents/` and `plugin/skills/`, all the ai-team's agents and skills |
 | `extension/`, `package.json` | The pi extension, a pi package that is this repository (S-012, ADR-006). It holds no agent or skill text |
 | `docs/ai-team/` | Spec and ADR artifacts for this repo; tasks, bugs and change-requests live in the local tracker (`ai-team tracker path`) |
 | `docs/development/` | Internal developer docs: architecture, tech stack, coding guidelines, and the index of internal documents |

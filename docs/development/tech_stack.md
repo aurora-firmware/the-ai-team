@@ -74,8 +74,9 @@ these answers record the setup that already exists.
   executable. The tests over the plugin's files are pytest tests in `cli/tests/`, run
   by the `test` job, which has `bash` and `git`: the plugin structure (agents, skill
   folders, the setup skill's skeleton and root guidance template), the agents' and
-  skills' frontmatter, and the session-start check, which runs against a fixture
-  project with a stub `uvx`. `cli/tests/plugin_paths.py` is where the tests find the
+  skills' frontmatter, the session-start check, which runs against a fixture
+  project, and the launcher, which runs with stand-ins for `curl` and uv.
+  `cli/tests/plugin_paths.py` is where the tests find the
   plugin. `claude plugin validate` is not run in CI, whose container has no Claude
   Code; the maintainer runs it before a release. The wheel holds no agents or skills,
   and the plugin version, which the product owner sets at the release, must equal the

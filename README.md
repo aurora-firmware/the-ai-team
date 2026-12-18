@@ -149,19 +149,20 @@ For a narrated usage guide see [`cli/docs/usage.md`](cli/docs/usage.md); for an 
 
 ### Install the Plugin or the Extension
 
-The Claude Code plugin, which needs [uv](https://docs.astral.sh/uv/), run in Claude Code:
+The Claude Code plugin, run in Claude Code:
 
 ```text
 /plugin install ai-team --marketplace aurora-firmware/the-ai-team
 ```
 
-The plugin puts `ai-team` on Claude's PATH and runs the matching CLI release through `uvx`.
+The plugin puts `ai-team` on Claude's PATH and runs the matching CLI release through [uv](https://docs.astral.sh/uv/).
+You need not install uv: when it is missing, the command fetches it on first use, which needs `curl`.
 In an ai-team project it also shows the progress, what needs you and the role at work above the prompt and in a pane (`/ai-team:board`), with toasts on changes and `/ai-team:changes`.
 It is also how the agents and skills reach the project: the project holds no copy of them.
 Ask the agent to run the `ai-team` commands below: in either tool the command is the agent's, not on your own PATH.
 See [`guides/setup_guide.md`](guides/setup_guide.md#step-1-install-the-ai-team-cli) for details.
 
-The pi extension, which needs [uv](https://docs.astral.sh/uv/) and pi 1.10.0 or newer, run in a terminal:
+The pi extension, which needs pi 1.10.0 or newer, run in a terminal:
 
 ```bash
 pi install git:github.com/aurora-firmware/the-ai-team

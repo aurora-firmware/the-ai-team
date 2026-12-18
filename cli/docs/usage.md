@@ -33,7 +33,7 @@ remains on stdout, so redirect or parse stdout without including the warning.
 
 ## Installation
 
-**Requirements:** Python 3.14 or later, or [uv](https://docs.astral.sh/uv/) for the Claude Code plugin and the pi extension.
+**Requirements:** Python 3.14 or later for a standalone install. The Claude Code plugin and the pi extension need neither Python nor uv installed: their `ai-team` command runs the CLI through [uv](https://docs.astral.sh/uv/), and fetches uv on first use when it is missing, which needs `curl`.
 The pi extension also needs pi 1.10.0 or newer.
 
 ### With the Claude Code plugin
@@ -44,7 +44,7 @@ In Claude Code, run:
 /plugin install ai-team --marketplace aurora-firmware/the-ai-team
 ```
 
-The plugin (`plugin/` in this repository, listed by `.claude-plugin/marketplace.json`) puts `plugin/bin/ai-team` on the PATH of Claude's Bash tool, after your own PATH entries. It runs the release wheel whose version is the plugin's `version` through `uvx`, so `ai-team` is available to Claude, not in your own terminal. An `ai-team` you installed yourself runs instead. A SessionStart hook tells Claude, in a project with `.ai-team.toml`, when uv is missing, when another `ai-team` runs instead of the plugin's, and when `.claude/agents/` or `.claude/skills/` holds an exported copy of an agent or skill the plugin ships (left by ai-team 1.x), which can be deleted.
+The plugin (`plugin/` in this repository, listed by `.claude-plugin/marketplace.json`) puts `plugin/bin/ai-team` on the PATH of Claude's Bash tool, after your own PATH entries. It runs the release wheel whose version is the plugin's `version` through `uvx`, so `ai-team` is available to Claude, not in your own terminal. With no uv on the PATH, it first downloads one pinned uv release into your cache folder (`~/.cache/ai-team/uv/`, or under `XDG_CACHE_HOME`), once, checks it against a checksum, and prints one line on stderr saying so; when it cannot, it names the cause and exits 127. An `ai-team` you installed yourself runs instead. A SessionStart hook tells Claude, in a project with `.ai-team.toml`, when another `ai-team` runs instead of the plugin's, and when `.claude/agents/` or `.claude/skills/` holds an exported copy of an agent or skill the plugin ships (left by ai-team 1.x), which can be deleted.
 
 The plugin is also the only source of the agents and skills, for Claude Code and for the pi extension, which reads the same files.
 Claude Code offers them as `ai-team:<name>` (`ai-team:dev-loop`, `ai-team:developer`), and each agent preloads its skills by that name (`skills: ai-team:using-ai-team ai-team:tdd ...`).
@@ -75,8 +75,7 @@ pi pins a tag: `pi update --extensions` keeps an install at its tag, so to move 
 Without a tag, `pi update --extensions` brings the install to the head of the default branch.
 `pi list` shows what is installed; pi's own documentation has the other package commands.
 
-Like the plugin, the extension runs the `ai-team` CLI release of its own version through `uvx`, so [uv](https://docs.astral.sh/uv/) must be on the PATH.
-When a session starts in a project with `.ai-team.toml` and uv is missing, pi tells you.
+Like the plugin, the extension runs the `ai-team` CLI release of its own version through `uvx`, and fetches uv on first use when it is missing.
 When pi starts in a git repository with no ai-team project, it shows one notice that points to `/ai-team:setup`.
 The extension puts its CLI in front of the PATH pi runs with, for the agent's shell commands and for its own `ai_team` tool, so it runs before an `ai-team` you installed yourself: the other order than in Claude Code.
 The agent also has a tool, `ai_team`, that runs the same CLI with the arguments it gives, and a tool, `ai_team_session`, that moves the work from one role's conversation to another's.

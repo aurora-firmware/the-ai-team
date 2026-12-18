@@ -376,8 +376,8 @@ It lists the names the plugin ships at run time (the stems of
 `$plugin_root/agents/*.md` and the folder names of `$plugin_root/skills/*/`) and checks
 `$root/.claude/agents/<name>.md` and `$root/.claude/skills/<name>/`, so the notice
 needs no list of its own. It prints one note naming the folder or folders found, and
-only in a project with `.ai-team.toml`; the notes about a different `ai-team` on the
-`PATH` and about a missing uv are the others. The notice sits in one function, to be
+only in a project with `.ai-team.toml`; the note about a different `ai-team` on the
+`PATH` is the other. The notice sits in one function, to be
 deleted once 1.x projects have moved on.
 
 **Tests.**
@@ -546,8 +546,6 @@ editing on pi 1.6.0 only.
   output. On a non-zero exit it fails with everything the command printed. Output longer
   than pi's limit for a tool is cut, with a line saying so. It lists no commands of its
   own, so a new CLI command needs no change here.
-- At session start, with an `.ai-team.toml` in the folder or above it and no `uvx` on the
-  `PATH`, pi shows a warning that uv is needed.
 
 **Models.**
 
@@ -619,7 +617,7 @@ check: the tests use pi's own settings, the status entry and stand-ins on the `P
 | AC-009.1 | Integration, RPC mode and the stand-in model |
 | AC-009.2 | Unit, on the function that decides whether an operation is allowed |
 | AC-012.1, AC-012.2 | Integration, RPC mode, a fixture project and the CLI of the checkout |
-| AC-013.1, AC-013.2, AC-019.1 | Integration, RPC mode and stand-in scripts |
+| AC-013.1, AC-019.1 | Integration, RPC mode and stand-in scripts |
 | AC-018.1, AC-020.1, AC-020.2 | Integration, pi in a private tmux server; AC-020.2 also with the stand-in model, because `/edit` has no screen to give the editor in RPC mode |
 | AC-018.2 | Unit, on the function that decides how `/open` treats a path |
 
@@ -746,11 +744,10 @@ after the start, and opening a new conversation gives the reason `new`.
 - pi's `session_start` event carries a reason. The notice is shown only for `startup`,
   which pi sends once for each process. A new, resumed or copied conversation and a reload
   have other reasons, so no state is kept.
-- The handler that warns about uv (`extension/cli.ts`) shows it, as an `info` notice of pi:
+- The `session_start` handler of `extension/cli.ts` shows it, as an `info` notice of pi:
   it is on the screen only and never in the conversation.
 - It is shown when no `.ai-team.toml` is in the folder or above it, and a `.git` is. The
-  first is the check the uv warning already uses, and the rule by which the CLI finds a
-  project. The second is the same walk up the folders for another name; `.git` may be a file,
+  first is the rule by which the CLI finds a project. The second is the same walk up the folders for another name; `.git` may be a file,
   as in a worktree. No `git` is run.
 
 **Checks.** Nothing is exposed for a check.
@@ -833,16 +830,16 @@ run, as a few bash functions with no new file and no new dependency.
   In `extension/cli.ts` the `session_start` handler loses its uv warning (`UV_WARNING`
   and its condition) and keeps the CR-015 notice. `isOnPath` stays: `extension/files.ts`
   uses it for `less` and the terminal. Nothing else in the extension changes, since it
-  runs the same launcher and already passes stderr on when a command fails. When CR-016 is
-  built, the sentences about uv being needed in the S-011, S-012 and CR-015 sections above
-  no longer hold. Spec-truth reconciliation brings them in line with this section.
+  runs the same launcher and already passes stderr on when a command fails. The
+  sentences about uv being needed in the S-011, S-012 and CR-015 sections above were
+  removed when CR-016 was built.
 
 **Tests.** They live in `cli/tests/test_launcher.py`, a pytest test beside
 `test_session_start.py`, so the `test` job runs them (S-010). They never reach the network
 or the user's cache.
 
 - Each run gets a `PATH` of stand-ins and links to the system tools it needs (`bash`,
-  `sed`, `dirname`, `mkdir`, `mktemp`, `tar`, `gzip`, `mv`, `rm`, `cut`, `sha256sum`).
+  `sed`, `dirname`, `mkdir`, `mktemp`, `tar`, `gzip`, `mv`, `rm`, `sha256sum`).
   `HOME` and `XDG_CACHE_HOME` point into the test's own folder.
 - The stand-in `curl` records its arguments in a file, then copies a fixture archive to
   the `--output` path, or prints a curl-like error and exits 6. The fixture archive is
@@ -872,8 +869,8 @@ and copy the launcher into a fixture plugin folder.
 |---|---|
 | S-011 AC-022.1 | Integration: stand-in `uvx` and recording `curl`; stdout is the stand-in's, `curl` was not called, and no cache folder exists |
 | S-011 AC-022.2 | Integration: no `uvx`, the patched copy and the fixture archive. The first run exits 0, its stdout is the stand-in uv's alone, it prints one stderr line, and it calls `curl` once with the pinned URL. The second run calls no `curl` and prints nothing on stderr |
-| S-011 AC-022.3 | Integration: no `uvx`, the patched copy, and a stand-in `curl` that fails (exit 6). Exit 127, stderr is one line naming curl's failure and the uv install, no `uv` in the version folder and no private folder left; a run after it with a working stand-in `curl` calls `curl` again |
-| S-011 AC-022.4 | Integration: no `uvx`, the unchanged launcher and the fixture archive, so the real pins do not match. Exit 127, one line naming the checksum, no `uv` in the version folder, and no marker file: nothing from the archive ran |
+| S-011 AC-022.3 | Integration: no `uvx`, the patched copy, and a stand-in `curl` that fails (exit 6). Exit 127, the last stderr line, after the download notice, names curl's failure and the uv install, no `uv` in the version folder and no private folder left; a run after it with a working stand-in `curl` calls `curl` again |
+| S-011 AC-022.4 | Integration: no `uvx`, the unchanged launcher and the fixture archive, so the real pins do not match. Exit 127, the last stderr line, after the download notice, names the checksum, no `uv` in the version folder, and no marker file: nothing from the archive ran |
 | S-011 AC-022.5 | Integration: no `uvx` and no `curl` on the test's `PATH`. Exit 127, one line naming the missing `curl` and the uv install, no `uv` in the version folder |
 | S-011 AC-022.6 | Integration: no `uvx`, a stand-in `uname` giving a platform outside the four (`Linux riscv64`). Exit 127, one line naming that platform and the uv install, `curl` not called, no `uv` in the version folder |
 | S-011 AC-022.7 | Integration: no `uvx`, the patched copy, a fixture `HOME` holding `.profile`, `.bashrc` and `.zshrc`, and `XDG_CACHE_HOME` inside it. The test lists every file under the fixture `HOME`, with its contents' hash, before and after one downloading run: every new or changed file is under `<cache>/ai-team/uv/`, and the profile files are unchanged. The stand-in uv writes nothing there, so this checks the launcher's own writes, which is what the criterion states |
