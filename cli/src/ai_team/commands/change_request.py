@@ -22,7 +22,7 @@ from ai_team.commands._shared import (
 from ai_team.core.fs import ArtifactExists, read_artifact, update_status
 from ai_team.core.ids import next_change_request_id
 from ai_team.core.lock import LockTimeout, create_artifact_with_lock
-from ai_team.core.models import ChangeRequest
+from ai_team.core.models import Artifact, new_artifact
 from ai_team.core.templates import load_template
 from ai_team.core.tracker import CHANGE_REQUEST_STATUSES, find_item
 from ai_team.render import print_json
@@ -42,14 +42,15 @@ def new_change_request(
     root = project_root("tracker")
     hint_missing_overview(root)
 
-    def build(cr_id: str) -> tuple[Path, ChangeRequest, str]:
+    def build(cr_id: str) -> tuple[Path, Artifact, str]:
         slug = slugify(title)
         dest = root.change_requests / f"{cr_id}-{slug}.md"
         dest.parent.mkdir(parents=True, exist_ok=True)
 
         body = template_body(load_template("change-request"), "Change-request")
         body = body.replace("# [Change Request Title]", f"# {title}", 1)
-        model = ChangeRequest(
+        model = new_artifact(
+            "change-request",
             id=cr_id,
             title=title,
             status="pending",

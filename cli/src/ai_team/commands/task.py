@@ -23,7 +23,7 @@ from ai_team.commands._shared import (
 from ai_team.core.fs import ArtifactExists
 from ai_team.core.ids import next_task_id
 from ai_team.core.lock import LockTimeout, create_artifact_with_lock
-from ai_team.core.models import Task
+from ai_team.core.models import Artifact, new_artifact
 from ai_team.core.templates import load_template
 from ai_team.core.tracker import TASK_STATUSES
 from ai_team.render import print_json
@@ -73,14 +73,15 @@ def new_task(
     root = project_root("tracker")
     hint_missing_overview(root)
 
-    def build(task_id: str) -> tuple[Path, Task, str]:
+    def build(task_id: str) -> tuple[Path, Artifact, str]:
         slug = slugify(title)
         dest = root.tasks / f"{task_id}-{slug}.md"
         dest.parent.mkdir(parents=True, exist_ok=True)
 
         body = template_body(load_template("task"), "Task")
         body = body.replace("# [Task Title]", f"# {title}", 1)
-        model = Task(
+        model = new_artifact(
+            "task",
             id=task_id,
             title=title,
             status=status,

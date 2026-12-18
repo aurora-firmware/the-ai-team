@@ -10,7 +10,7 @@ import typer
 
 from ai_team.commands._shared import hint_missing_overview, project_root
 from ai_team.commands.status import _payload
-from ai_team.core.models import parse_adr, parse_bug, parse_spec, parse_task
+from ai_team.core.models import parse_artifact
 from ai_team.core.templates import load_template
 from ai_team.core.tracker import iter_items
 
@@ -51,7 +51,7 @@ def _as_rows(rows: list[str], fallback: str) -> str:
 def _spec_rows(root) -> str:
     rows: list[str] = []
     for path in iter_items(root.specs):
-        spec = parse_spec(path)
+        spec = parse_artifact(path, "spec")
         note = (
             "Current Gate 5 target"
             if spec.status == "approved"
@@ -64,7 +64,7 @@ def _spec_rows(root) -> str:
 def _completed_rows(root) -> str:
     rows: list[str] = []
     for path in iter_items(root.tasks):
-        task = parse_task(path)
+        task = parse_artifact(path, "task")
         if task.status != "completed":
             continue
         rows.append(f"| {task.id} | {task.title} | {task.assigned_role} |")
@@ -116,7 +116,7 @@ def _diagnosis_status(state: str) -> str:
 
 def _bug_rows(root) -> str:
     rows: list[str] = []
-    bugs = [parse_bug(path) for path in iter_items(root.bugs)]
+    bugs = [parse_artifact(path, "bug") for path in iter_items(root.bugs)]
     for state in ("open", "in-progress", "blocked", "resolved"):
         for bug in bugs:
             if bug.status != state:
@@ -131,7 +131,7 @@ def _bug_rows(root) -> str:
 def _decision_rows(root) -> str:
     rows: list[str] = []
     for path in iter_items(root.decisions):
-        adr = parse_adr(path)
+        adr = parse_artifact(path, "adr")
         rows.append(f"| {adr.id} | {adr.title} | {adr.status} |")
     return _as_rows(rows, "| none | n/a | n/a |")
 

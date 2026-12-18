@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from ai_team.cli import main
-from ai_team.core.models import parse_bug, parse_task
+from ai_team.core.models import parse_artifact
 from ai_team.core.workitems import field
 from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
@@ -301,7 +301,7 @@ def test_task_new_records_dependencies_in_frontmatter(project):
 
     assert first["depends-on"] == []
     assert second["depends-on"] == ["T-001"]
-    assert parse_task(Path(second["path"])).depends_on == ["T-001"]
+    assert parse_artifact(Path(second["path"]), "task").depends_on == ["T-001"]
 
 
 def test_task_new_tier_writes_the_field_and_rejects_another_value(project):
@@ -310,7 +310,7 @@ def test_task_new_tier_writes_the_field_and_rejects_another_value(project):
 
     assert "tier" not in plain
     assert top["tier"] == "top"
-    assert parse_task(Path(top["path"])).tier == "top"
+    assert parse_artifact(Path(top["path"]), "task").tier == "top"
     assert _run("task", "new", "Bad", "--tier", "huge").exit_code != 0
 
 
@@ -341,7 +341,7 @@ def test_task_start_creates_the_branch_and_records_it(project):
     result = _run("task", "start", "T-001")
 
     assert result.exit_code == 0, result.output
-    task = parse_task(path)
+    task = parse_artifact(path, "task")
     assert task.status == "in-progress"
     assert _git(project, "rev-parse", "--abbrev-ref", "HEAD") == "task/T-001-demo"
     assert field(task, "branch") == "task/T-001-demo"
@@ -356,7 +356,7 @@ def test_task_start_changes_nothing_when_git_refuses(project):
     result = _run("task", "start", "T-001")
 
     assert result.exit_code == 1
-    task = parse_task(path)
+    task = parse_artifact(path, "task")
     assert task.status == "pending"
     assert field(task, "branch") is None
 
@@ -367,7 +367,7 @@ def test_bug_start_records_the_diagnose_stage(project):
     result = _run("bug", "start", "B-001")
 
     assert result.exit_code == 0, result.output
-    bug = parse_bug(path)
+    bug = parse_artifact(path, "bug")
     assert bug.status == "in-progress"
     assert field(bug, "branch") == "bug/B-001-demo"
     assert field(bug, "stage") == "diagnose"
@@ -404,10 +404,10 @@ def test_task_start_puts_the_tasks_of_a_plan_on_one_branch(project):
 
     assert result.exit_code == 0, result.output
     assert _git(project, "rev-parse", "--abbrev-ref", "HEAD") == "feature/CR-001-demo"
-    assert field(parse_task(one), "branch") == "feature/CR-001-demo"
-    assert field(parse_task(one), "base-commit") == base
-    assert field(parse_task(two), "branch") == "feature/CR-001-demo"
-    assert field(parse_task(two), "base-commit") == first
+    assert field(parse_artifact(one, "task"), "branch") == "feature/CR-001-demo"
+    assert field(parse_artifact(one, "task"), "base-commit") == base
+    assert field(parse_artifact(two, "task"), "branch") == "feature/CR-001-demo"
+    assert field(parse_artifact(two, "task"), "base-commit") == first
 
 
 def test_task_start_refuses_a_plan_that_names_no_artifact(project):
@@ -417,7 +417,7 @@ def test_task_start_refuses_a_plan_that_names_no_artifact(project):
 
     assert result.exit_code == 1
     assert "CR-404" in result.output
-    assert parse_task(path).status == "pending"
+    assert parse_artifact(path, "task").status == "pending"
     assert _git(project, "branch", "--list", "feature/*") == ""
 
 
@@ -431,7 +431,7 @@ def test_bug_start_uses_the_plan_branch_of_its_task_while_it_exists(project):
     on_plan = _bug(project, "B-001", "open", "high", extra="task: T-001\n")
 
     assert _run("bug", "start", "B-001").exit_code == 0
-    bug = parse_bug(on_plan)
+    bug = parse_artifact(on_plan, "bug")
     assert field(bug, "branch") == "feature/CR-001-demo"
     assert field(bug, "base-commit") == head
     assert field(bug, "stage") == "diagnose"
@@ -444,8 +444,8 @@ def test_bug_start_uses_the_plan_branch_of_its_task_while_it_exists(project):
     later = _bug(project, "B-002", "open", "high", extra="task: T-001\n")
 
     assert _run("bug", "start", "B-002").exit_code == 0
-    assert field(parse_bug(later), "branch") == "bug/B-002-demo"
-    assert field(parse_bug(later), "base-commit") == _git(
+    assert field(parse_artifact(later, "bug"), "branch") == "bug/B-002-demo"
+    assert field(parse_artifact(later, "bug"), "base-commit") == _git(
         project, "rev-parse", "dev-agent"
     )
 
@@ -457,8 +457,8 @@ def test_bug_start_refuses_a_task_that_is_not_in_the_tracker(project):
 
     assert result.exit_code == 1
     assert "T-404" in result.output
-    assert parse_bug(path).status == "open"
-    assert field(parse_bug(path), "branch") is None
+    assert parse_artifact(path, "bug").status == "open"
+    assert field(parse_artifact(path, "bug"), "branch") is None
 
 
 # --- log and stage -------------------------------------------------------------
@@ -473,7 +473,7 @@ def test_log_session_appends_under_the_work_log_and_moves_to_review(project):
     text = path.read_text(encoding="utf-8")
     work_log = text[text.index("## Work Log") : text.index("## Review")]
     assert "### Session 1 — " in work_log and "Did the work." in work_log
-    assert field(parse_task(path), "stage") == "review"
+    assert field(parse_artifact(path, "task"), "stage") == "review"
 
 
 def test_log_keeps_headings_in_the_text_inside_the_section(project):
@@ -520,7 +520,7 @@ def test_log_creates_a_missing_section(project):
     assert result.exit_code == 0, result.output
     text = path.read_text(encoding="utf-8")
     assert "## Diagnosis Log" in text and "### Diagnosis — " in text
-    assert field(parse_bug(path), "stage") == "implement"
+    assert field(parse_artifact(path, "bug"), "stage") == "implement"
 
 
 def test_log_guidance_re_review_marks_the_heading_and_the_stage(project):
@@ -529,7 +529,7 @@ def test_log_guidance_re_review_marks_the_heading_and_the_stage(project):
     result = _run("log", "T-001", "guidance", "--re-review", input="Park F2.")
 
     assert "(re-review)" in result.stdout
-    assert field(parse_task(path), "stage") == "review"
+    assert field(parse_artifact(path, "task"), "stage") == "review"
 
 
 def test_log_rejects_empty_text_and_unknown_entries(project):
@@ -561,7 +561,7 @@ def test_review_package_holds_the_range_and_the_diff_since_the_last_one(project)
     assert first.exit_code == 0, first.output
     package = Path(first.stdout.strip())
     head = _git(project, "rev-parse", "HEAD")
-    assert field(parse_task(path), "reviewed-through") == head
+    assert field(parse_artifact(path, "task"), "reviewed-through") == head
     assert "+one" in package.read_text(encoding="utf-8")
 
     (project / "a.txt").write_text("one\ntwo\n", encoding="utf-8")
@@ -622,8 +622,8 @@ def test_plan_activate_sets_only_the_planned_tasks_of_the_plan(project):
     result = _run("plan", "activate", "CR-001")
 
     assert result.stdout.split() == ["T-001"]
-    assert parse_task(one).status == "pending"
-    assert parse_task(two).status == "planned"
+    assert parse_artifact(one, "task").status == "pending"
+    assert parse_artifact(two, "task").status == "planned"
 
 
 def _codes(plan: str) -> list[str]:

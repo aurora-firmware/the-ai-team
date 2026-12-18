@@ -6,8 +6,8 @@ import typer
 from typer.core import TyperGroup
 
 from ai_team.commands._shared import find_work_item, project_root
-from ai_team.core.fs import read_artifact
-from ai_team.core.workitems import STAGES, field, set_fields
+from ai_team.core.fs import read_artifact, set_fields
+from ai_team.core.workitems import STAGES, field
 
 NAME = "stage"
 
@@ -44,5 +44,5 @@ def default(
             f"Unknown stage '{stage}'; use one of: " + ", ".join(STAGES), err=True
         )
         raise typer.Exit(code=1)
-    set_fields(path, kind, {"stage": stage})
+    set_fields(path, {"stage": stage})
     typer.echo(stage)

@@ -5,7 +5,7 @@ import threading
 from datetime import date
 from pathlib import Path
 
-from ai_team.core.models import parse_spec
+from ai_team.core.models import parse_artifact
 from ai_team.core.templates import load_template
 from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
@@ -34,7 +34,7 @@ def test_spec_new_creates_spec_with_defaults_and_prints_absolute_path(
     files = list((tmp_path / "ai-team" / "specs").glob("*.md"))
     assert files == [expected]
 
-    spec = parse_spec(expected)
+    spec = parse_artifact(expected, "spec")
     assert spec.title == "Launch Plan"
     assert spec.version == "0.1"
     assert spec.status == "draft"
@@ -75,7 +75,7 @@ def test_spec_new_supports_custom_flags_and_json_output(monkeypatch, tmp_path):
     assert payload["path"] == str(expected)
     assert "┏" not in result.stdout
 
-    spec = parse_spec(expected)
+    spec = parse_artifact(expected, "spec")
     assert spec.title == "Auth Spec"
     assert spec.version == "0.1"
     assert spec.status == "review"
@@ -251,7 +251,7 @@ def test_spec_new_allocates_distinct_ids_for_two_concurrent_callers(
 
     files = sorted(specs_dir.glob("S-*.md"))
     assert len(files) == 2
-    ids = {parse_spec(path).id for path in files}
+    ids = {parse_artifact(path, "spec").id for path in files}
     assert len(ids) == 2, f"expected two distinct spec ids, got files: {files}"
 
 
@@ -303,7 +303,7 @@ def test_spec_new_overview_defaults_title_to_system_overview(monkeypatch, tmp_pa
     result = CliRunner().invoke(main, ["spec", "new", "--overview"])
 
     assert result.exit_code == 0
-    spec = parse_spec(specs / "S-000-system-overview.md")
+    spec = parse_artifact(specs / "S-000-system-overview.md", "spec")
     assert spec.title == "System Overview"
 
 
@@ -374,7 +374,7 @@ def test_spec_new_bootstrap_creates_a_review_ready_bootstrap_spec(
     expected = tmp_path / "ai-team" / "specs" / "S-001-project-bootstrap.md"
     assert result.exit_code == 0, result.output
     assert result.stdout.strip() == str(expected)
-    spec = parse_spec(expected)
+    spec = parse_artifact(expected, "spec")
     assert (spec.id, spec.title, spec.status) == (
         "S-001",
         "Project bootstrap",

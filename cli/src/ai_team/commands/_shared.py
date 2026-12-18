@@ -8,13 +8,21 @@ from pathlib import Path
 
 import typer
 
+from ai_team.core import frontmatter
 from ai_team.core.config import ProjectSettingError, integration_branch
-from ai_team.core.fs import ArtifactKind, read_artifact, update_status, write_artifact
+from ai_team.core.fs import (
+    ArtifactKind,
+    read_artifact,
+    set_fields,
+    update_status,
+    write_artifact,
+)
 from ai_team.core.git import git
 from ai_team.core.ids import overview_exists
 from ai_team.core.locator import ProjectRoot, find_project_root
+from ai_team.core.models import Artifact
 from ai_team.core.tracker import find_item
-from ai_team.core.workitems import branch_exists, choose_branch, set_fields
+from ai_team.core.workitems import branch_exists, choose_branch
 
 OVERVIEW_HINT = (
     "Hint: this project has no system overview (S-000). "
@@ -34,15 +42,6 @@ def project_root(*needs: str) -> ProjectRoot:
     for name in needs:
         getattr(root, name)
     return root
-
-
-def _json_value(value: object) -> object:
-    """Return a frontmatter value as JSON: a list of strings, a string, or null."""
-    if value is None:
-        return None
-    if isinstance(value, list):
-        return [str(entry) for entry in value]
-    return str(value)
 
 
 def find_work_item(root: ProjectRoot, item_id: str) -> tuple[str, Path]:
@@ -87,16 +86,13 @@ def claim_branch(
     return {"branch": branch, "base-commit": base}
 
 
-def artifact_object(model: object, path: Path) -> dict[str, object]:
+def artifact_object(model: Artifact, path: Path) -> dict[str, object]:
     """Return the flat JSON object of an artifact: its frontmatter fields plus ``path``.
 
     Every ``--json`` output of ``new``, ``list`` and ``show`` goes through this
     function so the three commands cannot drift apart (S-006 REQ-017).
     """
-    source_map = getattr(model, "_source_map", None) or {}
-    fields: dict[str, object] = {
-        str(key): _json_value(value) for key, value in source_map.items()
-    }
+    fields: dict[str, object] = dict(model.fields)
     fields["path"] = str(path.resolve())
     return fields
 
@@ -122,18 +118,7 @@ def hint_missing_overview(root: ProjectRoot) -> None:
 
 def template_body(template: str, label: str) -> str:
     """Return markdown body text after the YAML frontmatter block of *template*."""
-    if not template.startswith("---"):
-        raise ValueError(f"{label} template is missing opening frontmatter fence.")
-
-    rest = template[3:]
-    close_idx = rest.find("\n---")
-    if close_idx == -1:
-        raise ValueError(f"{label} template is missing closing frontmatter fence.")
-
-    body = rest[close_idx + 5 :]
-    if body.startswith("\n"):
-        body = body[1:]
-    return body
+    return frontmatter.split(template, f"the {label} template")[1]
 
 
 def append_work_log_entry(path: Path, kind: str, text: str) -> None:
@@ -217,7 +202,7 @@ def transition(
     if branch:
         fields = claim_branch(root, path, kind, item)
         stage = "implement" if kind == "task" else "diagnose"
-        set_fields(path, kind, {**fields, "stage": stage})
+        set_fields(path, {**fields, "stage": stage})
     if work_log_text is not None:
         append_work_log_entry(path, kind, work_log_text)
     update_status(path, new_status, kind=kind)

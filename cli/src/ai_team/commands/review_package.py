@@ -7,9 +7,9 @@ from typer.core import TyperGroup
 
 from ai_team.commands._shared import find_work_item, project_root
 from ai_team.core.config import integration_branch
-from ai_team.core.fs import read_artifact
+from ai_team.core.fs import read_artifact, set_fields
 from ai_team.core.git import git
-from ai_team.core.workitems import field, set_fields
+from ai_team.core.workitems import field
 
 NAME = "review-package"
 
@@ -95,5 +95,5 @@ def default(
     package = root.tracker / "review-packages" / f"{model.id}.md"
     package.parent.mkdir(parents=True, exist_ok=True)
     package.write_text("\n".join(sections), encoding="utf-8")
-    set_fields(path, kind, {"reviewed-through": head})
+    set_fields(path, {"reviewed-through": head})
     typer.echo(str(package.resolve()))

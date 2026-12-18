@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from ai_team.core.models import parse_bug
+from ai_team.core.models import parse_artifact
 from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
@@ -41,7 +41,7 @@ def test_bug_new_creates_open_bug_with_defaults_and_prints_absolute_path(
     files = list((tmp_path / ".ai-team" / "tracker" / "bugs").glob("*.md"))
     assert files == [expected]
 
-    bug = parse_bug(expected)
+    bug = parse_artifact(expected, "bug")
     assert bug.id == "B-001"
     assert bug.title == "Crash on launch"
     assert bug.severity == "medium"
@@ -81,7 +81,7 @@ def test_bug_new_supports_custom_flags_and_json_output(monkeypatch, tmp_path):
     assert payload["path"] == str(expected)
     assert "┏" not in result.stdout
 
-    bug = parse_bug(expected)
+    bug = parse_artifact(expected, "bug")
     assert bug.id == "B-001"
     assert bug.title == "Fix auth race"
     assert bug.severity == "critical"
@@ -201,5 +201,5 @@ def test_bug_new_allocates_distinct_ids_for_two_concurrent_callers(
 
     files = sorted(open_folder.glob("B-*.md"))
     assert len(files) == 2
-    ids = {parse_bug(path).id for path in files}
+    ids = {parse_artifact(path, "bug").id for path in files}
     assert len(ids) == 2, f"expected two distinct bug ids, got files: {files}"

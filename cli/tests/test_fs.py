@@ -107,11 +107,9 @@ ADR body.
 
 def test_read_artifact_task_returns_model_and_body(tmp_path):
     """read_artifact('task') returns a Task model and the body text."""
-    from ai_team.core.models import Task
-
     path = write_file(tmp_path, "T-001.md", VALID_TASK_CONTENT)
     model, body = read_artifact(path, "task")
-    assert isinstance(model, Task)
+    assert model.kind == "task"
     assert model.id == "T-001"
     assert model.status == "pending"
     assert "Task body here." in body
@@ -119,33 +117,27 @@ def test_read_artifact_task_returns_model_and_body(tmp_path):
 
 def test_read_artifact_bug_returns_model_and_body(tmp_path):
     """read_artifact('bug') returns a Bug model and the body text."""
-    from ai_team.core.models import Bug
-
     path = write_file(tmp_path, "B-001.md", VALID_BUG_CONTENT)
     model, body = read_artifact(path, "bug")
-    assert isinstance(model, Bug)
+    assert model.kind == "bug"
     assert model.id == "B-001"
     assert "Bug body here." in body
 
 
 def test_read_artifact_spec_returns_model_and_body(tmp_path):
     """read_artifact('spec') returns a Spec model and the body text."""
-    from ai_team.core.models import Spec
-
     path = write_file(tmp_path, "spec.md", VALID_SPEC_CONTENT)
     model, body = read_artifact(path, "spec")
-    assert isinstance(model, Spec)
+    assert model.kind == "spec"
     assert model.title == "ai-team Python CLI"
     assert "Spec body." in body
 
 
 def test_read_artifact_adr_returns_model_and_body(tmp_path):
     """read_artifact('adr') returns an Adr model and the body text."""
-    from ai_team.core.models import Adr
-
     path = write_file(tmp_path, "ADR-001.md", VALID_ADR_CONTENT)
     model, body = read_artifact(path, "adr")
-    assert isinstance(model, Adr)
+    assert model.kind == "adr"
     assert model.id == "ADR-001"
     assert "ADR body." in body
 
@@ -175,9 +167,10 @@ def test_read_artifact_body_is_text_after_frontmatter(tmp_path):
 
 def test_write_artifact_creates_file(tmp_path):
     """write_artifact writes a new file when the path does not exist."""
-    from ai_team.core.models import Task
+    from ai_team.core.models import new_artifact
 
-    model = Task(
+    model = new_artifact(
+        "task",
         id="T-099",
         title="New Task",
         status="pending",
@@ -195,9 +188,10 @@ def test_write_artifact_creates_file(tmp_path):
 
 def test_write_artifact_raises_artifact_exists_when_path_exists(tmp_path):
     """write_artifact raises ArtifactExists when the path exists and overwrite=False."""
-    from ai_team.core.models import Task
+    from ai_team.core.models import new_artifact
 
-    model = Task(
+    model = new_artifact(
+        "task",
         id="T-099",
         title="Existing",
         status="pending",
@@ -213,9 +207,10 @@ def test_write_artifact_raises_artifact_exists_when_path_exists(tmp_path):
 
 def test_write_artifact_overwrites_when_flag_is_true(tmp_path):
     """write_artifact replaces an existing file when overwrite=True."""
-    from ai_team.core.models import Task
+    from ai_team.core.models import new_artifact
 
-    model = Task(
+    model = new_artifact(
+        "task",
         id="T-099",
         title="Updated",
         status="in-progress",

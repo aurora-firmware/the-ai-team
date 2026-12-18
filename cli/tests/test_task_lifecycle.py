@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from ai_team.core.fs import read_artifact
-from ai_team.core.models import parse_task
+from ai_team.core.models import parse_artifact
 from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
@@ -67,7 +67,7 @@ def test_transition_updates_status_in_place(
 
     assert result.exit_code == 0, result.output
     assert path.exists()
-    assert parse_task(path).status == to_status
+    assert parse_artifact(path, "task").status == to_status
     assert str(path.resolve()) in result.output
 
 
@@ -88,7 +88,7 @@ def test_task_block_sets_blocked_and_appends_reason(monkeypatch, tmp_path):
     result = CliRunner().invoke(main, ["task", "block", "T-045", "--reason", reason])
 
     assert result.exit_code == 0, result.output
-    assert parse_task(path).status == "blocked"
+    assert parse_artifact(path, "task").status == "blocked"
     _, body = read_artifact(path, "task")
     assert "### Session 2" in body
     assert date.today().isoformat() in body
@@ -107,7 +107,7 @@ def test_task_block_accepts_completed_task(monkeypatch, tmp_path):
     )
 
     assert result.exit_code == 0, result.output
-    assert parse_task(path).status == "blocked"
+    assert parse_artifact(path, "task").status == "blocked"
 
 
 @pytest.mark.parametrize(
@@ -175,7 +175,7 @@ def test_set_status_accepts_every_allowed_status(monkeypatch, tmp_path, status):
     result = CliRunner().invoke(main, ["task", "set-status", "T-070", status])
 
     assert result.exit_code == 0, result.output
-    assert parse_task(path).status == status
+    assert parse_artifact(path, "task").status == status
 
 
 def test_set_status_rejects_unknown_status(monkeypatch, tmp_path):
@@ -188,7 +188,7 @@ def test_set_status_rejects_unknown_status(monkeypatch, tmp_path):
     result = CliRunner().invoke(main, ["task", "set-status", "T-071", "done"])
 
     assert result.exit_code != 0
-    assert parse_task(path).status == "pending"
+    assert parse_artifact(path, "task").status == "pending"
 
 
 def test_set_status_records_reason_in_work_log(monkeypatch, tmp_path):
@@ -234,11 +234,11 @@ def test_unblock_restores_the_status_held_before_block(monkeypatch, tmp_path, be
 
     result = CliRunner().invoke(main, ["task", "block", "T-080", "--reason", "wait"])
     assert result.exit_code == 0, result.output
-    assert parse_task(path).blocked_from == before
+    assert parse_artifact(path, "task").blocked_from == before
 
     result = CliRunner().invoke(main, ["task", "unblock", "T-080"])
     assert result.exit_code == 0, result.output
-    task = parse_task(path)
+    task = parse_artifact(path, "task")
     assert task.status == before
     assert task.blocked_from is None
     assert "blocked_from" not in path.read_text(encoding="utf-8")
@@ -256,7 +256,7 @@ def test_set_status_blocked_is_restored_by_unblock(monkeypatch, tmp_path):
         == 0
     )
     assert CliRunner().invoke(main, ["task", "unblock", "T-081"]).exit_code == 0
-    assert parse_task(path).status == "pending"
+    assert parse_artifact(path, "task").status == "pending"
 
 
 def test_unblock_without_a_recorded_status_falls_back_to_in_progress(
@@ -271,7 +271,7 @@ def test_unblock_without_a_recorded_status_falls_back_to_in_progress(
     result = CliRunner().invoke(main, ["task", "unblock", "T-082"])
 
     assert result.exit_code == 0, result.output
-    assert parse_task(path).status == "in-progress"
+    assert parse_artifact(path, "task").status == "in-progress"
 
 
 def test_unblock_leaves_a_task_that_is_not_blocked_unchanged(monkeypatch, tmp_path):

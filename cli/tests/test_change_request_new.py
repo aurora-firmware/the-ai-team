@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from ai_team.core.models import parse_change_request
+from ai_team.core.models import parse_artifact
 from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
@@ -48,7 +48,7 @@ def test_change_request_new_creates_file_and_prints_absolute_path(
     files = list((tmp_path / ".ai-team" / "tracker" / "change-requests").glob("*.md"))
     assert files == [expected]
 
-    cr = parse_change_request(expected)
+    cr = parse_artifact(expected, "change-request")
     assert cr.id == "CR-001"
     assert cr.title == "Add dark mode"
     assert cr.status == "pending"
@@ -76,7 +76,7 @@ def test_change_request_new_writes_metadata_into_frontmatter(monkeypatch, tmp_pa
         / "CR-001-revamp-onboarding-flow.md"
     )
 
-    cr = parse_change_request(expected)
+    cr = parse_artifact(expected, "change-request")
     assert cr.id == "CR-001"
     assert cr.title == "Revamp onboarding flow"
     assert cr.status == "pending"

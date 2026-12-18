@@ -5,7 +5,6 @@ from __future__ import annotations
 import typer
 
 from ai_team.commands._shared import artifact_object, project_root
-from ai_team.core.models import parse_bug, parse_task
 from ai_team.core.workitems import PRIORITY_ORDER, load_items, select_next
 from ai_team.render import print_json
 
@@ -15,12 +14,9 @@ app = typer.Typer(help="Pick the next work item a loop works on.")
 
 def _emit_next(kind: str, as_json: bool) -> None:
     root = project_root("tracker")
-    folder, parser = (
-        (root.tasks, parse_task) if kind == "task" else (root.bugs, parse_bug)
-    )
-    items, invalid = load_items(folder, parser)
+    items, invalid = load_items(root.tasks if kind == "task" else root.bugs, kind)
     # A task can wait on a plan with an unresolved bug, so tasks need the bugs.
-    bugs_found = load_items(root.bugs, parse_bug)[0] if kind == "task" else None
+    bugs_found = load_items(root.bugs, "bug")[0] if kind == "task" else None
     selected, action, waiting = select_next(items, kind=kind, bugs=bugs_found)
     payload: dict[str, object] = {
         "action": action,
@@ -50,8 +46,8 @@ def items(
     resume, else the one with the highest priority or severity, a bug before a
     task of the same rank, then the oldest."""
     root = project_root("tracker")
-    tasks_found, invalid_tasks = load_items(root.tasks, parse_task)
-    bugs_found, invalid_bugs = load_items(root.bugs, parse_bug)
+    tasks_found, invalid_tasks = load_items(root.tasks, "task")
+    bugs_found, invalid_bugs = load_items(root.bugs, "bug")
     task_pick = select_next(tasks_found, kind="task", bugs=bugs_found)
     bug_pick = select_next(bugs_found, kind="bug")
 

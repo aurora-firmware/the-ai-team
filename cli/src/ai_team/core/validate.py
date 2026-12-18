@@ -7,15 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ai_team.core.locator import ProjectRoot
-from ai_team.core.models import (
-    FrontmatterError,
-    Task,
-    parse_adr,
-    parse_bug,
-    parse_change_request,
-    parse_spec,
-    parse_task,
-)
+from ai_team.core.models import Artifact, FrontmatterError, parse_artifact
 from ai_team.core.spec_content import SPEC_STATUSES, validate_feature_content
 from ai_team.core.tracker import (
     BUG_STATUSES,
@@ -227,7 +219,7 @@ def plan_artifact_stem(root: ProjectRoot, reference: str) -> str | None:
     return None
 
 
-def tier_finding(path: Path, root: ProjectRoot, task: Task) -> Finding | None:
+def tier_finding(path: Path, root: ProjectRoot, task: Artifact) -> Finding | None:
     """Return a ``tier-invalid`` finding when *task* has a tier outside ``TIERS``."""
     if task.tier is None or task.tier in TIERS:
         return None
@@ -251,7 +243,7 @@ def _spec_index_entries(path: Path) -> set[str]:
         bare_slug = path.stem.split("-", 2)[2]
         entries.add(bare_slug)
     try:
-        spec = parse_spec(path)
+        spec = parse_artifact(path, "spec")
     except FrontmatterError:
         return entries
     if spec.id is not None:
@@ -294,7 +286,7 @@ def validate_project(
     if tasks:
         for path in iter_items(root.tasks):
             try:
-                task = parse_task(path)
+                task = parse_artifact(path, "task")
             except FrontmatterError as exc:
                 findings.append(_finding(path, root, "frontmatter-invalid", str(exc)))
                 continue
@@ -331,7 +323,7 @@ def validate_project(
     if bugs:
         for path in iter_items(root.bugs):
             try:
-                bug = parse_bug(path)
+                bug = parse_artifact(path, "bug")
             except FrontmatterError as exc:
                 findings.append(_finding(path, root, "frontmatter-invalid", str(exc)))
                 continue
@@ -362,13 +354,12 @@ def validate_project(
     if specs:
         for path in iter_items(root.specs):
             try:
-                spec = parse_spec(path)
+                spec = parse_artifact(path, "spec")
             except FrontmatterError as exc:
                 findings.append(_finding(path, root, "frontmatter-invalid", str(exc)))
                 continue
 
-            source_map = spec._source_map or {}
-            spec_id = source_map.get("id")
+            spec_id = spec.fields.get("id")
             if spec_id is None:
                 findings.append(
                     _finding(
@@ -402,7 +393,7 @@ def validate_project(
     if adrs:
         for path in iter_items(root.decisions):
             try:
-                adr = parse_adr(path)
+                adr = parse_artifact(path, "adr")
             except FrontmatterError as exc:
                 findings.append(_finding(path, root, "frontmatter-invalid", str(exc)))
                 continue
@@ -432,7 +423,7 @@ def validate_project(
     if change_requests:
         for path in iter_items(root.change_requests):
             try:
-                cr = parse_change_request(path)
+                cr = parse_artifact(path, "change-request")
             except FrontmatterError as exc:
                 findings.append(_finding(path, root, "frontmatter-invalid", str(exc)))
                 continue
@@ -464,7 +455,7 @@ def _existing_change_request_ids(root: ProjectRoot) -> set[str]:
         if not path.name.startswith("CR-"):
             continue
         try:
-            change_request_ids.add(parse_change_request(path).id)
+            change_request_ids.add(parse_artifact(path, "change-request").id)
         except FrontmatterError:
             continue
     return change_request_ids
@@ -476,7 +467,7 @@ def _existing_task_ids(root: ProjectRoot) -> set[str]:
         if not path.name.startswith("T-"):
             continue
         try:
-            task_ids.add(parse_task(path).id)
+            task_ids.add(parse_artifact(path, "task").id)
         except FrontmatterError:
             continue
     return task_ids
@@ -486,7 +477,7 @@ def _existing_adr_ids(root: ProjectRoot) -> set[str]:
     adr_ids: set[str] = set()
     for path in iter_items(root.decisions):
         try:
-            adr_ids.add(parse_adr(path).id)
+            adr_ids.add(parse_artifact(path, "adr").id)
         except FrontmatterError:
             continue
     return adr_ids

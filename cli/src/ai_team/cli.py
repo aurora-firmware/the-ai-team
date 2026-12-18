@@ -10,6 +10,7 @@ from typer.core import TyperGroup
 
 from ai_team.commands import discover_and_mount
 from ai_team.core.config import ProjectSettingError
+from ai_team.core.frontmatter import FrontmatterError
 
 DEVELOPMENT_WARNING = (
     "Warning: ai-team is under development. Please report issues at "
@@ -25,10 +26,10 @@ class DevelopmentWarningGroup(TyperGroup):
         return super().main(*args, **kwargs)
 
     def invoke(self, ctx):
-        """Report a missing project as a plain error instead of a traceback."""
+        """Report a missing project or an unreadable artifact as a plain error."""
         try:
             return super().invoke(ctx)
-        except ProjectSettingError as exc:
+        except (ProjectSettingError, FrontmatterError) as exc:
             typer.echo(f"Error: {exc}", err=True)
             raise typer.Exit(code=1) from exc
 

@@ -12,13 +12,13 @@ This module has no Typer dependency.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
 from ai_team.core.fs import ArtifactKind, read_artifact, write_artifact
 from ai_team.core.git import git
 from ai_team.core.locator import ProjectRoot
+from ai_team.core.models import Artifact, parse_artifact
 from ai_team.core.tracker import find_item, iter_items
 
 STAGES = ("diagnose", "implement", "review", "verdict", "integrate")
@@ -40,51 +40,26 @@ ENTRY_KINDS: dict[str, tuple[str, str | None, str | None]] = {
 
 
 def load_items(
-    folder: Path, parser: Callable[[Path], object]
-) -> tuple[list[tuple[Path, object]], list[dict[str, str]]]:
-    """Parse every work item in *folder*; return ``(items, invalid)``.
+    folder: Path, kind: ArtifactKind
+) -> tuple[list[tuple[Path, Artifact]], list[dict[str, str]]]:
+    """Parse every work item of *kind* in *folder*; return ``(items, invalid)``.
 
     *invalid* holds one ``{"path", "reason"}`` object per file that could not
     be read or parsed.
     """
-    items: list[tuple[Path, object]] = []
+    items: list[tuple[Path, Artifact]] = []
     invalid: list[dict[str, str]] = []
     for path in iter_items(folder):
         try:
-            items.append((path, parser(path)))
+            items.append((path, parse_artifact(path, kind)))
         except (OSError, ValueError) as exc:  # FrontmatterError is a ValueError
             invalid.append({"path": str(path.resolve()), "reason": str(exc)})
     return items, invalid
 
 
-def field(model: object, key: str) -> object:
-    """Return the raw frontmatter value of *key*, or None."""
-    source = getattr(model, "_source_map", None) or {}
-    return source.get(key)
-
-
-def depends_on(model: object) -> list[str] | None:
-    """Return a task's ``depends-on`` IDs; None for a bug or when not recorded."""
-    return getattr(model, "depends_on", None)
-
-
-def set_fields(path: Path, kind: ArtifactKind, fields: dict[str, object]) -> None:
-    """Set bookkeeping *fields* on the work item at *path*; a None value removes the key.
-
-    Only for the fields the dataclasses do not model (``branch``,
-    ``base-commit``, ``stage``, ``reviewed-through``); ``status`` changes through
-    ``update_status``.
-
-    The whole file is parsed before the atomic write, so a failure leaves it untouched.
-    """
-    model, body = read_artifact(path, kind)
-    source = model._source_map
-    for key, value in fields.items():
-        if value is None:
-            source.pop(key, None)
-        else:
-            source[key] = value
-    write_artifact(path, model, body, overwrite=True)
+def field(model: Artifact, key: str) -> object:
+    """Return the frontmatter value of *key* as written, or None."""
+    return model.fields.get(key)
 
 
 def _demote_headings(text: str) -> str:
@@ -239,7 +214,7 @@ def select_next(
             for _, other in items
             if own and other.status == "blocked" and plan_key(other) == own
         ]
-        for dep in depends_on(model) or []:
+        for dep in model.depends_on or []:
             needed = by_id.get(dep)
             if needed is None or needed.status != "completed":
                 unmet.append(dep)

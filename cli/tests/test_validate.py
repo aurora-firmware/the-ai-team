@@ -738,3 +738,124 @@ def test_validate_keeps_every_finding_value_whole_when_output_is_not_a_terminal(
     )
     assert f"T-020-{slug}.md" in finding_line
     assert "…" not in result.stdout
+
+
+NESTED_MAP = "meta:\n  owner: me"
+
+
+def _outside_the_subset(root: Path) -> dict[Path, int]:
+    """Write one artifact of each kind with a nested map; return each file's bad line."""
+    tracker = root / ".ai-team" / "tracker"
+    files = {
+        tracker / "tasks" / "T-001-nested.md": (
+            _task("T-001", "Nested", "pending", extra_frontmatter=NESTED_MAP),
+            9,
+        ),
+        tracker / "bugs" / "B-001-nested.md": (
+            _bug("B-001", "Nested", "open", extra_frontmatter=NESTED_MAP),
+            8,
+        ),
+        tracker / "change-requests" / "CR-001-nested.md": (
+            f"---\nid: CR-001\n{NESTED_MAP}\ntitle: Nested\nstatus: pending\n"
+            "created: 2026-05-10\n---\n\nBody.\n",
+            4,
+        ),
+        root / "ai-team" / "specs" / "S-001-nested.md": (
+            f"---\n{NESTED_MAP}\nid: S-001\ntitle: Nested\nversion: '0.1'\n"
+            "status: draft\ncreated: 2026-05-10\nauthor: planner\n---\n\nBody.\n",
+            3,
+        ),
+        root / "ai-team" / "decisions" / "ADR-001-nested.md": (
+            _adr("ADR-001", "Nested", extra_frontmatter=NESTED_MAP),
+            7,
+        ),
+    }
+    for path, (content, _) in files.items():
+        _write(path, content)
+    return {path: line for path, (_, line) in files.items()}
+
+
+def test_validate_reports_frontmatter_outside_the_subset_and_rewrites_nothing(
+    monkeypatch, tmp_path
+):
+    """AC-019.3: one frontmatter-invalid finding per file, with its line; no file changes."""
+    from ai_team.cli import main
+
+    bad_lines = _outside_the_subset(tmp_path)
+    before = {path: path.read_bytes() for path in bad_lines}
+
+    monkeypatch.chdir(tmp_path)
+    result = CliRunner().invoke(main, ["validate", "--json"])
+
+    assert result.exit_code == 1
+    findings = json.loads(result.stdout)
+    assert [finding["code"] for finding in findings] == ["frontmatter-invalid"] * 5
+    for path, line in bad_lines.items():
+        relative = str(path.relative_to(tmp_path))
+        (finding,) = [f for f in findings if f["path"] == relative]
+        assert f"{path}, line {line}:" in finding["message"]
+    assert {path: path.read_bytes() for path in bad_lines} == before
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["show", "T-001", "--json"],
+        ["stage", "T-001", "review"],
+        ["task", "block", "T-001", "--reason", "x"],
+        ["task", "set-status", "T-001", "completed"],
+        ["bug", "resolve", "B-001"],
+        ["change-request", "set-status", "CR-001", "approved"],
+        ["list", "specs", "--json"],
+    ],
+)
+def test_a_command_on_a_file_outside_the_subset_fails_naming_it(
+    monkeypatch, tmp_path, args
+):
+    """A command that needs the file fails with one error line and rewrites nothing."""
+    from ai_team.cli import main
+
+    bad_lines = _outside_the_subset(tmp_path)
+    before = {path: path.read_bytes() for path in bad_lines}
+
+    monkeypatch.chdir(tmp_path)
+    result = CliRunner().invoke(main, args, input="text\n")
+
+    assert result.exit_code == 1
+    assert "Traceback" not in result.output
+    assert "Invalid frontmatter in" in result.stderr and "-nested.md" in result.stderr
+    assert {path: path.read_bytes() for path in bad_lines} == before
+
+
+def test_reading_commands_carry_on_past_files_outside_the_subset(monkeypatch, tmp_path):
+    """`list`, `next`, `status` and `check-layout` report such files and do not fail on them."""
+    from ai_team.cli import main
+
+    bad_lines = _outside_the_subset(tmp_path)
+    (tmp_path / "ai-team" / "specs" / "S-001-nested.md").unlink()
+    _write(
+        tmp_path / ".ai-team" / "tracker" / "tasks" / "T-002-fine.md",
+        _task("T-002", "Fine", "pending"),
+    )
+    monkeypatch.chdir(tmp_path)
+    runner = CliRunner()
+
+    listed = runner.invoke(main, ["list", "tasks", "--json"])
+    assert listed.exit_code == 0
+    assert [row["id"] for row in json.loads(listed.stdout)] == ["T-002"]
+    assert "T-001-nested.md" in listed.stderr
+
+    picked = json.loads(runner.invoke(main, ["next", "items", "--json"]).stdout)
+    assert picked["item"]["id"] == "T-002"
+    assert len(picked["invalid"]) == 2
+
+    status = json.loads(runner.invoke(main, ["status", "--json"]).stdout)
+    assert len(status["invalid"]) == 2
+
+    shown = runner.invoke(main, ["show", "T-002", "--json"])
+    assert shown.exit_code == 0, shown.output
+
+    layout = runner.invoke(main, ["check-layout"])
+    assert layout.exit_code == 1
+    assert layout.stdout.count("Level: 2") == len(bad_lines) - 1
+    assert "line 9" in layout.stdout

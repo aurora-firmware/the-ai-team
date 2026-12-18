@@ -12,10 +12,11 @@ from ai_team.commands._shared import (
     artifact_object_from_file,
     hint_missing_overview,
     project_root,
+    template_body,
 )
 from ai_team.core.fs import ArtifactExists, write_artifact
 from ai_team.core.ids import next_adr_id
-from ai_team.core.models import Adr
+from ai_team.core.models import new_artifact
 from ai_team.core.templates import load_template
 from ai_team.render import print_json
 
@@ -23,22 +24,6 @@ NAME = "adr"
 app = typer.Typer(help="Create and manage ADR artifacts.")
 
 AdrStatus = Literal["proposed", "accepted", "superseded"]
-
-
-def _template_body(template: str) -> str:
-    """Return markdown body text after the YAML frontmatter block."""
-    if not template.startswith("---"):
-        raise ValueError("ADR template is missing opening frontmatter fence.")
-
-    rest = template[3:]
-    close_idx = rest.find("\n---")
-    if close_idx == -1:
-        raise ValueError("ADR template is missing closing frontmatter fence.")
-
-    body = rest[close_idx + 5 :]
-    if body.startswith("\n"):
-        body = body[1:]
-    return body
 
 
 @app.command("new")
@@ -60,9 +45,10 @@ def new_adr(
     dest = root.decisions / f"{adr_id}-{slug}.md"
 
     template = load_template("adr")
-    body = _template_body(template)
+    body = template_body(template, "ADR")
     body = body.replace("# ADR-000: [Decision Title]", f"# {adr_id}: {title}", 1)
-    model = Adr(
+    model = new_artifact(
+        "adr",
         id=adr_id,
         title=title,
         status=status,

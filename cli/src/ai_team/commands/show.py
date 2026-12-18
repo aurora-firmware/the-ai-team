@@ -79,11 +79,11 @@ def _matches_identifier(identifier: str, kind: Kind, path: Path) -> bool:
     if kind == "spec":
         return False
 
-    model, _ = read_artifact(path, kind)
-    model_id = getattr(model, "id", None)
-    if model_id is None:
+    try:
+        model, _ = read_artifact(path, kind)
+    except ValueError:  # an unreadable file is not the one asked for
         return False
-    return token == str(model_id).lower()
+    return model.id is not None and token == model.id.lower()
 
 
 def _resolve_matches(

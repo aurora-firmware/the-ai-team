@@ -7,8 +7,6 @@ from pathlib import Path
 from typing import Literal
 
 import typer
-from ruamel.yaml import YAML
-from ruamel.yaml.comments import CommentedMap
 from slugify import slugify
 
 from ai_team.commands._shared import (
@@ -16,10 +14,11 @@ from ai_team.commands._shared import (
     hint_missing_overview,
     project_root,
 )
+from ai_team.core import frontmatter
 from ai_team.core.fs import ArtifactExists
 from ai_team.core.ids import OVERVIEW_ID, next_spec_id, overview_exists
 from ai_team.core.lock import LockTimeout, create_artifact_with_lock
-from ai_team.core.models import Spec
+from ai_team.core.models import Artifact, artifact_from_text
 from ai_team.core.templates import load_template
 from ai_team.render import print_json
 
@@ -28,28 +27,6 @@ app = typer.Typer(help="Create and manage specification artifacts.")
 
 SpecStatus = Literal["draft", "review", "approved", "superseded", "withdrawn"]
 DEFAULT_OVERVIEW_TITLE = "System Overview"
-
-
-def _template_parts(template: str) -> tuple[CommentedMap, str]:
-    """Return template frontmatter map and markdown body after the frontmatter block."""
-    if not template.startswith("---"):
-        raise ValueError("Spec template is missing opening frontmatter fence.")
-
-    rest = template[3:]
-    close_idx = rest.find("\n---")
-    if close_idx == -1:
-        raise ValueError("Spec template is missing closing frontmatter fence.")
-
-    frontmatter = rest[:close_idx]
-    body = rest[close_idx + 5 :]
-    if body.startswith("\n"):
-        body = body[1:]
-
-    yaml = YAML(typ="rt")
-    parsed = yaml.load(frontmatter)
-    if parsed is None:
-        return CommentedMap(), body
-    return parsed, body
 
 
 BOOTSTRAP_TITLE = "Project bootstrap"
@@ -98,24 +75,25 @@ def new_spec(
             )
         return OVERVIEW_ID
 
-    def build(spec_id: str) -> tuple[Path, Spec, str]:
+    def build(spec_id: str) -> tuple[Path, Artifact, str]:
         slug = slugify(spec_title)
         dest = root.specs / f"{spec_id}-{slug}.md"
 
-        template = load_template(
+        text = load_template(
             "system-overview" if overview else "bootstrap" if bootstrap else "spec"
         )
-        source_map, body = _template_parts(template)
-
-        model = Spec(
-            title=spec_title,
-            version="0.1",
-            status=status,
-            created=date.today().isoformat(),
-            author=author,
-            id=spec_id,
-            _source_map=source_map,
-        )
+        # The template's frontmatter lines are kept; only the values change.
+        for key, value in (
+            ("id", spec_id),
+            ("title", spec_title),
+            ("version", "0.1"),
+            ("status", status),
+            ("created", date.today().isoformat()),
+            ("author", author),
+        ):
+            text = frontmatter.set_field(text, key, value)
+        model = artifact_from_text(text, "spec", "the spec template")
+        body = model.body
 
         body = body.replace("# [Specification Title]", f"# {spec_title}", 1)
         if bootstrap:

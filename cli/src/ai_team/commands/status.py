@@ -13,7 +13,7 @@ from ai_team.core.config import baseline_test_command, release_branch
 from ai_team.core.fs import ArtifactKind, read_artifact
 from ai_team.core.ids import is_overview_reference
 from ai_team.core.locator import ProjectRoot
-from ai_team.core.models import parse_bug, parse_spec, parse_task
+from ai_team.core.models import Artifact, parse_artifact
 from ai_team.core.tracker import iter_items
 from ai_team.core.workitems import product_phase
 from ai_team.render import console, print_json
@@ -49,7 +49,7 @@ def _count_active_specs(folder: Path) -> int:
     for path in iter_items(folder):
         if is_overview_reference(path.name):
             continue
-        spec = parse_spec(path)
+        spec = parse_artifact(path, "spec")
         if spec.status not in ("superseded", "withdrawn") and not is_overview_reference(
             spec.id or ""
         ):
@@ -95,11 +95,10 @@ def _latest_work_log_line(path: Path, kind: ArtifactKind) -> str:
     return session[1] if session else "not recorded"
 
 
-def _blocking_reason(path: Path, item: object, kind: ArtifactKind) -> str:
+def _blocking_reason(path: Path, item: Artifact, kind: ArtifactKind) -> str:
     """Return a blocked task's or bug's frontmatter reason, else its latest Work Log line."""
-    source_map = getattr(item, "_source_map", None) or {}
     for key in ("blocking-reason", "blocking_reason"):
-        value = source_map.get(key)
+        value = item.fields.get(key)
         if value is not None and str(value).strip():
             return str(value).strip()
     return _latest_work_log_line(path, kind)
@@ -108,12 +107,12 @@ def _blocking_reason(path: Path, item: object, kind: ArtifactKind) -> str:
 _INVALID: list[dict[str, str]] = []
 
 
-def _by_status(paths: list[Path], parser) -> dict[str, list[tuple[Path, object]]]:
+def _by_status(paths: list[Path], kind: str) -> dict[str, list[tuple[Path, Artifact]]]:
     """Group parsed work items by their frontmatter ``status``."""
     grouped: dict[str, list[tuple[Path, object]]] = {}
     for path in paths:
         try:
-            model = parser(path)
+            model = parse_artifact(path, kind)
         except (OSError, ValueError) as exc:
             # One unreadable file costs one item, never the report.
             _INVALID.append({"path": str(path.resolve()), "reason": str(exc)})
@@ -124,8 +123,8 @@ def _by_status(paths: list[Path], parser) -> dict[str, list[tuple[Path, object]]
 
 def _payload(root: ProjectRoot) -> dict[str, object]:
     _INVALID.clear()
-    tasks_by_status = _by_status(iter_items(root.tasks), parse_task)
-    bugs_by_status = _by_status(iter_items(root.bugs), parse_bug)
+    tasks_by_status = _by_status(iter_items(root.tasks), "task")
+    bugs_by_status = _by_status(iter_items(root.bugs), "bug")
 
     def count_tasks(status: str) -> int:
         return len(tasks_by_status.get(status, []))

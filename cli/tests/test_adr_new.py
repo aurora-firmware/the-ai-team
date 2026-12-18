@@ -4,7 +4,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-from ai_team.core.models import parse_adr
+from ai_team.core.models import parse_artifact
 from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
@@ -28,7 +28,7 @@ def test_adr_new_creates_decision_with_defaults_and_prints_absolute_path(
     files = list((tmp_path / "ai-team" / "decisions").glob("*.md"))
     assert files == [expected]
 
-    adr = parse_adr(expected)
+    adr = parse_artifact(expected, "adr")
     assert adr.id == "ADR-001"
     assert adr.title == "Use event bus"
     assert adr.status == "accepted"
@@ -66,7 +66,7 @@ def test_adr_new_supports_custom_flags_and_json_output(monkeypatch, tmp_path):
     assert payload["path"] == str(expected)
     assert "┏" not in result.stdout
 
-    adr = parse_adr(expected)
+    adr = parse_artifact(expected, "adr")
     assert adr.id == "ADR-001"
     assert adr.title == "Use event bus"
     assert adr.status == "superseded"

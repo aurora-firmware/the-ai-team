@@ -23,7 +23,7 @@ from ai_team.commands._shared import (
 from ai_team.core.fs import ArtifactExists
 from ai_team.core.ids import next_bug_id
 from ai_team.core.lock import LockTimeout, create_artifact_with_lock
-from ai_team.core.models import Bug
+from ai_team.core.models import Artifact, new_artifact
 from ai_team.core.templates import load_template
 from ai_team.render import print_json
 
@@ -44,14 +44,15 @@ def new_bug(
     root = project_root("tracker")
     hint_missing_overview(root)
 
-    def build(bug_id: str) -> tuple[Path, Bug, str]:
+    def build(bug_id: str) -> tuple[Path, Artifact, str]:
         slug = slugify(title)
         dest = root.bugs / f"{bug_id}-{slug}.md"
         dest.parent.mkdir(parents=True, exist_ok=True)
 
         body = template_body(load_template("bug"), "Bug")
         body = body.replace("# [Bug Title]", f"# {title}", 1)
-        model = Bug(
+        model = new_artifact(
+            "bug",
             id=bug_id,
             title=title,
             severity=severity,

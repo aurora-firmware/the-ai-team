@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from ai_team.core.fs import read_artifact, update_status
-from ai_team.core.models import parse_bug
+from ai_team.core.models import parse_artifact
 from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
@@ -62,7 +62,7 @@ def test_bug_transition_updates_status_in_place(
 
     assert result.exit_code == 0, result.output
     assert path.exists()
-    assert parse_bug(path).status == to_status
+    assert parse_artifact(path, "bug").status == to_status
 
 
 def test_bug_block_sets_blocked_and_appends_reason(monkeypatch, tmp_path):
@@ -78,7 +78,7 @@ def test_bug_block_sets_blocked_and_appends_reason(monkeypatch, tmp_path):
     result = CliRunner().invoke(main, ["bug", "block", "B-012", "--reason", reason])
 
     assert result.exit_code == 0, result.output
-    assert parse_bug(path).status == "blocked"
+    assert parse_artifact(path, "bug").status == "blocked"
     _, body = read_artifact(path, "bug")
     assert "### Session 2" in body
     assert date.today().isoformat() in body
@@ -97,7 +97,7 @@ def test_bug_block_accepts_resolved_bug(monkeypatch, tmp_path):
     )
 
     assert result.exit_code == 0, result.output
-    assert parse_bug(path).status == "blocked"
+    assert parse_artifact(path, "bug").status == "blocked"
 
 
 @pytest.mark.parametrize(
@@ -193,21 +193,22 @@ WRAPPED_TITLE_BUG = (
 )
 
 
-def test_update_status_rewrites_wrapped_frontmatter_title_on_one_line(tmp_path):
-    """A status change rewrites a previously wrapped title as one line with no trailing space."""
+def test_update_status_reads_a_wrapped_title_whole_and_leaves_its_lines(tmp_path):
+    """A status change reads a title wrapped by an old CLI and changes only the status line."""
     path = tmp_path / "B-008-wrapped-title.md"
     path.write_text(WRAPPED_TITLE_BUG, encoding="utf-8")
 
     update_status(path, "in-progress", "bug")
 
-    rewritten = path.read_text(encoding="utf-8")
-    title_line = rewritten.split("\n")[2]
-    assert title_line == (
-        "title: Frontmatter titles longer than the default YAML width must stay on one "
+    bug = parse_artifact(path, "bug")
+    assert bug.title == (
+        "Frontmatter titles longer than the default YAML width must stay on one "
         "line for grep and whitespace linters to read them whole"
     )
-    assert parse_bug(path).status == "in-progress"
-    assert all(line == line.rstrip() for line in rewritten.split("\n")[:8])
+    assert bug.status == "in-progress"
+    assert path.read_text(encoding="utf-8") == WRAPPED_TITLE_BUG.replace(
+        "status: open\n", "status: in-progress\n"
+    )
 
 
 @pytest.mark.parametrize("before", ["open", "in-progress"])
@@ -222,11 +223,11 @@ def test_bug_unblock_restores_the_status_held_before_block(
 
     result = CliRunner().invoke(main, ["bug", "block", "B-020", "--reason", "defer"])
     assert result.exit_code == 0, result.output
-    assert parse_bug(path).blocked_from == before
+    assert parse_artifact(path, "bug").blocked_from == before
 
     result = CliRunner().invoke(main, ["bug", "unblock", "B-020"])
     assert result.exit_code == 0, result.output
-    bug = parse_bug(path)
+    bug = parse_artifact(path, "bug")
     assert bug.status == before
     assert bug.blocked_from is None
     assert "blocked_from" not in path.read_text(encoding="utf-8")

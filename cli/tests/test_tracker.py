@@ -10,7 +10,7 @@ import pytest
 
 from ai_team.core.config import SettingMissing
 from ai_team.core.locator import find_project_root
-from ai_team.core.models import parse_change_request
+from ai_team.core.models import parse_artifact
 from ai_team.core.tracker import resolve_tracker_dir
 from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
@@ -175,7 +175,7 @@ def test_change_request_set_status_and_show(initialized_repo):
 
     result = _invoke("change-request", "set-status", created["id"], "rejected")
     assert result.exit_code == 0, result.output
-    assert parse_change_request(Path(created["path"])).status == "rejected"
+    assert parse_artifact(Path(created["path"]), "change-request").status == "rejected"
 
     shown = json.loads(_invoke("show", created["id"], "--json").stdout)
     assert shown["path"] == created["path"]

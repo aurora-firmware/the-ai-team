@@ -8,12 +8,7 @@ import typer
 from rich.table import Table
 
 from ai_team.commands._shared import artifact_object, project_root
-from ai_team.core.models import (
-    parse_bug,
-    parse_change_request,
-    parse_spec,
-    parse_task,
-)
+from ai_team.core.models import parse_artifact
 from ai_team.core.tracker import iter_items
 from ai_team.core.validate import spec_reference_aliases
 from ai_team.core.workitems import load_items
@@ -26,12 +21,12 @@ app = typer.Typer(help="List tasks, bugs, specs, and change requests.")
 def _collect_markdown_files(
     folder: Path,
     state: str | None,
-    parser,
+    kind: str,
 ) -> list[dict[str, object]]:
     """Return the JSON object of every spec in *folder* whose status is *state*."""
     objects: list[dict[str, object]] = []
     for path in iter_items(folder):
-        model = parser(path)
+        model = parse_artifact(path, kind)
         if state is not None and model.status != state:
             continue
         objects.append(artifact_object(model, path))
@@ -41,11 +36,11 @@ def _collect_markdown_files(
 def _collect_by_status(
     folder: Path,
     state: str | None,
-    parser,
+    kind: str,
 ) -> list[dict[str, object]]:
     """Return the JSON object of every work item in *folder* whose status is *state*."""
     objects: list[dict[str, object]] = []
-    items, invalid = load_items(folder, parser)
+    items, invalid = load_items(folder, kind)
     for entry in invalid:
         # One unreadable file costs one item, never the listing.
         typer.echo(f"Skipped {entry['path']}: {entry['reason']}", err=True)
@@ -87,7 +82,7 @@ def tasks(
     plan_aliases = None if plan is None else spec_reference_aliases(root, plan)
     objects = [
         obj
-        for obj in _collect_by_status(root.tasks, state, parse_task)
+        for obj in _collect_by_status(root.tasks, state, "task")
         if plan_aliases is None or obj.get("plan") in plan_aliases
     ]
     _emit(
@@ -104,7 +99,7 @@ def bugs(
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """List bugs from the tracker."""
-    objects = _collect_by_status(project_root("tracker").bugs, state, parse_bug)
+    objects = _collect_by_status(project_root("tracker").bugs, state, "bug")
     _emit("Bugs", ["ID", "Title", "Status", "Severity"], objects, as_json)
 
 
@@ -114,9 +109,7 @@ def specs(
     as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """List specs from the project specs folder."""
-    objects = _collect_markdown_files(
-        project_root("project_dir").specs, state, parse_spec
-    )
+    objects = _collect_markdown_files(project_root("project_dir").specs, state, "spec")
     _emit("Specs", ["ID", "Title", "Status", "Version"], objects, as_json)
 
 
@@ -129,6 +122,6 @@ def change_requests(
 ) -> None:
     """List change requests from the tracker."""
     objects = _collect_by_status(
-        project_root("tracker").change_requests, state, parse_change_request
+        project_root("tracker").change_requests, state, "change-request"
     )
     _emit("Change Requests", ["ID", "Title", "Status"], objects, as_json)

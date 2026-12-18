@@ -9,7 +9,8 @@ import typer
 from typer.core import TyperGroup
 
 from ai_team.commands._shared import find_work_item, project_root
-from ai_team.core.workitems import ENTRY_KINDS, append_entry, set_fields
+from ai_team.core.fs import set_fields
+from ai_team.core.workitems import ENTRY_KINDS, append_entry
 
 NAME = "log"
 
@@ -61,5 +62,5 @@ def default(
     )
     new_stage = "review" if re_review else ENTRY_KINDS[entry][2]
     if new_stage is not None:
-        set_fields(path, kind, {"stage": new_stage})
+        set_fields(path, {"stage": new_stage})
     typer.echo(heading)

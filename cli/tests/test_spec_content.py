@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from ai_team.cli import main
-from ai_team.core.models import parse_spec
+from ai_team.core.models import parse_artifact
 from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 from tests.spec_fixtures import EXPORT_REQUIREMENT, SPEC_SECTIONS, feature_spec_body
@@ -44,7 +44,9 @@ def test_cli_generates_feature_spec_and_system_overview(monkeypatch, tmp_path):
     overview = runner.invoke(main, ["spec", "new", "--overview", "--json"])
     assert feature.exit_code == overview.exit_code == 0
     content = Path(json.loads(feature.stdout)["path"]).read_text()
-    assert set(parse_spec(Path(json.loads(feature.stdout)["path"]))._source_map) == {
+    assert set(
+        parse_artifact(Path(json.loads(feature.stdout)["path"]), "spec").fields
+    ) == {
         "id",
         "title",
         "version",

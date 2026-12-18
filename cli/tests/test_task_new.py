@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from ai_team.core.models import parse_task
+from ai_team.core.models import parse_artifact
 from tests.cli_runner import CliRunner
 from tests.project_fixtures import make_project
 
@@ -41,7 +41,7 @@ def test_task_new_creates_pending_task_with_defaults_and_prints_absolute_path(
     files = list((tmp_path / ".ai-team" / "tracker" / "tasks").glob("*.md"))
     assert files == [expected]
 
-    task = parse_task(expected)
+    task = parse_artifact(expected, "task")
     assert task.id == "T-001"
     assert task.title == "Ship API"
     assert task.status == "pending"
@@ -84,7 +84,7 @@ def test_task_new_supports_custom_flags_and_json_output(monkeypatch, tmp_path):
     assert payload["path"] == str(expected)
     assert "┏" not in result.stdout
 
-    task = parse_task(expected)
+    task = parse_artifact(expected, "task")
     assert task.id == "T-001"
     assert task.title == "Build Auth Gateway"
     assert task.status == "pending"
@@ -212,7 +212,7 @@ def test_task_new_allocates_distinct_ids_for_two_concurrent_callers(
 
     files = sorted(pending.glob("T-*.md"))
     assert len(files) == 2
-    ids = {parse_task(path).id for path in files}
+    ids = {parse_artifact(path, "task").id for path in files}
     assert len(ids) == 2, f"expected two distinct task ids, got files: {files}"
 
 
@@ -234,7 +234,9 @@ def test_task_new_creates_task_with_overview_spec_and_json_output(
     assert result.exit_code == 0
     created = json.loads(result.stdout)
     assert created["id"] == "T-001"
-    assert parse_task(tasks_dir / "T-001-bootstrap-tooling.md").spec == "S-000"
+    assert (
+        parse_artifact(tasks_dir / "T-001-bootstrap-tooling.md", "task").spec == "S-000"
+    )
 
 
 def test_task_new_accepts_feature_spec_reference(monkeypatch, tmp_path):
@@ -247,4 +249,4 @@ def test_task_new_accepts_feature_spec_reference(monkeypatch, tmp_path):
     result = CliRunner().invoke(main, ["task", "new", "Feature", "--spec", "S-007"])
 
     assert result.exit_code == 0
-    assert parse_task(tasks_dir / "T-001-feature.md").spec == "S-007"
+    assert parse_artifact(tasks_dir / "T-001-feature.md", "task").spec == "S-007"
