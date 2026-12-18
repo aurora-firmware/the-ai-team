@@ -22,8 +22,6 @@ notes=()
 installed="$(command -v ai-team 2>/dev/null || true)"
 if [[ -n "$installed" && "$installed" != "$plugin_root/bin/ai-team" ]]; then
   notes+=("The \`ai-team\` command runs the CLI installed at $installed, not the plugin's ai-team ${plugin_version}.")
-elif ! command -v uvx >/dev/null 2>&1; then
-  notes+=("The plugin's \`ai-team\` command needs uv, which is not on PATH. Tell the product owner to install uv (https://docs.astral.sh/uv/) before any ai-team command is run.")
 fi
 
 # Notice for projects exported by ai-team 1.x; delete this function and its

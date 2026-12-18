@@ -16,12 +16,9 @@ SYSTEM_TOOLS = ("bash", "git", "sed", "head", "dirname", "basename")
 
 @pytest.fixture
 def tool_path(tmp_path: Path) -> str:
-    """A PATH holding a stub uvx and the system tools the hook uses, and no ai-team."""
+    """A PATH holding the system tools the hook uses, and neither uv nor ai-team."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    stub = bin_dir / "uvx"
-    stub.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
-    stub.chmod(0o755)
     for tool in SYSTEM_TOOLS:
         found = shutil.which(tool)
         assert found is not None, tool
