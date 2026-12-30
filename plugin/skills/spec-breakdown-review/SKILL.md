@@ -27,6 +27,9 @@ Return `BLOCKED` when the approved work or the task paths are missing.
 
 Read the approved spec or change-request, every task file, the ADRs and the architecture documents.
 Note each task's dependencies, files to touch, acceptance criteria and verification method.
+A task may cite the spec's acceptance criteria instead of restating them (`new-task`, Cited or written): its criteria and their methods are then the spec's, and that is not a finding.
+
+**A plan of one task.** Steps 4 and 6 and the cross-task part of Step 3 have nothing to check: run the command of Step 3, then go on with Steps 2, 5 and 7.
 
 ### Step 2: Check Coverage
 
@@ -38,7 +41,7 @@ Note each task's dependencies, files to touch, acceptance criteria and verificat
 
 ### Step 3: Check Dependencies
 
-Run `ai-team validate --plan <spec-or-cr-id> --json` first. It reports the mechanical faults of the plan: a `depends-on` field that is missing, names no real task or forms a cycle; two tasks that touch the same file with no dependency between them; placeholder text; and a task with no verification. Every `error` it returns is a finding of this review; a `warning` names a task whose file list it could not read, which Step 4 then checks by reading.
+Run `ai-team validate --plan <spec-or-cr-id> --json` first. It reports the mechanical faults of the plan: a `depends-on` field that is missing, names no real task or forms a cycle; two tasks that touch the same file with no dependency between them; placeholder text; and a task with no verification. Every `error` it returns is a finding of this review; a `warning` names a task that lists no file, which is allowed (`new-task`, Files only where needed): Step 4 then checks by reading that no other task changes the same files.
 Steps 3, 4 and 7 do not repeat those checks: they judge what a command cannot.
 
 Flag a missing dependency wherever a task reads, modifies or relies on files or behaviour another task creates, and every circular dependency.
@@ -67,7 +70,7 @@ For each task's `Interfaces` block:
 
 Flag a task that:
 
-- has more than one outcome ("Implement X and migrate Y");
+- has two outcomes that have nothing to do with each other; a task as large as the whole spec has one;
 - has no Verification in a form `new-task`'s Verification Methods define (a test command, an `Inspection:` list, or a `Demonstration:` with steps and expected observation), or omits the project's full-suite command when the project documents one;
 - verifies a criterion by a method other than the one its source acceptance criterion names (for a change-request, the one `new-task`'s rule for choosing the method gives); a criterion whose Verification names the project's own tests has no task, and is not uncovered;
 - plans a test `new-task`'s Verification Methods rule out: that needs an inspection;
@@ -80,7 +83,7 @@ Flag a task that:
 Fix these directly in the planned task files and list each under `Corrections made`: an obvious missing dependency, a file-ordering dependency, an obvious naming mismatch. Write a dependency in the task's `depends-on` frontmatter field (for example `depends-on: [T-012]`), and in its Dependencies section too: the loop orders tasks by the field alone. Run `ai-team validate --plan <id>` again afterwards. Every other finding is a correction request to the Planner, naming the task IDs and what must change; never rewrite a task's intent.
 
 A product-scope concern is noted as non-blocking feedback, not a finding.
-Task size and tier are the Planner's decision (`new-task`, Sized) and are never a finding: a task that looks too large to review in one pass, or a tier that looks wrong for it, is noted as non-blocking feedback too.
+Task size and tier are the Planner's decision (`new-task`, Sized) and are never a finding: a remark on either is noted as non-blocking feedback too.
 An approved criterion that cannot be verified by a loop test, an inspection or a demonstration (it is not repeatable, as `new-task`'s Verification Methods describe) is not planned around: the plan can be made ready only by changing the approved spec, so the result is `ESCALATE`, naming the criterion and the repeatable forms the product owner may choose between, as a spec amendment or a change-request.
 
 | Result | When | Next Owner |

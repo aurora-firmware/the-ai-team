@@ -31,7 +31,7 @@ Choose one answer:
 - **Fixed** — the Reviewer is right. Change the code, docs, or tests so the finding no longer holds. When the finding is that a Work Log claim is false, make the claim true or correct it in this session's Work Log entry, whichever reflects what the work is meant to do. Fix the cause the finding describes, not just the line it points at: the Reviewer re-checks everything its Basis covers. Change nothing the finding does not describe; extra changes are more for the next review to check. Keep within the work item's scope, as `tdd`'s boundary violations define it. Run the tests of the code the fix touches; do not run the full suite: `integrate` runs it before the merge, as `tdd` Step 6 says. Commit on the branch with the `git-conventions` skill.
 - **Won't Fix** — the finding does not hold. Say which kind of answer it is, and lead with the evidence:
   - *Misinterpretation* — what the claim or rule actually says, or what the code actually does. Cite the code, test output, or document that shows it.
-  - *Out of scope* — the issue is real but outside the work item: pre-existing code the work did not change, or behavior outside its Files to Touch and criteria. Show both, and file the issue with the `new-bug` skill so it is not lost; cite the bug ID.
+  - *Out of scope* — the issue is real but outside the work item: pre-existing code the work did not change, or behavior outside its criteria and any Files to Touch it lists. Show both, and file the issue with the `new-bug` skill so it is not lost; cite the bug ID.
   - *Sanctioned* — the task, the approved spec, or an accepted ADR requires the behavior. Cite it.
   
   "Intentional", "I prefer it", or a restated design choice is not evidence. An answer taken on faith comes back `Open`.

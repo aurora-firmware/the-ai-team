@@ -134,7 +134,15 @@ A bug's fix session gets no base line: its Diagnosis Log records the base state.
 
 Read the result (Reading a Role's Result).
 If it has no Work Log handoff entry, return `STOPPED` and report the missing handoff.
-Append the entry with `ai-team log <id> session`, which records stage `review`, then go to Step 3.
+Append the entry with `ai-team log <id> session`, which records stage `review`.
+
+**An entry with a `Remaining:` list** says the task is not done. Record stage `implement` and continue the same Developer, which keeps its session, with the prompt below; when its session is no longer available or its report says its context ran short, start a fresh Developer on the same tier with the Step 2 prompt. No review runs in between, and this is not a failed attempt (Step 5).
+
+> "Continue the task in `<path>` on branch `<branch>` with the tdd skill, from the `Remaining:` list of its latest Work Log entry.
+> Return the Work Log handoff entry tdd Step 9 defines.
+> Populate every field of the Output Format block, including `Obstacles Encountered`."
+
+Otherwise go to Step 3.
 
 ### Step 3: Review
 

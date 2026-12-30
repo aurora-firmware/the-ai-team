@@ -24,7 +24,11 @@ Name the source requirements and acceptance scenarios this task covers.
 
 ## Acceptance Criteria
 
-<!-- EARS pattern reference. Every criterion must match one pattern:
+<!-- When the criteria are exactly acceptance criteria of the spec, cite them
+  instead of restating them, with this one line:
+    The acceptance criteria of S-NNN cited under Source Requirements, as the spec states them.
+
+EARS pattern reference. Every criterion written here must match one pattern:
   1. Ubiquitous            — The system shall [outcome]
   2. Event-driven          — WHEN [trigger] THE SYSTEM SHALL [outcome]
   3. Unwanted-behaviour    — IF [fault] THEN THE SYSTEM SHALL [outcome]
@@ -57,12 +61,18 @@ AC-3: ...
 
 <!-- Name each interface that crosses a task boundary, exactly as it will appear
 in code. A name consumed here must be produced by a task listed under
-Dependencies, or already exist. -->
+Dependencies, or already exist. Names used only inside the task are not listed;
+a plan of one task has "none" for both. -->
 
 - **Consumes:** `name(signature)` from `T-XXX`, or "none"
 - **Produces:** `name(signature)` this task adds or changes, or "none"
 
 ## Files to Touch
+
+<!-- Optional. List a file when another task of the plan also changes it, when
+the plan requires it (a generated file to regenerate), or when it is not obvious
+from the spec and the architecture documents. Otherwise write:
+Not listed: the Developer decides. -->
 
 - `path/to/file-a.ext` — what changes are needed
 - `path/to/file-b.ext` — what changes are needed
@@ -80,7 +90,9 @@ reference: the source spec, each accepted ADR it must agree with, and S-000 when
 it exists. Criteria verified by demonstration add a `Demonstration:` line, the
 command or steps, and the expected observation. A task with no test replaces the
 command block. Every task also lists the project's full test suite command, when
-the project documents one. -->
+the project documents one. A task that cites the spec's criteria writes
+`Per the spec: each cited criterion by the method its Verification line names.`
+and keeps the command block for the full test suite command. -->
 
 ```bash
 # Command(s) to verify the task is complete

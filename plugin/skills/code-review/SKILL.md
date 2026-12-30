@@ -28,7 +28,7 @@ Prove what you confirm or raise with the code you read (`file:line`) or a comman
 ### Step 1: Read the Work Item
 
 Read the task or bug file completely. Treat every Work Log statement as an unverified claim to check against the diff; a stated rationale is not evidence.
-When Source Requirements cites a feature spec, its REQ and AC obligations are part of the claims, and the task's verification must cover its assigned scenarios. A change-request or S-000 is cited by section.
+When Source Requirements cites a feature spec, its REQ and AC obligations are part of the claims, and the task's verification must cover its assigned scenarios. When the task's Acceptance Criteria cite the spec instead of restating it, the cited criteria in the spec are the task's criteria: read them there, and check each by the method its Verification line names. A change-request or S-000 is cited by section.
 
 For a bug fix, check the evidence chain before anything else. The Diagnosis Log must hold a complete fix contract, as the `debug` skill defines it, recorded before the fix's first Work Log entry. If it is missing or incomplete, record that as a finding and return **FAIL** without reviewing the implementation: do not infer the fix's intent from the diff.
 
@@ -39,7 +39,7 @@ Take every `Open` finding of the latest Review Verdict and the Developer's answe
 - **Fixed** — verify the fix against the finding as written, not the Developer's description: read the code at the location, re-check the claim or rule in its Basis, and confirm the cited commit is in the range. Resolved → `Fixed (confirmed)`. Missing or not resolving it → `Open`, with a note on what is still wrong. A new discrepancy the fix introduces is a new finding, not a reopen.
 - **Won't Fix** — a dispute. The answer must show one of:
   - *Misinterpretation* — the claim or rule does not say what the finding took it to say, or the code does something the finding misread, shown by code, test output or document.
-  - *Out of scope* — the issue is real but outside the work item (pre-existing code the work did not change, or behavior outside its Files to Touch and criteria), and the answer names the bug filed with `new-bug`.
+  - *Out of scope* — the issue is real but outside the work item (pre-existing code the work did not change, or behavior outside its criteria and any Files to Touch it lists), and the answer names the bug filed with `new-bug`.
   - *Sanctioned* — the task, the approved spec or an accepted ADR requires the behavior, cited.
 
   Settled by the evidence → `Accepted`, with a note on what settled it. Otherwise → `Open`, with a note on what the answer does not address. Engage with the argument; do not repeat the finding.
@@ -55,9 +55,9 @@ On a re-review, Steps 3 and 4 raise new findings only against `LAST..HEAD`: code
 Check the work against the Developer's claims. Each check that fails is a finding with a `claim` Basis.
 
 For a task:
-- Every acceptance criterion is met, with evidence; no specified functionality is missing.
+- Every acceptance criterion is met, with evidence; no specified functionality is missing. For a task that covers a whole spec or change-request, that is every requirement that is not deferred.
 - No unspecified behavior or feature was added.
-- Exclusions and file-scope limits stated in the task are respected. A file changed outside Files to Touch is justified in the Work Log; an unjustified one is a finding.
+- Exclusions and file-scope limits stated in the task are respected. When the task lists files, a file changed outside Files to Touch is justified in the Work Log; an unjustified one is a finding. When it lists none, a changed file that serves none of its criteria is a finding.
 - Every Work Log claim holds: what was done, and what the tests show.
 
 For a bug fix:
