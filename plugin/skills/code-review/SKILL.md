@@ -28,7 +28,7 @@ Prove what you confirm or raise with the code you read (`file:line`) or a comman
 ### Step 1: Read the Work Item
 
 Read the task or bug file completely. Treat every Work Log statement as an unverified claim to check against the diff; a stated rationale is not evidence.
-When Source Requirements cites a feature spec, its REQ and AC obligations are part of the claims, and the task's verification must cover its assigned scenarios. When the task's Acceptance Criteria cite the spec instead of restating it, the cited criteria in the spec are the task's criteria: read them there, and check each by the method its Verification line names. A change-request or S-000 is cited by section.
+When Source Requirements cites a feature spec, its REQ and AC obligations are part of the claims, and the task's verification must cover its assigned scenarios. When the task's Acceptance Criteria cite the spec instead of restating it, the cited criteria in the spec are the task's criteria: read them there, and check each by the method the task's Verification section records for it. A change-request or S-000 is cited by section.
 
 For a bug fix, check the evidence chain before anything else. The Diagnosis Log must hold a complete fix contract, as the `debug` skill defines it, recorded before the fix's first Work Log entry. If it is missing or incomplete, record that as a finding and return **FAIL** without reviewing the implementation: do not infer the fix's intent from the diff.
 
@@ -55,7 +55,7 @@ On a re-review, Steps 3 and 4 raise new findings only against `LAST..HEAD`: code
 Check the work against the Developer's claims. Each check that fails is a finding with a `claim` Basis.
 
 For a task:
-- Every acceptance criterion is met, with evidence; no specified functionality is missing. For a task that covers a whole spec or change-request, that is every requirement that is not deferred.
+- Every acceptance criterion is met, with evidence; no specified functionality is missing. For a task that covers a whole spec or change-request, that is every requirement that is not deferred and not verified by the project's own tests.
 - No unspecified behavior or feature was added.
 - Exclusions and file-scope limits stated in the task are respected. When the task lists files, a file changed outside Files to Touch is justified in the Work Log; an unjustified one is a finding. When it lists none, a changed file that serves none of its criteria is a finding.
 - Every Work Log claim holds: what was done, and what the tests show.

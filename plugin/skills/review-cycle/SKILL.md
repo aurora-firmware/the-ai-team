@@ -137,6 +137,7 @@ If it has no Work Log handoff entry, return `STOPPED` and report the missing han
 Append the entry with `ai-team log <id> session`, which records stage `review`.
 
 **An entry with a `Remaining:` list** says the task is not done. Record stage `implement` and continue the same Developer, which keeps its session, with the prompt below; when its session is no longer available or its report says its context ran short, start a fresh Developer on the same tier with the Step 2 prompt. No review runs in between, and this is not a failed attempt (Step 5).
+Every continuation must advance the task: when a session returns a `Remaining:` list and the branch has no commit since the previous entry, or the list is not shorter than the previous one, go to Step 7 with an escalation block written by the loop (Attempted: the sessions run and what each left).
 
 > "Continue the task in `<path>` on branch `<branch>` with the tdd skill, from the `Remaining:` list of its latest Work Log entry.
 > Return the Work Log handoff entry tdd Step 9 defines.

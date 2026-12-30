@@ -137,7 +137,7 @@ In the MVP phase the Architect also [designs for change](product_phases.md#the-a
 - The Planner never starts the Architect and never names the next step: its work ends with the planned tasks, and the main session, which owns the order of the steps, starts Gate 2 and activates the plan when it passes.
 - Every requirement that is not deferred has a task. Deferred requirements have none, and neither has a criterion verified by the project's own tests ([verification methods](../guidelines/verification_methods.md#the-projects-own-tests)).
 - The plan is ordered as vertical slices, so that when its tasks are completed the product runs and the spec's journeys can be demonstrated ([increments](product_phases.md#increments)).
-- Each criterion of a task has a verification method ([verification methods](../guidelines/verification_methods.md)), stated in the task or, for a criterion the task cites, in the spec. A task regenerates the generated files its own change affects.
+- Each criterion of a task has a verification method ([verification methods](../guidelines/verification_methods.md)), and a task regenerates the generated files its own change affects.
 - Documentation and test updates the spec needs are planned as tasks or acceptance criteria.
 - Gate 2 is the Architect's and needs no product owner approval. Until it passes, the tasks are `planned` and no loop picks them up.
 
@@ -150,8 +150,8 @@ These are reasons to split, and the Planner weighs them: the parts can be integr
 The tier is `cheap` for mechanical, fully specified work, `standard` by default, and `top` for a task that is large or needs design judgement within what the architecture decided. The loop dispatches the Developer on the task's tier.
 
 A task says only what its Developer cannot read elsewhere.
-It may cite the spec's requirements and acceptance criteria instead of restating them; their verification methods are then the ones the spec names.
-It lists files and interfaces only where the plan needs them: a file two tasks both change, and a name that crosses a task boundary.
+It may cite the spec's requirements and acceptance criteria instead of restating them. Its Verification still records each criterion's method, naming the cited criterion by its identifier.
+It lists files and interfaces only where the plan needs them: a file two tasks both change, a file a rule of the plan requires (a generated file to regenerate), a file that is not obvious from the spec and the architecture documents, and a name that crosses a task boundary.
 The Developer of a large task decides its own breakdown, records it in its first Work Log entry, and commits slice by slice.
 
 ### Work loop
@@ -163,7 +163,7 @@ The product owner starts the loop. From then on it runs without the product owne
 - The tasks of one plan share one branch from `dev-agent` and are built on it one after another; a bug, and a task that belongs to no plan, has a branch of its own ([plan branches](../guidelines/git_conventions.md#plan-branches)). A branch is synced with `dev-agent` only when integration finds that `dev-agent` moved.
 - A bug is diagnosed before it is fixed: the recorded diagnosis is the contract the fix must meet. A bug report states the symptom, the reproduction status, the evidence and how the fix will be verified. A test that fails only sometimes or only under load may show that its criterion cannot be tested as written ([a criterion that can be verified](../guidelines/verification_methods.md#a-criterion-that-can-be-verified)); then the fix is a change-request that rewords the criterion or moves it to the project's own tests, not more test code.
 - The Developer knows the suite is green before its first change, and runs only the tests of what it changed; the full suite runs once, at integration.
-- A Developer session that ends before its task is done hands over a Work Log entry that says what remains. The loop continues the task with no review in between, and the review covers the finished task.
+- A Developer session that ends before its task is done hands over a Work Log entry that says what remains. The loop continues the task with no review in between, and the review covers the finished task. A session that leaves as much as it found is escalated instead of continued.
 - The Reviewer reviews in two stages: does the work achieve what the task and the Work Log claim, and does it respect the project's rules. A finding says what is wrong and why, never how to fix it. The Developer answers every finding with a fix or with evidence that it does not hold, and the item passes only when both agree on every finding (Gate 3).
 - A review may fail twice: the first retry keeps the Developer, the second uses a fresh one on the top model tier. A third failure, or an escalation, goes to the Architect and then, if needed, to the product owner ([escalation procedure](escalation_procedure.md)). The Architect may park a finding the two cannot settle: it becomes a filed bug or a recorded deviation, and the item goes on.
 - Integration runs the full suite on the branch and merges it only when it passes (Gate 4): once per plan, when its last task is completed, and once per bug or task with a branch of its own. `dev-agent` therefore only ever receives trees that passed.

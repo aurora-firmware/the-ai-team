@@ -29,7 +29,7 @@ Read the approved spec or change-request, every task file, the ADRs and the arch
 Note each task's dependencies, files to touch, acceptance criteria and verification method.
 A task may cite the spec's acceptance criteria instead of restating them (`new-task`, Cited or written): its criteria and their methods are then the spec's, and that is not a finding.
 
-**A plan of one task.** Steps 4 and 6 and the cross-task part of Step 3 have nothing to check: run the command of Step 3, then go on with Steps 2, 5 and 7.
+**A plan of one task.** The checks that compare the tasks of the plan with each other have nothing to check: Step 4, and in Steps 3 and 6 everything but the command of Step 3, a dependency on a task of another plan, the names the task consumes from one, and the last bullet of Step 6. Steps 2, 5 and 7 apply in full.
 
 ### Step 2: Check Coverage
 

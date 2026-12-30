@@ -62,7 +62,7 @@ AC-3: ...
 <!-- Name each interface that crosses a task boundary, exactly as it will appear
 in code. A name consumed here must be produced by a task listed under
 Dependencies, or already exist. Names used only inside the task are not listed;
-a plan of one task has "none" for both. -->
+a task that shares no name with another task has "none" for both. -->
 
 - **Consumes:** `name(signature)` from `T-XXX`, or "none"
 - **Produces:** `name(signature)` this task adds or changes, or "none"
@@ -90,9 +90,9 @@ reference: the source spec, each accepted ADR it must agree with, and S-000 when
 it exists. Criteria verified by demonstration add a `Demonstration:` line, the
 command or steps, and the expected observation. A task with no test replaces the
 command block. Every task also lists the project's full test suite command, when
-the project documents one. A task that cites the spec's criteria writes
-`Per the spec: each cited criterion by the method its Verification line names.`
-and keeps the command block for the full test suite command. -->
+the project documents one. A task that cites the spec's criteria
+fills this section in the same way, naming each cited criterion by its
+identifier. -->
 
 ```bash
 # Command(s) to verify the task is complete

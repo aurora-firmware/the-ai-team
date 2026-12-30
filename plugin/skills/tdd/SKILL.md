@@ -41,7 +41,7 @@ For each task criterion or Fix Verification step, identify the testable behavior
 Before writing a test, look for an existing test that already proves the criterion; if one does, cite it under Scenarios and write no second one. Otherwise choose the smallest scope that can prove it (unit, integration or journey, as `new-task`'s Verification Methods describe). Proving it at a smaller scope than the task planned needs no escalation: say so in the Work Log.
 For a bug fix, the first test reproduces the diagnosed defect when practical.
 
-**Cited criteria.** When the task's Acceptance Criteria cite the spec, read those criteria in the spec: they are the task's criteria, each verified by the method its Verification line names.
+**Cited criteria.** When the task's Acceptance Criteria cite the spec, read those criteria in the spec: they are the task's criteria, each verified by the method the task's Verification section records for it.
 
 **Your own breakdown.** A task may be as large as a whole spec. When it covers more than one slice, decide the order of the slices yourself, from the spec and the architecture documents, before the first test: each slice ends with behaviour a test can exercise end to end. Work one slice at a time through Steps 2-7, and put the breakdown at the top of your first Work Log entry (Step 9). It needs no approval, and you may change it; say so in the entry.
 
