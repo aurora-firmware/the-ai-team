@@ -100,7 +100,7 @@ Remaining:
 
 - **Verification** lists every command run as evidence this session: the base state (Step 0), and the task's Verification commands or the bug's Fix Verification. Record the output you saw; a command not run is listed as `not verified: <command> — <reason>`. The project's full-suite command, wherever it is listed, is not run here: list it as `not verified: <command> — runs at integration (Gate 4)`. The Reviewer cites these lines instead of re-running them. Every command is re-runnable from the branch: a script it runs is committed or quoted in full in the entry.
 - **Scenarios** appears only when Source Requirements cites AC scenarios.
-- **Remaining** appears only when the session ends before the task is done, for example when its context runs short: commit what is done, with its tests passing, and list what is left. The loop then continues the task with no review in between. An entry without it claims the whole task.
+- **Remaining** appears only when the session ends before the task is done, for example when its context runs short: commit what is done, with its tests passing, and list what is left. The loop then continues the task with no review in between, and escalates a session that hands over a `Remaining` list with no commit of its own. An entry without it claims the whole task.
 - Add the inspection or demonstration record, a `debug` fix contract, and the `#### Review answers` block from `receive-code-review` when they apply.
 - `N` increments across all sessions on the work item.
 
