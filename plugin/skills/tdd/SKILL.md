@@ -41,6 +41,10 @@ For each task criterion or Fix Verification step, identify the testable behavior
 Before writing a test, look for an existing test that already proves the criterion; if one does, cite it under Scenarios and write no second one. Otherwise choose the smallest scope that can prove it (unit, integration or journey, as `new-task`'s Verification Methods describe). Proving it at a smaller scope than the task planned needs no escalation: say so in the Work Log.
 For a bug fix, the first test reproduces the diagnosed defect when practical.
 
+**Cited criteria.** When the task's Acceptance Criteria cite the spec, read those criteria in the spec: they are the task's criteria, each verified by the method the task's Verification section records for it.
+
+**Your own breakdown.** A task may be as large as a whole spec. When it covers more than one slice, decide the order of the slices yourself, from the spec and the architecture documents, before the first test: each slice ends with behaviour a test can exercise end to end. Work one slice at a time through Steps 2-7, and put the breakdown at the top of your first Work Log entry (Step 9). It needs no approval, and you may change it; say so in the entry.
+
 ### Step 2: Write the Test
 
 Write one failing test for the next criterion, following the `coding-standards` testing rules.
@@ -89,10 +93,14 @@ Verification:
 
 Scenarios:
 - <AC scenario cited in Source Requirements> — <the test or check that verifies it>
+
+Remaining:
+- <slice or criterion not done yet>
 ```
 
 - **Verification** lists every command run as evidence this session: the base state (Step 0), and the task's Verification commands or the bug's Fix Verification. Record the output you saw; a command not run is listed as `not verified: <command> — <reason>`. The project's full-suite command, wherever it is listed, is not run here: list it as `not verified: <command> — runs at integration (Gate 4)`. The Reviewer cites these lines instead of re-running them. Every command is re-runnable from the branch: a script it runs is committed or quoted in full in the entry.
 - **Scenarios** appears only when Source Requirements cites AC scenarios.
+- **Remaining** appears only when the session ends before the task is done, for example when its context runs short: commit what is done, with its tests passing, and list what is left. The loop then continues the task with no review in between, and escalates a session that hands over a `Remaining` list with no commit of its own. An entry without it claims the whole task.
 - Add the inspection or demonstration record, a `debug` fix contract, and the `#### Review answers` block from `receive-code-review` when they apply.
 - `N` increments across all sessions on the work item.
 
@@ -104,7 +112,7 @@ Return the entry to the active loop, which appends it under `## Work Log`.
 These apply to the criteria a task's Verification section lists under an `Inspection:` or `Demonstration:` line, anywhere in the section (a template comment may precede it).
 For those criteria, work through them in place of Steps 2-6 and write no test; the task's other criteria go through Steps 2-6:
 
-1. Make the change within Files to Touch.
+1. Make the change, within Files to Touch when the task lists files.
 2. **Inspection:** check each listed acceptance criterion against the changed artifact. For prose, read every listed reference (the source spec, the accepted ADRs, and S-000 when listed, read now rather than at session start) and fix every conflict in the changed text.
    **Demonstration:** run the listed command or steps and compare the outcome with the expected observation.
 3. Commit as in Step 7. The Step 9 entry holds the record: for an inspection, each criterion and reference checked, each conflict found and how it was fixed, and the result; for a demonstration, the command or steps run and the observed outcome. The full-suite regression check runs at integration, as for any task.
@@ -118,7 +126,7 @@ Return `ESCALATE` on any of these, and do not resume until the Architect respond
 
 - **Retry threshold** — three consecutive Step 4 → Step 5 failures on the same criterion.
 - **Boundary violations** (escalate on first detection):
-  - The work needs a file outside its scope: for a task, a file not under `Files to Touch`; for a bug, code beyond the fix contract's isolated fault and its regression test.
+  - The work needs a file outside its scope: for a task that lists files, a file not under `Files to Touch`; for one that lists none, a file that serves none of its criteria; for a bug, code beyond the fix contract's isolated fault and its regression test.
   - It depends on another task not listed under `Dependencies`.
   - The criteria cannot be met without changing the approved specification.
   - The requirements are contradictory, ambiguous or untestable, or a criterion cannot be proven by a repeatable test (it needs real time, the host's processes or ports, or a fixed sleep). Do not build a harness around it.

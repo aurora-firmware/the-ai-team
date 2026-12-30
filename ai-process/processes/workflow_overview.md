@@ -143,11 +143,16 @@ In the MVP phase the Architect also [designs for change](product_phases.md#the-a
 
 #### Task size
 
-Whoever creates a task decides how large it is, and the model tier its Developer runs on, together.
-A task has one outcome, and is sized so that one Developer session on its tier can build it and one Reviewer pass can review its diff. No count of files, criteria or lines limits it.
-The usual task is one vertical slice, and a small spec can be one task.
-A task is split when its parts can be verified on their own and one could be integrated without the other, when its diff would be too large to review in one pass, or when the product owner wants a checkpoint between the parts.
+Whoever creates a task decides how large it is, and the model tier its Developer runs on, together. In a breakdown that is the Planner, by its own judgement.
+A task has one outcome, and nothing else limits its size: no count of files, criteria, lines, sessions or review passes.
+A plan may be one task for the whole spec or change-request, one task per vertical slice, or smaller tasks.
+These are reasons to split, and the Planner weighs them: the parts can be integrated one without the other, the product owner asked for a checkpoint between them, or a part is mechanical work that suits a cheaper tier.
 The tier is `cheap` for mechanical, fully specified work, `standard` by default, and `top` for a task that is large or needs design judgement within what the architecture decided. The loop dispatches the Developer on the task's tier.
+
+A task says only what its Developer cannot read elsewhere.
+It may cite the spec's requirements and acceptance criteria instead of restating them. Its Verification still records each criterion's method, naming the cited criterion by its identifier.
+It lists files and interfaces only where the plan needs them: a file two tasks both change, a file a rule of the plan requires (a generated file to regenerate), a file that is not obvious from the spec and the architecture documents, and a name that crosses a task boundary.
+The Developer of a large task decides its own breakdown, records it in its first Work Log entry, and commits slice by slice.
 
 ### Work loop
 
@@ -158,6 +163,7 @@ The product owner starts the loop. From then on it runs without the product owne
 - The tasks of one plan share one branch from `dev-agent` and are built on it one after another; a bug, and a task that belongs to no plan, has a branch of its own ([plan branches](../guidelines/git_conventions.md#plan-branches)). A branch is synced with `dev-agent` only when integration finds that `dev-agent` moved.
 - A bug is diagnosed before it is fixed: the recorded diagnosis is the contract the fix must meet. A bug report states the symptom, the reproduction status, the evidence and how the fix will be verified. A test that fails only sometimes or only under load may show that its criterion cannot be tested as written ([a criterion that can be verified](../guidelines/verification_methods.md#a-criterion-that-can-be-verified)); then the fix is a change-request that rewords the criterion or moves it to the project's own tests, not more test code.
 - The Developer knows the suite is green before its first change, and runs only the tests of what it changed; the full suite runs once, at integration.
+- A Developer session that ends before its task is done hands over a Work Log entry that says what remains. The loop continues the task with no review in between, and the review covers the finished task. A session that hands over what remains without having committed anything is escalated instead of continued.
 - The Reviewer reviews in two stages: does the work achieve what the task and the Work Log claim, and does it respect the project's rules. A finding says what is wrong and why, never how to fix it. The Developer answers every finding with a fix or with evidence that it does not hold, and the item passes only when both agree on every finding (Gate 3).
 - A review may fail twice: the first retry keeps the Developer, the second uses a fresh one on the top model tier. A third failure, or an escalation, goes to the Architect and then, if needed, to the product owner ([escalation procedure](escalation_procedure.md)). The Architect may park a finding the two cannot settle: it becomes a filed bug or a recorded deviation, and the item goes on.
 - Integration runs the full suite on the branch and merges it only when it passes (Gate 4): once per plan, when its last task is completed, and once per bug or task with a branch of its own. `dev-agent` therefore only ever receives trees that passed.

@@ -48,7 +48,7 @@ When they do not (work approved before that pass existed), stop and return `Resu
 
 ### Step 1: Identify Components
 
-Read the specification and the architecture documents, and list the units of work: each produces one outcome that can be verified on its own. Size them by `new-task`'s Sized rule: a unit is usually a whole vertical slice, not one file or one criterion.
+Read the specification and the architecture documents, and list the units of work: each produces one outcome that can be verified on its own. You decide their size (`new-task`, Sized): the whole spec or change-request as one unit, one unit per vertical slice, or smaller units where a reason to split holds. Start from one unit and split only for such a reason.
 A deferred requirement (heading ending in ` (deferred)`) gets no unit of work.
 
 **Vertical slices.** Plan working paths through the components, not one component layer after another: each unit, or a short chain of dependent units, ends with behaviour a user or a test can exercise end to end. When the plan's tasks are complete, the product runs and every journey the spec's specified requirements serve can be demonstrated on `AI_TEAM_INTEGRATION_BRANCH`, by its tests or a demonstration task.
@@ -65,7 +65,7 @@ Maximize independence — units that touch different files should not depend on 
 
 For each unit, invoke `new-task` with every input it lists, filled from the plan:
 - `title` (starting with a verb: Implement, Add, Create, Fix), `priority`, `tier` (by `new-task`'s Sized rule), `assigned-role` (the intended owner, or `unassigned`), `description`, `source-requirements`, `acceptance-criteria` and `interfaces`;
-- `dependencies` from Step 2, and `files-to-touch`;
+- `dependencies` from Step 2, and `files-to-touch` where `new-task`'s Files only where needed rule asks for them;
 - `verification`, with each criterion's method chosen by `new-task`'s rule for choosing the method and, for a test, its scope, as the feature architecture confirmed them;
 - `spec`: the ID of the spec or change-request whose requirements the task implements. A task that implements an amendment this plan makes to another approved spec carries that other spec's ID;
 - `plan`: the ID of the spec or change-request being decomposed, for every task;
@@ -85,8 +85,8 @@ Never invent product behavior during decomposition; unresolved behavior goes bac
 
 - **Coverage:** map every feature-spec REQ and AC that is not deferred, and not verified by the project's own tests, to at least one task and its verification; use section-based coverage for change-requests. For the bootstrap spec, a requirement that is already true needs no task (Step 0).
 - **Running product:** when every task is complete, the journeys the specified requirements serve can be demonstrated.
-- **Isolation:** if two tasks modify the same file, add a dependency between them, in the `depends-on` frontmatter field (`ai-team task new --depends-on`): the loop reads only that field.
-- **Size:** each task fits one Developer session on its `tier` and one review pass (`new-task`, Sized). Split one that does not, and merge tasks too small to be worth a review cycle each.
+- **Isolation:** if two tasks modify the same file, list it in both and add a dependency between them, in the `depends-on` frontmatter field (`ai-team task new --depends-on`): the loop reads only that field.
+- **Size:** every split has a reason `new-task`'s Sized rule names. Merge tasks that have none, and tasks too small to be worth a review cycle each.
 
 ### Step 5: Place Tasks
 
@@ -113,6 +113,6 @@ This skill raises no escalation of its own.
 ## Quality Criteria
 
 - Every task passes `new-task`'s Task Quality Rules.
-- No two tasks modify the same file without an explicit dependency between them.
+- No two tasks modify the same file without an explicit dependency between them, and each such file is listed in both.
 - The full set of tasks covers every requirement of the specification that is not deferred (for the bootstrap spec, every requirement that is not yet true).
 - The plan is built from vertical slices, and the product runs when it completes.

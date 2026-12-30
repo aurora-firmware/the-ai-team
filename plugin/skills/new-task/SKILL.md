@@ -19,10 +19,10 @@ Argument: `$ARGUMENTS`
 - `priority` — required: `critical`, `high`, `medium` or `low`
 - `description` — the Description section
 - `source-requirements` — the source spec ID, REQ identifiers and AC scenarios; for a change-request, its sections
-- `acceptance-criteria` — the EARS criteria, replacing the `AC-*` placeholders
+- `acceptance-criteria` — the EARS criteria, replacing the `AC-*` placeholders; or, for a task whose criteria are the spec's own, the citing line (Task Quality Rules, Cited or written)
 - `dependencies` — task IDs that must complete first, each with what it provides, or `None`
-- `interfaces` — the **Consumes** and **Produces** names, or `none` for each
-- `files-to-touch` — each file and the change it needs
+- `interfaces` — the **Consumes** and **Produces** names that cross a task boundary, or `none` for each
+- `files-to-touch` — optional; the files the plan needs named, each with the change it needs (Task Quality Rules, Files only where needed)
 - `verification` — the content for the method chosen (see Verification Methods)
 - `assigned-role` — optional; defaults to `unassigned`
 - `tier` — optional; the model tier the Developer runs on: `cheap`, `standard` or `top` (Task Quality Rules, Sized). Defaults to `standard`
@@ -30,7 +30,7 @@ Argument: `$ARGUMENTS`
 - `plan` — optional; the ID of the spec or change-request whose breakdown introduces the task, which can differ from `spec` when the task implements an amendment to another spec
 - `status` — `planned` for a task created during spec breakdown (the caller passes its `plan`): the task stays out of the loops until its plan passes Gate 2. `pending` for every other task, which is exempt from Gate 2: a task created outside a breakdown, or a follow-up task routed by spec-truth reconciliation
 
-Every input except `assigned-role`, `tier`, `spec`, `plan` and `status` is needed before the task can leave this skill.
+Every input except `files-to-touch`, `assigned-role`, `tier`, `spec`, `plan` and `status` is needed before the task can leave this skill.
 A calling skill provides them all in the invocation text, and this skill uses them without follow-up questions.
 When the product owner invokes it directly, ask only for the missing values.
 
@@ -40,6 +40,7 @@ When the product owner invokes it directly, ask only for the missing values.
 2. Run `ai-team task new "<title>" --priority <priority> --status <status> [--tier <tier>] [--assigned-role <role>] [--spec <spec>] [--plan <plan>] [--depends-on <task-id>]... --json`, with one `--depends-on` for each task that must be completed first, and capture `id` and `path` from the JSON response.
    The task file is in the local tracker, outside version control: never commit it.
 3. Replace the template text of each section with its input: Description, Source Requirements, Acceptance Criteria, Dependencies, Interfaces, Files to Touch and Verification. For Verification, keep the template comment and replace the command block, as the method requires.
+   With no `files-to-touch` input, write `Not listed: the Developer decides.` under Files to Touch.
    Delete the Source Requirements, Acceptance Criteria and Interfaces template comments once those sections are filled; keep the Verification, Work Log and Review comments.
    Pass `--tier` only when the tier is not `standard`: the loop reads the field when it dispatches the Developer, and takes `standard` when it is absent.
 4. Check the filled task against the Task Quality Rules. Fix what fails, or, when an input is the cause, return it to the caller naming the rule.
@@ -71,7 +72,7 @@ A criterion is about the product, never about a test or a helper.
 - **Test** — an automated check in the project's test suite that runs the product and passes or fails by assertion, for behavior the product exhibits. A test is never written for the content of documentation (user docs, guides, READMEs, specs, skills, process documents, templates): documentation is verified by inspection. A test may check only structure the product's code reads or writes (frontmatter that must parse, a heading it parses, a placeholder or row it replaces), that a committed generated file equals its generator's fresh output, and a generator's behavior on fixture input; never other headings, sections, commands or text. No test only proves that something was removed (such as "command is not registered").
   A test a task delivers is a **loop test**: repeatable, with no fixed sleep and no assertion on measured time or load. It joins the regression suite.
   Its **scope** is *unit* (one function or module that decides), *integration* (two parts across one boundary, such as a store, a process or a socket) or *journey* (one user journey through the running product). Prove a claim at the smallest scope that can show it; keep one journey test per journey for the wiring, with many assertions on one run; a criterion proven at one scope needs no second proof at another.
-  The Verification section names the scope and holds the command(s); the test files are listed in Files to Touch.
+  The Verification section names the scope and holds the command(s); the test files are listed in Files to Touch when the task lists files.
 - **Inspection** — someone reads the changed artifact, checks the observation each acceptance criterion states, and records what was checked and the result; for prose, also that the text agrees with its references. The Developer carries it out and records it, and the Reviewer re-checks it. It is used for documentation, other prose, configuration, and changes that only remove something. The documentation rule does not require documentation to be part of a task, nor fix when it is inspected; that is the project's decision.
   A **design inspection** verifies a property of code that holds because of how the code is built: a write is atomic because it is a single rename, a module starts no timer, a tool runs with no prompt. Its record names the files read and the property checked; where a static check of the property is cheap (a search that fails the build, a lint rule), the task adds it.
   The Verification section holds the line `Inspection:`, one bullet per acceptance criterion to check, and one bullet per reference: the source spec, each accepted ADR the text must agree with, and S-000 when it exists.
@@ -81,6 +82,7 @@ A criterion is about the product, never about a test or a helper.
 A task has inspected or demonstrated criteria when its Verification section holds an `Inspection:` or `Demonstration:` line. The template's comment may precede that line, so detect the line, not the first line of the section.
 A task whose criteria name different methods holds a part for each: the test command block, then the `Inspection:` list, then the `Demonstration:`.
 Every task also runs the project's full test suite as a regression check when the project documents one; a task with no test of its own lists that command under its method's bullets.
+A task that cites the spec's criteria (Task Quality Rules, Cited or written) writes its Verification section like any other task: the test command block, and an `Inspection:` or `Demonstration:` part for the cited criteria the spec verifies that way, each bullet naming the criterion by its identifier.
 
 **The project's own tests.** The project may keep tests outside the work loop (performance, stress, soak and others); its guidance says which exist, the command for each and when each runs. A spec criterion whose Verification names the project's own tests gets no task, and is not uncovered.
 
@@ -105,13 +107,15 @@ What a check needs the product to expose (a clock the test moves, a start value 
 
 Every task file this skill produces is:
 
-- **Atomic** — one clear outcome. "Implement X and migrate Y" is two tasks.
-- **Sized** — one Developer session on the task's `tier` can build it, and one Reviewer pass can review its diff. Whoever creates the task decides the size and the tier together; no count of files, criteria or lines limits it. The usual task is one vertical slice, and a small spec can be one task. Split a draft when its parts can be verified on their own and one could be integrated without the other, when its diff would be too large to review in one pass, or when the product owner wants a checkpoint between the parts. The `tier` is `cheap` for mechanical, fully specified work, `standard` by default, and `top` for a task that is large or needs design judgement within what the architecture decided.
+- **Atomic** — one outcome, which may be as large as the whole spec or change-request. Two outcomes that have nothing to do with each other are two tasks.
+- **Sized** — whoever creates the task decides its size and its `tier` together, by their own judgement; in a breakdown that is the Planner. Nothing but the one outcome limits the size: no count of files, criteria, lines, sessions or review passes. A task may be the whole spec or change-request, one vertical slice, or smaller. Reasons to split a draft, to weigh and not to apply mechanically: its parts could be integrated one without the other, the product owner asked for a checkpoint between them, or a part is mechanical work that suits a cheaper tier. The `tier` is `cheap` for mechanical, fully specified work, `standard` by default, and `top` for a task that is large or needs design judgement within what the architecture decided.
 - **Verifiable** — its Verification section proves every criterion by its method: a test command, an `Inspection:` list, or a `Demonstration:` with steps and the expected observation.
-- **Self-contained** — the Description gives an agent enough context to start without questions, naming every prior decision, file and convention it depends on.
+- **Self-contained** — the Description gives an agent enough context to start without questions, naming every prior decision and convention it depends on that the spec and the architecture documents do not already state. It repeats nothing they state.
 - **Source-traceable** — Source Requirements cites the source spec ID, REQ identifiers and AC scenarios implemented or verified; for a change-request, its sections, never invented identifiers. Approved behavior is preserved in the derived criteria.
 - **About the product** — every acceptance criterion states what the product does, never what a test or a test helper does. A task's criteria are the spec's criteria it covers, not new copies of them.
-- **EARS-compliant** — every acceptance criterion matches one of the five EARS patterns in the template, and is repeatable, as A criterion that can be verified describes ("works well under load" and "within 2 seconds" are not). A criterion that resists EARS usually means the task is not atomic.
+- **Cited or written** — when the task's criteria are exactly acceptance criteria of its spec, Acceptance Criteria holds one line, `The acceptance criteria of <spec-id> cited under Source Requirements, as the spec states them.`, and Source Requirements lists them (or says `every requirement of <spec-id> that is not deferred and not verified by the project's own tests`). Write criteria out only when the source has none (a change-request, a chore) or the task covers part of one.
+- **EARS-compliant** — every acceptance criterion written in the task matches one of the five EARS patterns in the template, and is repeatable, as A criterion that can be verified describes ("works well under load" and "within 2 seconds" are not). A criterion that resists EARS usually means the task is not atomic.
 - **Dependency-honest** — a task that reads or modifies something another pending task creates lists that task under `Dependencies` and was created with `--depends-on` for it. The loop reads the `depends-on` field, never the section.
 - **Interface-explicit** — `Interfaces` names, exactly as they will appear in code, each type, function or file the task **Consumes** from another task (with the task that produces it) and each it **Produces** for another task, copied from the producing task (a task consuming `clearFullLayers()` from one that produces `clearLayers()` fails). Names used only inside the task are the Developer's to choose and are not listed. `none` when there are none; never empty.
+- **Files only where needed** — Files to Touch names a file when two tasks of the plan both change it, when a rule of the plan requires it (a generated file to regenerate, the command reference), or when the file is not obvious from the spec and the architecture documents. Otherwise it says `Not listed: the Developer decides.`
 - **No placeholders** — no `TBD`, `TODO`, "implement later" or "fill in details"; no "add appropriate error handling", "add validation" or "handle edge cases" without saying what; no "write tests for the above" without naming the behavior; no "similar to Task N" in place of the content; no reference to a type, function or method that no task defines.
